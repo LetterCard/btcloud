@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>宝塔面板安装脚本</title>
+	<link rel="stylesheet" href="/static/css/sanren.css" />
+	<link rel="stylesheet" href="/static/css/style.css" />
+	<link rel="stylesheet" href="/static/css/download.css" />
+</head>
+<body>
+<div class="down-main">
+	<div class="d1">
+		<div class="wrap">
+			<div class="i1t textcenter">
+				<h1 class="disflex flex_center flex_lrcenter textcenter">宝塔面板安装脚本<img class="ml10" src="/static/images/i1ico_03.png"></h1>
+				<div class="text20 mt_25 wap_mt15 textcenter cl8">
+					<p>2分钟装好面板，一键管理服务器</p>
+					<p>集成LAMP/LNMP环境安装，网站、FTP、数据库、文件管理、软件安装等功能</p>
+				</div>
+				<div class="disflex flex_lrcenter mt_50 install-list">
+					<div class="install-box linux">
+						<div class="img"><img src="/static/images/prd_1_03.png"></div>
+						<div class="cont">
+							<div class="top">
+								<div class="title">Linux面板 13.2.0</div>
+								<div class="desc">支持Centos、Ubuntu、Deepin、Debian、Fedora等Linux系统。</div>
+							</div>
+							<div class="bottom"><a class="btn" href="javascript:;" id="goInstallLinux">查看安装脚本</a></div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="d2" id="instal-linux">
+		<div class="wrap">
+			<div class="wrap-title linux-title"><div class="text">Linux面板 13.2.0 安装脚本</div></div>
+			<div class="desc">使用 SSH 连接工具连接到您的 Linux 服务器后，执行以下命令：</div>
+			<div class="install-code">
+				<span class="osname">通用安装脚本</span>
+				<div class="code-cont">
+					<div class="command" title="点击复制通用安装脚本">curl -sSO __SITEURL__/install/install_panel.sh &amp;&amp; bash install_panel.sh</div>
+					<span class="ico-copy" title="点击复制通用安装脚本" data-clipboard-text="curl -sSO __SITEURL__/install/install_panel.sh &amp;&amp; bash install_panel.sh">复制</span>
+				</div>
+			</div>
+			<div class="install-code">
+				<span class="osname">一键更新脚本</span>
+				<div class="code-cont">
+					<div class="command" title="点击复制一键更新脚本">curl __SITEURL__/install/update6.sh|bash</div>
+					<span class="ico-copy" title="点击复制一键更新脚本" data-clipboard-text="curl __SITEURL__/install/update6.sh|bash">复制</span>
+				</div>
+			</div>
+			<div class="tips" style="color: orangered; font-weight: 700">
+				<p>注意：必须为没装过其它环境如Apache/Nginx/php/MySQL的新系统</p>
+				<p style="text-indent: 3em">如果使用过官方版或其他第三方云端的版本，使用一键更新脚本即可切换到此云端</p>
+			</div>
+		</div>
+	</div>
+</div>
+<script>
+(function(){
+  var origin=location.origin.replace(/\/$/,'');
+  document.querySelectorAll('*').forEach(function(el){
+    for(var a of el.attributes){
+      if(a.value.indexOf('__SITEURL__')>=0) el.setAttribute(a.name,a.value.replace(/__SITEURL__/g,origin));
+    }
+    for(var n of el.childNodes){
+      if(n.nodeType===3&&n.nodeValue.indexOf('__SITEURL__')>=0) n.nodeValue=n.nodeValue.replace(/__SITEURL__/g,origin);
+    }
+  });
+  document.querySelectorAll('.install-code').forEach(function(box){
+    var cmd=box.querySelector('.command'), btn=box.querySelector('.ico-copy');
+    var copy=function(){
+      navigator.clipboard.writeText(cmd.textContent).then(function(){
+        btn.textContent='已复制'; setTimeout(function(){btn.textContent='复制';},1500);
+      });
+    };
+    btn.addEventListener('click',copy); cmd.addEventListener('click',copy);
+  });
+  document.getElementById('goInstallLinux').addEventListener('click',function(){
+    document.getElementById('instal-linux').scrollIntoView({behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>

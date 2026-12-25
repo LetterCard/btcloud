@@ -1,0 +1,11 @@
+{
+  "name": "btcloud-serverless",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "edgeone makers dev -n btcloud --skip-env-sync",
+    "deploy": "edgeone makers deploy -n btcloud --json",
+    "gen-routes": "node scripts/gen-routes.js"
+  }
+}

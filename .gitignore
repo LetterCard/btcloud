@@ -1,0 +1,7 @@
+# Tencent Cloud EdgeOne
+.env
+.edgeone/*
+.tef_dist/*
+node_modules
+__pycache__
+.DS_Store
