@@ -1,13 +1,22 @@
 <?php
 // 在 GitHub Actions 云端调专业版面板 kaixin 接口，同步插件（含付费）到仓库 data/。
 // 你的服务器无需 PHP、无需脚本；面板只需装 kaixin 插件并公网可达。
-// 依赖 Secrets: BT_URL、BT_KEY。
+// 依赖 Variables: BT_URL；Secrets: BT_KEY。
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
+        fwrite(STDERR, "PHP 致命错误：{$e['message']} ({$e['file']}:{$e['line']})\n");
+    }
+});
 $root = dirname(__DIR__);
 $btUrl = rtrim(getenv('BT_URL') ?: '', '/');
 $btKey = getenv('BT_KEY') ?: '';
 if (!$btUrl || !$btKey) {
-    fwrite(STDERR, "缺少 BT_URL / BT_KEY（请在 GitHub Actions Secrets 配置）\n"); exit(1);
+    fwrite(STDERR, "缺少 BT_URL / BT_KEY（BT_URL 填 Variables，BT_KEY 填 Secrets）\n"); exit(1);
 }
+echo "▶ 已读取配置，连接面板 {$btUrl}\n";
 define('BT_URL', $btUrl);
 define('BT_KEY', $btKey);
 define('DATA_DIR', $root . '/data/');
@@ -15,12 +24,14 @@ define('DATA_DIR', $root . '/data/');
 // 直接复用上游原版类，始终跟随上游实现（含付费下单、解密、去授权）
 $tmp = sys_get_temp_dir() . '/btcloud-sync-' . getmypid();
 mkdir($tmp, 0755, true);
+echo "▶ 拉取上游原版类\n";
 foreach (['Btapi', 'Plugins', 'BtPlugins', 'ThirdPlugins'] as $c) {
     $src = file_get_contents("https://raw.githubusercontent.com/flucont/btcloud/main/app/lib/{$c}.php");
-    if (!$src) { fwrite(STDERR, "拉取上游 {$c}.php 失败\n"); exit(1); }
+    if (!$src) { fwrite(STDERR, "拉取上游 {$c}.php 失败（检查网络）\n"); exit(1); }
     file_put_contents("$tmp/{$c}.php", $src);
     require "$tmp/{$c}.php";
 }
+echo "▶ 上游类加载完成\n";
 foreach (['config', 'logs', 'plugins/package', 'plugins/folder', 'plugins/main', 'plugins/other', 'en/config', 'win/config'] as $d) {
     is_dir(DATA_DIR . $d) || mkdir(DATA_DIR . $d, 0755, true);
 }
@@ -43,6 +54,7 @@ function app() { return new class { public function getRuntimePath() { return sy
 
 $os = $argv[1] ?? 'Linux';
 if (($argv[2] ?? '') === 'refresh') {
+    echo "▶ 调用面板 kaixin 接口刷新插件清单\n";
     \app\lib\Plugins::refresh_plugin_list($os);
     echo "已刷新插件清单\n";
     exit(0);
