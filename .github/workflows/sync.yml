@@ -5,14 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       plugin_scope:
-        description: '0=仅免费，1=免费+专业版，2=免费+专业版+企业版'
+        description: '选择要同步入库的插件范围'
         type: choice
         required: true
-        default: '1'
+        default: '1 · 免费+专业版（推荐）'
         options:
-          - '0'
-          - '1'
-          - '2'
+          - '0 · 仅免费插件'
+          - '1 · 免费+专业版（推荐）'
+          - '2 · 免费+专业版+企业版'
 permissions:
   contents: write
 jobs:
@@ -91,9 +91,14 @@ jobs:
         env:
           BT_URL: ${{ vars.BT_URL }}
           BT_KEY: ${{ secrets.BT_KEY }}
-          UPDATEALL_TYPE: ${{ github.event.inputs.plugin_scope || '1' }}
+          PLUGIN_SCOPE: ${{ github.event.inputs.plugin_scope || '1 · 免费+专业版（推荐）' }}
         run: |
-          echo "::group::插件分片 ${{ matrix.chunk }}/5"
+          case "$PLUGIN_SCOPE" in
+            '0'*) export UPDATEALL_TYPE=0 ;;
+            '2'*) export UPDATEALL_TYPE=2 ;;
+            *) export UPDATEALL_TYPE=1 ;;
+          esac
+          echo "::group::插件分片 ${{ matrix.chunk }}/5（范围 $UPDATEALL_TYPE）"
           php scripts/sync_plugins.php Linux sync ${{ matrix.chunk }} 5
           echo "::endgroup::"
       - name: 提交插件
@@ -168,6 +173,6 @@ jobs:
           | 国内 Linux 面板版本 | \`$VER\` |
           | 更新包 SHA256 | \`$HASH\` |
           | 仓库插件包数量 | $PKGS |
-          | 插件下载范围 | ${{ github.event.inputs.plugin_scope || '1' }}（0=仅免费，1=免费+专业版，2=含企业版） |
+          | 插件下载范围 | ${{ github.event.inputs.plugin_scope || '1 · 免费+专业版（推荐）' }} |
           | 同步时间 | $(date '+%Y-%m-%d %H:%M:%S %Z') |
           EOF
