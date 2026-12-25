@@ -55,12 +55,10 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
    | Variables（变量） | `SITE_URL` | 你的云端域名，如 `https://baota.1000.run` |
    | Variables（变量） | `BT_URL` | 面板地址（含端口） |
    | Secrets（机密） | `BT_KEY` | 面板接口密钥（敏感，必须加密） |
-   | Secrets（机密） | `EDGEONE_PAGES_API_TOKEN` | EdgeOne API Token，供 Actions 按需部署 |
 3. **EdgeOne Makers**：
    - 环境变量配置 `GITHUB_TOKEN`（Contents 读写权限的 GitHub PAT，用于读取私有仓库与追加访问日志），并把自定义域名绑定到项目。
-   - **关闭 main 分支自动部署**（避免插件清单、日志回写等提交白耗构建配额），改为由 Actions 按需部署。
+   - 「设置 → Git 管理」关联 `LetterCard/btcloud`，main 分支推送自动构建部署。
    - 「构建部署配置」点编辑：**根目录**填 `.`，**输出目录**填 `.edgeone-dist`，**编译命令**填 `npm run build`；框架预设、安装命令留空。这样构建产物约 220KB（大 zip 由云函数代理 GitHub Raw），不触发单文件上限。
-   - 本地手动发布可执行 `npm run deploy`。
 4. 手动触发一次 Actions（Run workflow），确认 `data/` 生成并 push 回仓库。
 
 ## kaixin 对接
