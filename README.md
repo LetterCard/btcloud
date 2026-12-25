@@ -29,7 +29,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   └── file/kaixin.zip         # 面板专用插件（仅存仓库，不进 EO 构建目录）
 ├── data/                        # 【跟随上游】首次同步后自动生成
 │   ├── config/blacklist.txt、whitelist.txt
-│   ├── logs/panel.txt、plugins.txt、access.txt
+│   ├── logs/panel.txt、plugins.txt
 │   ├── config/plugin_list.json
 │   └── plugins/package/*.zip
 ├── cloud-functions/             # EO 唯一云函数
@@ -56,7 +56,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
    | Variables（变量） | `BT_URL` | 面板地址（含端口） |
    | Secrets（机密） | `BT_KEY` | 面板接口密钥（敏感，必须加密） |
 3. **EdgeOne Makers**：
-   - 环境变量配置 `GITHUB_TOKEN`（Contents 读写权限的 GitHub PAT，用于读取私有仓库与追加访问日志），并把自定义域名绑定到项目。
+   - 环境变量配置 `GITHUB_TOKEN`（Contents 只读权限的 GitHub PAT，用于读取私有仓库），并把自定义域名绑定到项目。
    - 「设置 → Git 管理」关联 `LetterCard/btcloud`，main 分支推送自动构建部署。
    - 「构建部署配置」点编辑：**根目录**填 `.`，**输出目录**填 `.edgeone-dist`，**编译命令**填 `npm run build`；框架预设、安装命令留空。这样构建产物约 220KB（大 zip 由云函数代理 GitHub Raw），不触发单文件上限。
 4. 手动触发一次 Actions（Run workflow），确认 `data/` 生成并 push 回仓库。
@@ -73,11 +73,11 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 |---|---|
 | `data/logs/panel.txt` | 上游包同步日志：`时间\t动作\t详情` |
 | `data/logs/plugins.txt` | 统一插件入库日志，按日记录，仅保留最近 15 天，旧的自动覆盖（5 路并行分片日志由 summary 合并后清除） |
-| `data/logs/access.txt` | 云函数追加：`时间\tIP\t动作\t详情`，记录哪台服务器 IP 何时访问安装脚本、下载了哪个插件（如 `download_plugin`、`download_missing`） |
+| EO 日志服务 | 云函数 `console.log` 输出 `时间\tIP\t动作\t详情`，记录哪台服务器 IP 何时访问安装脚本、下载了哪个插件（在 EO 控制台「日志服务」查看，不写 GitHub，避免触发构建） |
 | `data/config/blacklist.txt` | 每行一个 IP 或 CIDR，命中即拒绝 |
 | `data/config/whitelist.txt` | 非空时启用白名单模式，仅名单内 IP 可访问 |
 
-黑白名单由云函数读取并缓存 5 分钟；`access.txt` 由云函数通过 GitHub Contents API 追加，因此 `GITHUB_TOKEN` 需要 **Contents: Read and write** 权限（只写日志，不改动代码）。
+黑白名单由云函数读取并缓存 5 分钟；访问日志走 EO 日志服务，不写 GitHub，因此 `GITHUB_TOKEN` 只需 **Contents: Read-only**。
 
 ## 自动更新
 

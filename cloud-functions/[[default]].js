@@ -69,26 +69,13 @@ async function githubText(rel) {
   return r.ok ? await r.text() : '';
 }
 
-// 追加一行到仓库 TXT 日志（对齐上游 record.txt 格式）
-async function githubAppend(rel, line) {
-  if (!repo() || !process.env.GITHUB_TOKEN) return;
-  const api = `https://api.github.com/repos/${repo()}/contents/${rel}`;
-  const h = { ...authHeaders(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'btcloud' };
-  const cur = await fetch(api, { headers: h, signal: AbortSignal.timeout(10000) });
-  let sha = '', content = '';
-  if (cur.ok) { const j = await cur.json(); sha = j.sha; content = Buffer.from(j.content, 'base64').toString('utf8'); }
-  await fetch(api, {
-    method: 'PUT', headers: h, signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ message: '记录访问日志', sha, content: Buffer.from(content + line + '\n', 'utf8').toString('base64') }),
-  });
-}
-
+// 访问日志写 EO 日志服务（console.log），不写 GitHub 仓库，避免触发自动构建
 const stamp = () => {
   const d = new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
   return d;
 };
 function logAccess(ip, action, detail) {
-  return githubAppend('data/logs/access.txt', `${stamp()}\t${ip}\t${action}\t${detail}`).catch(() => {});
+  console.log(`${stamp()}\t${ip}\t${action}\t${detail}`);
 }
 
 let aclCache = { ts: 0, black: [], white: [] };
