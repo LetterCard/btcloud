@@ -121,11 +121,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
-          fetch-depth: 2
+          fetch-depth: 0
       - name: 判断是否需要部署
         id: check
         run: |
-          CHANGED=$(git diff --name-only "${GITHUB_SHA}~1" main)
+          BASE="${GITHUB_SHA}~1"
+          git cat-file -e "$BASE" 2>/dev/null || BASE="HEAD~1"
+          CHANGED=$(git diff --name-only "$BASE" main)
           if echo "$CHANGED" | grep -qE '^(public/index\.html|public/install/|cloud-functions/|scripts/build\.sh|package\.json)'; then
             echo "needed=true" >> "$GITHUB_OUTPUT"
             echo "🟢 检测到运行文件变更，准备部署"

@@ -3,7 +3,10 @@
 import hashlib, json, os, re, subprocess, sys, tempfile, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = os.environ.get('SITE_URL', 'http://127.0.0.1:8088')
+SITE = os.environ.get('SITE_URL', '')
+if not SITE and '--local' not in sys.argv:
+    print('缺少 SITE_URL（请在 GitHub Variables 配置）'); sys.exit(1)
+SITE = SITE.rstrip('/') or 'http://127.0.0.1:8088'
 VER_FILE = os.path.join(ROOT, 'cloud-functions/upstream_version.json')
 
 def get(url):

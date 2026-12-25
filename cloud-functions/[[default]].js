@@ -95,8 +95,12 @@ let aclCache = { ts: 0, black: [], white: [] };
 async function getAcl() {
   if (Date.now() - aclCache.ts < 300_000) return aclCache;
   const parse = s => s.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
-  const [b, w] = await Promise.all([githubText('data/config/blacklist.txt'), githubText('data/config/whitelist.txt')]);
-  aclCache = { ts: Date.now(), black: parse(b), white: parse(w) };
+  try {
+    const [b, w] = await Promise.all([githubText('data/config/blacklist.txt'), githubText('data/config/whitelist.txt')]);
+    aclCache = { ts: Date.now(), black: parse(b), white: parse(w) };
+  } catch {
+    aclCache = { ts: Date.now(), black: [], white: [] };
+  }
   return aclCache;
 }
 function matchIp(ip, rule) {
