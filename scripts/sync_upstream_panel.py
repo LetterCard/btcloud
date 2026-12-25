@@ -49,20 +49,15 @@ with tempfile.TemporaryDirectory() as td:
         cfg.update({k: new[k] for k in ('new_version', 'update_date', 'update_msg') if k in new})
         open(cfg_path, 'w').write(json.dumps(cfg, ensure_ascii=False, indent=2) + '\n')
 
-        route_path = os.path.join(td, 'route/app.php')
-        os.makedirs(os.path.dirname(route_path), exist_ok=True)
-        open(route_path, 'wb').write(z.read('route/app.php'))
-        subprocess.run(['node', 'scripts/gen-routes.js', route_path], cwd=ROOT, check=True)
-
-subprocess.run([sys.executable, 'scripts/convert.py', ROOT, SITE], cwd=ROOT, check=True)
-# 只保留当前版本的更新包与校验文件，清理旧版本
-
-upd = os.path.join(ROOT, 'public/install/update')
-keep = {'LinuxPanel-' + ver + '.zip', 'LinuxPanel-' + ver + '.pl', 'update_prep_script.sh'}
-for fn in os.listdir(upd):
-    if fn.startswith('LinuxPanel-') and fn not in keep:
-        os.remove(os.path.join(upd, fn))
-        print('removed old', fn)
+        subprocess.run([sys.executable, 'scripts/replace_domain.py', ROOT, SITE], cwd=ROOT, check=True)
+        subprocess.run(['node', 'scripts/build_function_data.js', td, SITE], cwd=ROOT, check=True)
+        # 只保留当前版本的更新包与校验文件，清理旧版本
+        upd = os.path.join(ROOT, 'public/install/update')
+        keep = {'LinuxPanel-' + ver + '.zip', 'LinuxPanel-' + ver + '.pl', 'update_prep_script.sh'}
+        for fn in os.listdir(upd):
+            if fn.startswith('LinuxPanel-') and fn not in keep:
+                os.remove(os.path.join(upd, fn))
+                print('已清理旧版本', fn)
 if rel:
     open(VER_FILE, 'w').write(json.dumps({'tag': tag, 'published_at': rel['published_at']}, indent=2) + '\n')
-print('done', tag)
+print('同步完成', tag)

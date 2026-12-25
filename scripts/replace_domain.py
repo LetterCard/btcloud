@@ -46,10 +46,8 @@ open(os.path.join(ROOT, f'public/install/update/LinuxPanel-{V}.pl'), 'w').write(
 cfg['panel_hash'] = h
 cfg['panel_update_time'] = update_time
 open(os.path.join(ROOT, 'cloud-functions/config.json'), 'w').write(json.dumps(cfg, ensure_ascii=False, indent=2) + '\n')
-page = os.path.join(ROOT, 'public/download/index.html')
+page = os.path.join(ROOT, 'public/index.html')
 if os.path.isfile(page):
     html = open(page, encoding='utf-8').read().replace('__NEW_VERSION__', V)
     open(page, 'w', encoding='utf-8').write(html)
-import subprocess
-subprocess.run(['node', 'scripts/gen-data.js', SITE], cwd=ROOT, check=True)
-print('converted LinuxPanel', V, h)
+print('已替换域名并生成校验文件，LinuxPanel', V, h)

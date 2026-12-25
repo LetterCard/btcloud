@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "edgeone makers dev -n btcloud --skip-env-sync",
-    "deploy": "edgeone makers deploy -n btcloud --json",
-    "gen-routes": "node scripts/gen-routes.js"
+    "deploy": "sh scripts/deploy.sh"
   }
 }

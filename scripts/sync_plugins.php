@@ -1,13 +1,15 @@
 <?php
-// 从专业版面板拉取插件（含付费插件）到仓库 data/，并推送到 GitHub。
-// 用法：把 scripts/sync.env.example 复制为 scripts/sync.env 填好，然后 php scripts/sync-plugins.php
+// 在 GitHub Actions 云端调专业版面板 kaixin 接口，同步插件（含付费）到仓库 data/。
+// 你的服务器无需 PHP、无需脚本；面板只需装 kaixin 插件并公网可达。
+// 依赖 Secrets: BT_URL、BT_KEY。
 $root = dirname(__DIR__);
-$env = parse_ini_file($root . '/scripts/sync.env') ?: [];
-if (empty($env['BT_URL']) || empty($env['BT_KEY'])) {
-    fwrite(STDERR, "请先复制 scripts/sync.env.example 为 scripts/sync.env 并填写 BT_URL、BT_KEY\n"); exit(1);
+$btUrl = rtrim(getenv('BT_URL') ?: '', '/');
+$btKey = getenv('BT_KEY') ?: '';
+if (!$btUrl || !$btKey) {
+    fwrite(STDERR, "缺少 BT_URL / BT_KEY（请在 GitHub Actions Secrets 配置）\n"); exit(1);
 }
-define('BT_URL', rtrim($env['BT_URL'], '/'));
-define('BT_KEY', $env['BT_KEY']);
+define('BT_URL', $btUrl);
+define('BT_KEY', $btKey);
 define('DATA_DIR', $root . '/data/');
 
 // 直接复用上游原版类，始终跟随上游实现（含付费下单、解密、去授权）
@@ -45,16 +47,15 @@ $list = \app\lib\Plugins::get_plugin_list($os);
 $count = 0;
 foreach ($list['list'] ?? [] as $p) {
     foreach ($p['versions'] ?? [] as $v) {
+        $ver = $v['m_version'] . '.' . $v['version'];
+        if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $p['name'] . '-' . $ver . '.zip')) continue;
         try {
-            \app\lib\Plugins::download_plugin($p['name'], $v['m_version'] . '.' . $v['version'], $os);
+            \app\lib\Plugins::download_plugin($p['name'], $ver, $os);
             $count++;
         } catch (Throwable $e) {
             fwrite(STDERR, "跳过 {$p['name']}: " . $e->getMessage() . "\n");
         }
     }
 }
-echo "synced {$count} plugin versions\n";
-
-chdir($root);
-exec('git add data/ && (git diff --cached --quiet || git commit -m "sync plugins") && git push', $out, $rc);
-echo implode("\n", $out) . "\n";
+echo "已同步 {$count} 个插件版本\n";
+if ($out = getenv('GITHUB_OUTPUT')) file_put_contents($out, "plugin_count={$count}\n", FILE_APPEND);
