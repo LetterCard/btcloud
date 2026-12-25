@@ -67,6 +67,6 @@ if rel:
 logs = os.path.join(ROOT, 'data/logs')
 os.makedirs(logs, exist_ok=True)
 from datetime import datetime
-with open(os.path.join(logs, 'sync.txt'), 'a', encoding='utf-8') as f:
+with open(os.path.join(logs, 'panel.txt'), 'a', encoding='utf-8') as f:
     f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\t上游包\t{tag}\t{ver}\t{cfg.get('panel_hash','')[:12]}\n")
 print('同步完成', tag)

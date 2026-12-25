@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "edgeone makers dev -n btcloud --skip-env-sync",
+    "build": "sh scripts/build.sh",
     "deploy": "sh scripts/deploy.sh"
   }
 }

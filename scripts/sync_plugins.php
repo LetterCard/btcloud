@@ -42,18 +42,34 @@ function deleteDir($dir) {
 function app() { return new class { public function getRuntimePath() { return sys_get_temp_dir() . '/'; } }; }
 
 $os = $argv[1] ?? 'Linux';
-\app\lib\Plugins::refresh_plugin_list($os);
+if (($argv[2] ?? '') === 'refresh') {
+    \app\lib\Plugins::refresh_plugin_list($os);
+    echo "已刷新插件清单\n";
+    exit(0);
+}
+$chunk = isset($argv[3]) ? (int)$argv[3] : 0;
+$chunks = isset($argv[4]) ? (int)$argv[4] : 1;
+// 对齐上游 updateall_type：0=仅免费，1=免费+专业版，2=免费+专业版+企业版
+$scope = (int)(getenv('UPDATEALL_TYPE') ?: 1);
 $list = \app\lib\Plugins::get_plugin_list($os);
 $total = count($list['list'] ?? []);
 $count = 0;
-echo "▶ 开始同步插件：共 {$total} 个\n";
+$idx = 0;
+echo "▶ 分片 {$chunk + 1}/{$chunks} 开始同步插件：共 {$total} 个\n";
+$logFile = DATA_DIR . 'logs/plugins-' . $chunk . '.txt';
+file_put_contents($logFile, date('Y-m-d H:i:s') . "\t分片 {$chunk + 1}/{$chunks} 开始\n");
 foreach ($list['list'] ?? [] as $p) {
+    $t = (int)($p['type'] ?? 0);
+    if (in_array($t, [10, 5])) continue;                       // 第三方插件与内置免费项，与上游一致
+    if ($scope === 0 && in_array($t, [8, 12])) continue;        // 仅免费
+    if ($scope === 1 && $t === 12) continue;                    // 免费+专业版（排除企业版）
     foreach ($p['versions'] ?? [] as $v) {
+        if (($idx++ % $chunks) !== $chunk) continue;
         $ver = $v['m_version'] . '.' . $v['version'];
         if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $p['name'] . '-' . $ver . '.zip')) continue;
         try {
             \app\lib\Plugins::download_plugin($p['name'], $ver, $os);
-            file_put_contents(DATA_DIR . 'logs/sync.txt', date('Y-m-d H:i:s') . "\t入库\t{$p['name']}-{$ver}\t{$os}\n", FILE_APPEND);
+            file_put_contents($logFile, date('Y-m-d H:i:s') . "\t入库\t{$p['name']}-{$ver}\t{$os}\n", FILE_APPEND);
             $count++;
             echo "✓ [{$count}] {$p['name']}-{$ver}\n";
         } catch (Throwable $e) {

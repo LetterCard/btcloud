@@ -3,69 +3,131 @@ on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      plugin_scope:
+        description: '插件下载范围（对齐上游 updateall_type）：0=仅免费，1=免费+专业版（专业版面板选此项），2=免费+专业版+企业版（需企业版面板）'
+        type: choice
+        required: true
+        default: '1'
+        options:
+          - '0'
+          - '1'
+          - '2'
 permissions:
   contents: write
 jobs:
-  sync:
-    name: 检查并同步上游
+  panel:
+    name: 同步面板包与脚本
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.1'
-          extensions: zip, openssl
-      - name: 同步面板包与脚本
-        id: panel
+      - name: 同步上游面板包
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
           echo "::group::同步面板包与脚本"
           python3 scripts/sync_upstream_panel.py
           echo "::endgroup::"
-      - name: 同步插件（含付费）
-        id: plugins
+      - name: 提交面板包
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "同步上游面板包"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 3; done
+            echo "🟢 已提交面板包更新"
+          else echo "⚪ 面板包已是最新"; fi
+
+  refresh:
+    name: 刷新插件清单
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: zip, openssl
+      - name: 从面板拉取最新插件清单
         env:
           BT_URL: ${{ vars.BT_URL }}
           BT_KEY: ${{ secrets.BT_KEY }}
+        run: php scripts/sync_plugins.php Linux refresh
+      - name: 提交清单
         run: |
-          echo "::group::同步插件（含付费）"
-          php scripts/sync_plugins.php Linux
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "刷新插件清单"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 3; done
+            echo "🟢 已提交插件清单"
+          else echo "⚪ 插件清单已是最新"; fi
+
+  plugins:
+    name: 同步插件分片 ${{ matrix.chunk }}
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: zip, openssl
+      - name: 下载插件分片
+        env:
+          BT_URL: ${{ vars.BT_URL }}
+          BT_KEY: ${{ secrets.BT_KEY }}
+          UPDATEALL_TYPE: ${{ github.event.inputs.plugin_scope || '1' }}
+        run: |
+          echo "::group::插件分片 ${{ matrix.chunk }}/5"
+          php scripts/sync_plugins.php Linux sync ${{ matrix.chunk }} 5
           echo "::endgroup::"
-      - name: 提交并生成摘要
-        id: commit
+      - name: 提交插件
         run: |
-          CHANGED=$(git status --porcelain | wc -l)
-          if [ "$CHANGED" -gt 0 ]; then
-            git config user.name github-actions[bot]
-            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-            git add -A
-            git commit -m "同步上游版本与插件"
-            git push
-            STATUS="🟢 已同步并推送"
-          else
-            STATUS="⚪ 已是最新版本"
-          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "同步插件分片 ${{ matrix.chunk }}"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 3; done
+            echo "🟢 已提交插件分片 ${{ matrix.chunk }}"
+          else echo "⚪ 分片 ${{ matrix.chunk }} 已是最新"; fi
+
+  summary:
+    name: 生成同步摘要
+    needs: [panel, refresh, plugins]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 汇总结果
+        run: |
           TAG=$(python3 -c "import json;print(json.load(open('cloud-functions/upstream_version.json')).get('tag','-'))" 2>/dev/null || echo "-")
           VER=$(python3 -c "import json;print(json.load(open('cloud-functions/config.json')).get('new_version','-'))")
           HASH=$(python3 -c "import json;print(json.load(open('public/install/update/LinuxPanel-'+'$VER'+'.pl')).get('hash','-'))" 2>/dev/null || echo "-")
+          PKGS=$(find data/plugins/package -name '*.zip' 2>/dev/null | wc -l)
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## BTCloud 同步摘要
 
-          $STATUS
-
           ### 任务进度
 
-          | 步骤 | 结果 |
+          | 任务 | 结果 |
           | --- | --- |
-          | 同步面板包与脚本 | ${{ steps.panel.outcome }} |
-          | 同步插件（含付费） | ${{ steps.plugins.outcome }} |
-          | 提交并推送 | ${{ steps.commit.outcome }} |
+          | 同步面板包与脚本 | ${{ needs.panel.result }} |
+          | 刷新插件清单 | ${{ needs.refresh.result }} |
+          | 同步插件（5 路并行） | ${{ needs.plugins.result }} |
 
           ### 版本信息
 
@@ -74,7 +136,7 @@ jobs:
           | 上游 Release | \`$TAG\` |
           | 国内 Linux 面板版本 | \`$VER\` |
           | 更新包 SHA256 | \`$HASH\` |
-          | 插件同步版本数 | ${{ steps.plugins.outputs.plugin_count }} |
-          | 变更文件数 | $CHANGED |
+          | 仓库插件包数量 | $PKGS |
+          | 插件下载范围 | ${{ github.event.inputs.plugin_scope || '1' }}（0=仅免费，1=免费+专业版，2=含企业版） |
           | 同步时间 | $(date '+%Y-%m-%d %H:%M:%S %Z') |
           EOF

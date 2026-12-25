@@ -29,7 +29,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   └── static/file/kaixin.zip   # 面板专用插件
 ├── data/                        # 【跟随上游】首次同步后自动生成
 │   ├── config/blacklist.txt、whitelist.txt
-│   ├── logs/sync.txt、access.txt
+│   ├── logs/panel.txt、plugins-0..4.txt、access.txt
 │   ├── config/plugin_list.json
 │   └── plugins/package/*.zip
 ├── cloud-functions/             # EO 唯一云函数
@@ -41,7 +41,8 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   ├── replace_domain.py        # 替换域名并生成 .pl 校验文件
 │   ├── build_function_data.js   # 从上游生成 cloud-functions/data.js
 │   ├── sync_plugins.php         # 调面板 kaixin 接口同步插件（含付费）
-│   └── deploy.sh                # 构造部署目录并发布到 EdgeOne
+│   └── deploy.sh                # 本地部署到 EdgeOne
+│   └── build.sh                 # 生成 .edgeone-dist 部署目录（EO 自动部署也调用）
 └── .github/workflows/sync.yml   # 每日同步 + 中文摘要
 ```
 
@@ -54,7 +55,10 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
    | Variables（变量） | `SITE_URL` | 你的云端域名，如 `https://baota.1000.run` |
    | Variables（变量） | `BT_URL` | 面板地址（含端口） |
    | Secrets（机密） | `BT_KEY` | 面板接口密钥（敏感，必须加密） |
-3. **EdgeOne Makers**：在环境变量配置 `GITHUB_TOKEN`（Contents 读写权限的 GitHub PAT，用于读取私有仓库与追加访问日志）；本地执行 `npm run deploy` 发布，并把自定义域名绑定到项目。
+3. **EdgeOne Makers**：
+   - 环境变量配置 `GITHUB_TOKEN`（Contents 读写权限的 GitHub PAT，用于读取私有仓库与追加访问日志），并把自定义域名绑定到项目。
+   - 「构建部署配置」点编辑：**输出目录**填 `.edgeone-dist`，**编译命令**填 `npm run build`；框架预设、根目录、安装命令均留空。这样自动拉取部署会生成干净的 224KB 产物（大 zip 由云函数代理 GitHub Raw），不再触发单文件上限。
+   - 本地手动发布可执行 `npm run deploy`。
 4. 手动触发一次 Actions（Run workflow），确认 `data/` 生成并 push 回仓库。
 
 ## kaixin 对接
@@ -67,7 +71,8 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 
 | 文件 | 内容 |
 |---|---|
-| `data/logs/sync.txt` | 上游包同步与插件入库日志：`时间\t动作\t详情` |
+| `data/logs/panel.txt` | 上游包同步日志：`时间\t动作\t详情` |
+| `data/logs/plugins-0..4.txt` | 5 路并行插件入库日志：`时间\t入库\t插件-版本` |
 | `data/logs/access.txt` | 云函数追加：`时间\tIP\t动作\t详情`，记录哪台服务器 IP 何时访问安装脚本、下载了哪个插件（如 `download_plugin`、`download_missing`） |
 | `data/config/blacklist.txt` | 每行一个 IP 或 CIDR，命中即拒绝 |
 | `data/config/whitelist.txt` | 非空时启用白名单模式，仅名单内 IP 可访问 |
@@ -76,7 +81,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 
 ## 自动更新
 
-`sync.yml` 每天 03:17（UTC）自动执行，也可手动触发，运行页会显示中文摘要（上游版本、面板版本、更新包 SHA256、插件同步数量）。后续跟进上游只需等待 Actions，EdgeOne 无需重新部署。
+`sync.yml` 每天 03:17（UTC）自动执行，也可手动触发，运行页会显示中文摘要（上游版本、面板版本、更新包 SHA256、插件同步数量）。手动触发时可选「插件下载范围」，对齐上游 `updateall_type`：`0` 仅免费、`1` 免费+专业版（**专业版面板默认选此项**）、`2` 免费+专业版+企业版（需企业版面板）。后续跟进上游只需等待 Actions，EdgeOne 无需重新部署。
 
 ## 已知限制
 
