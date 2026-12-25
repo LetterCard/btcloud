@@ -11,7 +11,7 @@ GitHub 仓库（唯一文件源）
   └─ data/                       插件清单与插件包（由 Actions 自动同步）
 
 EdgeOne Makers（1 个云函数 + CDN）
-  ├─ /install/*、/static/*、/data/* → 流式代理 GitHub Raw + CDN 缓存
+  ├─ /install/*、/data/* → 流式代理 GitHub Raw + CDN 缓存
   └─ /api/*、/down/*、/Auth/*       → 版本、授权、插件映射、常量桩
 ```
 
@@ -26,7 +26,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   │   ├── install_panel.sh、public.sh、update6.sh、update_panel.sh
 │   │   ├── src/panel6.zip
 │   │   └── update/LinuxPanel-13.2.0.zip + .pl + update_prep_script.sh
-│   └── static/file/kaixin.zip   # 面板专用插件
+│   └── file/kaixin.zip         # 面板专用插件（仅存仓库，不进 EO 构建目录）
 ├── data/                        # 【跟随上游】首次同步后自动生成
 │   ├── config/blacklist.txt、whitelist.txt
 │   ├── logs/panel.txt、plugins-0..4.txt、access.txt
@@ -48,7 +48,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 
 ## 准备步骤
 
-1. **面板**：专业版且已绑定宝塔官方账号，安装 `public/static/file/kaixin.zip` 后执行 `bt restart`，在「接口密钥」获取 `bt_key`，并确保面板公网可达。
+1. **面板**：专业版且已绑定宝塔官方账号，安装 `public/file/kaixin.zip` 后执行 `bt restart`，在「接口密钥」获取 `bt_key`，并确保面板公网可达。
 2. **GitHub Actions 配置**（仓库 Settings → Secrets and variables → Actions）：
    | 位置 | 名称 | 值 |
    |---|---|---|

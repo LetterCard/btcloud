@@ -149,7 +149,7 @@ export async function onRequest(context) {
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
     // 大文件与脚本：静态站未命中时由云函数代理 GitHub（public/ 前缀）
-    if (/^\/(install|static|plugins|data)\//.test(path)) {
+    if (/^\/(install|plugins|data)\//.test(path)) {
       logAccess(ctx.ip, 'install', path);
       return await proxy('public' + path);
     }
