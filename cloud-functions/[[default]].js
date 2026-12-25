@@ -166,9 +166,9 @@ export async function onRequest(context) {
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
-    // 大文件与脚本：静态站未命中时由云函数代理 GitHub（public/ 前缀）
-    if (/^\/(install|plugins|data)\//.test(path)) {
-      logAccess(ctx.ip, 'install', path);
+    // 面板安装/更新脚本：静态站未命中时由云函数代理 GitHub（public/install/）
+    if (/^\/install\//.test(path)) {
+      await logAccess(ctx.ip, 'install', path);
       return await proxy('public' + path);
     }
 
@@ -189,9 +189,9 @@ export async function onRequest(context) {
     if (path === '/down/download_plugin' || path === '/api/panel/download_plugin') {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
-      logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
+      await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
       const r = await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
-      if (r.status !== 200) logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
+      if (r.status !== 200) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download') {

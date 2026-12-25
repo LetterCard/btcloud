@@ -73,6 +73,7 @@ $idx = 0;
 $chunkNo = $chunk + 1;
 echo "▶ 分片 {$chunkNo}/{$chunks} 开始同步插件：共 {$total} 个\n";
 $logFile = DATA_DIR . 'logs/plugins-' . $chunk . '.txt';
+file_put_contents($logFile, '');
 foreach ($list['list'] ?? [] as $p) {
     $t = (int)($p['type'] ?? 0);
     if (in_array($t, [10, 5])) continue;                       // 第三方插件与内置免费项，与上游一致

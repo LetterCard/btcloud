@@ -112,9 +112,42 @@ jobs:
             echo "🟢 已提交插件分片 ${{ matrix.chunk }}"
           else echo "⚪ 分片 ${{ matrix.chunk }} 已是最新"; fi
 
+  deploy:
+    name: 按需部署到 EdgeOne
+    needs: [panel, refresh, plugins]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 2
+      - name: 判断是否需要部署
+        id: check
+        run: |
+          CHANGED=$(git diff --name-only "${GITHUB_SHA}~1" main)
+          if echo "$CHANGED" | grep -qE '^(public/index\.html|public/install/|cloud-functions/|scripts/build\.sh|package\.json)'; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "🟢 检测到运行文件变更，准备部署"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "⚪ 仅数据/日志变更，跳过部署"
+          fi
+      - uses: actions/setup-node@v5
+        if: steps.check.outputs.needed == 'true'
+        with: { node-version: '24' }
+      - name: 构建并部署
+        if: steps.check.outputs.needed == 'true'
+        env:
+          EDGEONE_PAGES_API_TOKEN: ${{ secrets.EDGEONE_PAGES_API_TOKEN }}
+        run: |
+          npm install -g edgeone@latest
+          sh scripts/build.sh
+          PAGES_SOURCE=skills edgeone makers deploy .edgeone-dist -n btcloud -t "$EDGEONE_PAGES_API_TOKEN" --json
+
   summary:
     name: 生成同步摘要
-    needs: [panel, refresh, plugins]
+    needs: [panel, refresh, plugins, deploy]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -164,6 +197,7 @@ jobs:
           | 同步面板包与脚本 | ${{ needs.panel.result }} |
           | 刷新插件清单 | ${{ needs.refresh.result }} |
           | 同步插件（5 路并行） | ${{ needs.plugins.result }} |
+          | 按需部署到 EdgeOne | ${{ needs.deploy.result }} |
 
           ### 版本信息
 
