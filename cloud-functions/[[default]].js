@@ -25,13 +25,14 @@ const parseHex = (hex) => {
   return Object.keys(arr).length ? arr : null;
 };
 
-// 从 GitHub 仓库流式代理文件，EO CDN 缓存响应
+const repo = () => process.env.GITHUB_REPO || GITHUB_REPO;
+const authHeaders = () => process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
+
+// 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，如 public/install/... 或 data/...）
 async function proxy(repoPath, filename = '') {
-  const repo = process.env.GITHUB_REPO || GITHUB_REPO;
-  if (!repo) return json({ status: false, msg: '未配置 GITHUB_REPO' });
-  const url = `https://raw.githubusercontent.com/${repo}/main/public/${repoPath.replace(/^\/+/, '')}`;
-  const authHeaders = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
-  const up = await fetch(url, { headers: authHeaders, signal: AbortSignal.timeout(60000) });
+  if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
+  const url = `https://raw.githubusercontent.com/${repo()}/main/${repoPath.replace(/^\/+/, '')}`;
+  const up = await fetch(url, { headers: authHeaders(), signal: AbortSignal.timeout(60000) });
   if (!up.ok) return json({ status: false, msg: '仓库中不存在该文件' }, 404);
   const h = new Headers({ 'Cache-Control': 'public, max-age=300' });
   for (const k of ['content-type', 'content-length', 'etag', 'last-modified']) {
@@ -39,6 +40,61 @@ async function proxy(repoPath, filename = '') {
   }
   if (filename) h.set('Content-Disposition', `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`);
   return new Response(up.body, { status: 200, headers: h });
+}
+
+// 读取仓库 TXT（黑白名单）
+async function githubText(rel) {
+  if (!repo()) return '';
+  const r = await fetch(`https://raw.githubusercontent.com/${repo()}/main/${rel}`, {
+    headers: authHeaders(), signal: AbortSignal.timeout(10000),
+  });
+  return r.ok ? await r.text() : '';
+}
+
+// 追加一行到仓库 TXT 日志（对齐上游 record.txt 格式）
+async function githubAppend(rel, line) {
+  if (!repo() || !process.env.GITHUB_TOKEN) return;
+  const api = `https://api.github.com/repos/${repo()}/contents/${rel}`;
+  const h = { ...authHeaders(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'btcloud' };
+  const cur = await fetch(api, { headers: h, signal: AbortSignal.timeout(10000) });
+  let sha = '', content = '';
+  if (cur.ok) { const j = await cur.json(); sha = j.sha; content = Buffer.from(j.content, 'base64').toString('utf8'); }
+  await fetch(api, {
+    method: 'PUT', headers: h, signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({ message: '记录访问日志', sha, content: Buffer.from(content + line + '\n', 'utf8').toString('base64') }),
+  });
+}
+
+const stamp = () => {
+  const d = new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
+  return d;
+};
+function logAccess(ip, action, detail) {
+  return githubAppend('data/logs/access.txt', `${stamp()}\t${ip}\t${action}\t${detail}`).catch(() => {});
+}
+
+let aclCache = { ts: 0, black: [], white: [] };
+async function getAcl() {
+  if (Date.now() - aclCache.ts < 300_000) return aclCache;
+  const parse = s => s.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+  const [b, w] = await Promise.all([githubText('data/config/blacklist.txt'), githubText('data/config/whitelist.txt')]);
+  aclCache = { ts: Date.now(), black: parse(b), white: parse(w) };
+  return aclCache;
+}
+function matchIp(ip, rule) {
+  if (rule === ip) return true;
+  if (rule.endsWith('.*')) return ip.startsWith(rule.slice(0, -1));
+  if (rule.includes('/')) {
+    const [net, bits] = rule.split('/');
+    const toLong = s => s.split('.').reduce((a, x) => (a << 8) + (Number(x) || 0), 0) >>> 0;
+    const mask = bits === '0' ? 0 : (0xffffffff << (32 - Number(bits))) >>> 0;
+    return (toLong(ip) & mask) === (toLong(net) & mask);
+  }
+  return false;
+}
+function checkAcl(ip, acl) {
+  if (acl.white.length) return acl.white.some(r => matchIp(ip, r));
+  return !acl.black.some(r => matchIp(ip, r));
 }
 
 // 常量桩：与原 Api.php 一一对应
@@ -88,8 +144,15 @@ export async function onRequest(context) {
   const origin = SITE_ORIGIN || url.origin;
 
   try {
-    // 大文件与脚本：GitHub 仓库流式代理（EO 本地静态优先，未命中才到这里）
-    if (/^\/(install|static|plugins|data)\//.test(path)) return await proxy(path);
+    // 黑白名单（对齐上游 checklist，TXT 存仓库 data/config/）
+    const acl = await getAcl();
+    if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
+
+    // 大文件与脚本：静态站未命中时由云函数代理 GitHub（public/ 前缀）
+    if (/^\/(install|static|plugins|data)\//.test(path)) {
+      logAccess(ctx.ip, 'install', path);
+      return await proxy('public' + path);
+    }
 
     // 版本与更新信息
     if (path === '/api/panel/get_version' || path === '/api/panel/getLatestOfficialVersion') return text(cfg.new_version);
@@ -108,7 +171,10 @@ export async function onRequest(context) {
     if (path === '/down/download_plugin' || path === '/api/panel/download_plugin') {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
-      return await proxy(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
+      logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
+      const r = await proxy(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
+      if (r.status !== 200) logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
+      return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download') {
       const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || '').replace(/\\/g, '/');

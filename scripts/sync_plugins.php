@@ -21,7 +21,7 @@ foreach (['Btapi', 'Plugins', 'BtPlugins', 'ThirdPlugins'] as $c) {
     file_put_contents("$tmp/{$c}.php", $src);
     require "$tmp/{$c}.php";
 }
-foreach (['config', 'plugins/package', 'plugins/folder', 'plugins/main', 'plugins/other', 'en/config', 'win/config'] as $d) {
+foreach (['config', 'logs', 'plugins/package', 'plugins/folder', 'plugins/main', 'plugins/other', 'en/config', 'win/config'] as $d) {
     is_dir(DATA_DIR . $d) || mkdir(DATA_DIR . $d, 0755, true);
 }
 function config_get($k, $default = null) {
@@ -44,14 +44,18 @@ function app() { return new class { public function getRuntimePath() { return sy
 $os = $argv[1] ?? 'Linux';
 \app\lib\Plugins::refresh_plugin_list($os);
 $list = \app\lib\Plugins::get_plugin_list($os);
+$total = count($list['list'] ?? []);
 $count = 0;
+echo "▶ 开始同步插件：共 {$total} 个\n";
 foreach ($list['list'] ?? [] as $p) {
     foreach ($p['versions'] ?? [] as $v) {
         $ver = $v['m_version'] . '.' . $v['version'];
         if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $p['name'] . '-' . $ver . '.zip')) continue;
         try {
             \app\lib\Plugins::download_plugin($p['name'], $ver, $os);
+            file_put_contents(DATA_DIR . 'logs/sync.txt', date('Y-m-d H:i:s') . "\t入库\t{$p['name']}-{$ver}\t{$os}\n", FILE_APPEND);
             $count++;
+            echo "✓ [{$count}] {$p['name']}-{$ver}\n";
         } catch (Throwable $e) {
             fwrite(STDERR, "跳过 {$p['name']}: " . $e->getMessage() . "\n");
         }

@@ -28,6 +28,8 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   │   └── update/LinuxPanel-13.2.0.zip + .pl + update_prep_script.sh
 │   └── static/file/kaixin.zip   # 面板专用插件
 ├── data/                        # 【跟随上游】首次同步后自动生成
+│   ├── config/blacklist.txt、whitelist.txt
+│   ├── logs/sync.txt、access.txt
 │   ├── config/plugin_list.json
 │   └── plugins/package/*.zip
 ├── cloud-functions/             # EO 唯一云函数
@@ -52,12 +54,25 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
    | Variables（变量） | `SITE_URL` | 你的云端域名，如 `https://baota.1000.run` |
    | Variables（变量） | `BT_URL` | 面板地址（含端口） |
    | Secrets（机密） | `BT_KEY` | 面板接口密钥（敏感，必须加密） |
-3. **EdgeOne Makers**：在环境变量配置 `GITHUB_TOKEN`（Contents 只读权限的 GitHub PAT，用于读取私有仓库）；本地执行 `npm run deploy` 发布，并把自定义域名绑定到项目。
+3. **EdgeOne Makers**：在环境变量配置 `GITHUB_TOKEN`（Contents 读写权限的 GitHub PAT，用于读取私有仓库与追加访问日志）；本地执行 `npm run deploy` 发布，并把自定义域名绑定到项目。
 4. 手动触发一次 Actions（Run workflow），确认 `data/` 生成并 push 回仓库。
 
 ## kaixin 对接
 
 `sync_plugins.php` 在 GitHub Actions 云端用 `BT_URL`/`BT_KEY` 计算 `request_token = md5(time + md5(bt_key))`，POST 到面板 `/plugin?action=a&name=kaixin&s=...`，直接复用上游原版类完成付费下单、解密、去授权，产出写入仓库 `data/`。你的服务器只装 `kaixin.zip` 并暴露面板公网，不需要 PHP 或其他脚本。
+
+## 日志与黑白名单（TXT，对齐上游）
+
+全部存 `data/`，随 Actions 自动入库，纯文本可直接查看：
+
+| 文件 | 内容 |
+|---|---|
+| `data/logs/sync.txt` | 上游包同步与插件入库日志：`时间\t动作\t详情` |
+| `data/logs/access.txt` | 云函数追加：`时间\tIP\t动作\t详情`，记录哪台服务器 IP 何时访问安装脚本、下载了哪个插件（如 `download_plugin`、`download_missing`） |
+| `data/config/blacklist.txt` | 每行一个 IP 或 CIDR，命中即拒绝 |
+| `data/config/whitelist.txt` | 非空时启用白名单模式，仅名单内 IP 可访问 |
+
+黑白名单由云函数读取并缓存 5 分钟；`access.txt` 由云函数通过 GitHub Contents API 追加，因此 `GITHUB_TOKEN` 需要 **Contents: Read and write** 权限（只写日志，不改动代码）。
 
 ## 自动更新
 
