@@ -65,12 +65,14 @@ $chunks = isset($argv[4]) ? (int)$argv[4] : 1;
 $scope = (int)(getenv('UPDATEALL_TYPE') ?: 1);
 $list = \app\lib\Plugins::get_plugin_list($os);
 $total = count($list['list'] ?? []);
+if (!$total) {
+    fwrite(STDERR, "插件清单为空（请先运行 refresh 模式，并确认 checkout 到最新 main）\n"); exit(1);
+}
 $count = 0;
 $idx = 0;
 $chunkNo = $chunk + 1;
 echo "▶ 分片 {$chunkNo}/{$chunks} 开始同步插件：共 {$total} 个\n";
 $logFile = DATA_DIR . 'logs/plugins-' . $chunk . '.txt';
-file_put_contents($logFile, date('Y-m-d H:i:s') . "\t分片 {$chunkNo}/{$chunks} 开始\n");
 foreach ($list['list'] ?? [] as $p) {
     $t = (int)($p['type'] ?? 0);
     if (in_array($t, [10, 5])) continue;                       // 第三方插件与内置免费项，与上游一致

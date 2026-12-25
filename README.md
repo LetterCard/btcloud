@@ -29,7 +29,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   └── file/kaixin.zip         # 面板专用插件（仅存仓库，不进 EO 构建目录）
 ├── data/                        # 【跟随上游】首次同步后自动生成
 │   ├── config/blacklist.txt、whitelist.txt
-│   ├── logs/panel.txt、plugins-0..4.txt、access.txt
+│   ├── logs/panel.txt、plugins.txt、access.txt
 │   ├── config/plugin_list.json
 │   └── plugins/package/*.zip
 ├── cloud-functions/             # EO 唯一云函数
@@ -72,7 +72,7 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 | 文件 | 内容 |
 |---|---|
 | `data/logs/panel.txt` | 上游包同步日志：`时间\t动作\t详情` |
-| `data/logs/plugins-0..4.txt` | 5 路并行插件入库日志：`时间\t入库\t插件-版本` |
+| `data/logs/plugins.txt` | 统一插件入库日志，按日记录，仅保留最近 15 天，旧的自动覆盖（5 路并行分片日志由 summary 合并后清除） |
 | `data/logs/access.txt` | 云函数追加：`时间\tIP\t动作\t详情`，记录哪台服务器 IP 何时访问安装脚本、下载了哪个插件（如 `download_plugin`、`download_missing`） |
 | `data/config/blacklist.txt` | 每行一个 IP 或 CIDR，命中即拒绝 |
 | `data/config/whitelist.txt` | 非空时启用白名单模式，仅名单内 IP 可访问 |

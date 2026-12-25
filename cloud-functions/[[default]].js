@@ -42,6 +42,24 @@ async function proxy(repoPath, filename = '') {
   return new Response(up.body, { status: 200, headers: h });
 }
 
+// 插件文件下载：补齐上游 output_file() 的 File-size 与 Content-md5 响应头
+async function sendDownload(repoPath, filename) {
+  if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
+  const up = await fetch(`https://raw.githubusercontent.com/${repo()}/main/${repoPath}`, {
+    headers: authHeaders(), signal: AbortSignal.timeout(60000),
+  });
+  if (!up.ok) return json({ status: false, msg: '云端不存在该插件文件' }, 404);
+  const buf = Buffer.from(await up.arrayBuffer());
+  return new Response(buf, { headers: {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`,
+    'Content-Length': String(buf.length),
+    'File-size': String(buf.length),
+    'Content-md5': crypto.createHash('md5').update(buf).digest('hex'),
+    'Cache-Control': 'public, max-age=300',
+  }});
+}
+
 // 读取仓库 TXT（黑白名单）
 async function githubText(rel) {
   if (!repo()) return '';
@@ -172,14 +190,14 @@ export async function onRequest(context) {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
       logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
-      const r = await proxy(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
+      const r = await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
       if (r.status !== 200) logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download') {
       const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || '').replace(/\\/g, '/');
       if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
-      return await proxy(`data/plugins/other/${fname}`, fname.split('/').pop());
+      return await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());
     }
 
     // 授权（hex post.data）

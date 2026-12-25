@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       plugin_scope:
-        description: '插件下载范围（对齐上游 updateall_type）：0=仅免费，1=免费+专业版（专业版面板选此项），2=免费+专业版+企业版（需企业版面板）'
+        description: '0=仅免费，1=免费+专业版，2=免费+专业版+企业版'
         type: choice
         required: true
         default: '1'
@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: '24' }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.11' }
       - name: 同步上游面板包
         env:
@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
@@ -80,7 +80,9 @@ jobs:
       matrix:
         chunk: [0, 1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
@@ -111,7 +113,36 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: 合并插件日志（保留15天）
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          from datetime import datetime, timedelta
+          log = 'data/logs/plugins.txt'
+          lines = open(log, encoding='utf-8').read().splitlines() if os.path.isfile(log) else []
+          for p in glob.glob('data/logs/plugins-*.txt'):
+              lines += open(p, encoding='utf-8').read().splitlines()
+              os.remove(p)
+          cut = (datetime.now() - timedelta(days=15)).strftime('%Y-%m-%d')
+          seen, kept = set(), []
+          for l in lines:
+              if not re.match(r'^\d{4}-\d{2}-\d{2}.*\t入库\t', l): continue
+              if l[:10] < cut or l in seen: continue
+              seen.add(l); kept.append(l)
+          kept.sort()
+          open(log, 'w', encoding='utf-8').write('# 日期\t动作\t插件-版本（保留最近15天）\n' + '\n'.join(kept) + ('\n' if kept else ''))
+          print(f'已合并插件日志，保留 {len(kept)} 条（{cut} 至今）')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "合并插件日志"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 3; done
+          fi
       - name: 汇总结果
         run: |
           TAG=$(python3 -c "import json;print(json.load(open('cloud-functions/upstream_version.json')).get('tag','-'))" 2>/dev/null || echo "-")
