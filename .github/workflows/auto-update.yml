@@ -16,7 +16,7 @@ jobs:
         with: { python-version: '3.11' }
       - name: Sync upstream and commit
         env:
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: ${{ secrets.SITE_URL }}
         run: |
           python3 scripts/upstream-sync.py
           node scripts/gen-data.js "$SITE_URL"
