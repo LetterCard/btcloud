@@ -30,7 +30,8 @@ async function proxy(repoPath, filename = '') {
   const repo = process.env.GITHUB_REPO || GITHUB_REPO;
   if (!repo) return json({ status: false, msg: '未配置 GITHUB_REPO' });
   const url = `https://raw.githubusercontent.com/${repo}/main/public/${repoPath.replace(/^\/+/, '')}`;
-  const up = await fetch(url, { signal: AbortSignal.timeout(60000) });
+  const authHeaders = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
+  const up = await fetch(url, { headers: authHeaders, signal: AbortSignal.timeout(60000) });
   if (!up.ok) return json({ status: false, msg: '仓库中不存在该文件' }, 404);
   const h = new Headers({ 'Cache-Control': 'public, max-age=300' });
   for (const k of ['content-type', 'content-length', 'etag', 'last-modified']) {

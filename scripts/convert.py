@@ -16,9 +16,9 @@ FILES = [
 ]
 
 def rep(b):
-    for old in (b'http://www.example.com', b'http://127.0.0.1:8088'):
+    for old in (b'http://www.example.com', b'http://127.0.0.1:8088', b'https://btcloud-kvkupz95.edgeone.run'):
         b = b.replace(old, SITE.encode())
-    for old in (rb'http:\/\/www.example.com', rb'http:\/\/127.0.0.1:8088'):
+    for old in (rb'http:\/\/www.example.com', rb'http:\/\/127.0.0.1:8088', rb'https:\/\/btcloud-kvkupz95.edgeone.run'):
         b = b.replace(old, ESC.encode())
     return b
 
