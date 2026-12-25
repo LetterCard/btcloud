@@ -46,12 +46,12 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 ## 准备步骤
 
 1. **面板**：专业版且已绑定宝塔官方账号，安装 `public/static/file/kaixin.zip` 后执行 `bt restart`，在「接口密钥」获取 `bt_key`，并确保面板公网可达。
-2. **GitHub Secrets**（仓库 Settings → Secrets and variables → Actions）：
-   | 名称 | 值 |
-   |---|---|
-   | `SITE_URL` | 你的云端域名，如 `https://baota.1000.run` |
-   | `BT_URL` | 面板地址（含端口） |
-   | `BT_KEY` | 面板接口密钥 |
+2. **GitHub Actions 配置**（仓库 Settings → Secrets and variables → Actions）：
+   | 位置 | 名称 | 值 |
+   |---|---|---|
+   | Variables（变量） | `SITE_URL` | 你的云端域名，如 `https://baota.1000.run` |
+   | Variables（变量） | `BT_URL` | 面板地址（含端口） |
+   | Secrets（机密） | `BT_KEY` | 面板接口密钥（敏感，必须加密） |
 3. **EdgeOne Makers**：在环境变量配置 `GITHUB_TOKEN`（Contents 只读权限的 GitHub PAT，用于读取私有仓库）；本地执行 `npm run deploy` 发布，并把自定义域名绑定到项目。
 4. 手动触发一次 Actions（Run workflow），确认 `data/` 生成并 push 回仓库。
 
