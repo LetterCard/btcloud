@@ -3,3 +3,4 @@
 2026-12-26 03:03:30	116.9.105.226	install	/install/src/panel6.zip
 2026-12-26 03:04:01	116.9.105.226	download_plugin	alidns-1.0
 2026-12-26 03:04:28	116.9.105.226	install	/install/src/panel6.zip
+2026-12-26 03:05:19	116.9.105.226	download_plugin	bt_socks5-1.0.2
