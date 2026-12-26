@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
-import glob, os, sys, threading
+import glob, os, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from qcloud_cos import CosConfig, CosS3Client
 
 sid = os.environ.get('COS_SECRET_ID', '')
@@ -41,27 +42,40 @@ def same_object(key, local):
     except Exception:
         return False
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
 def handle(item):
     local, key = item
     if same_object(key, local):
-        return ('skip', key)
-    client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
-    return ('put', key)
+        return ('skip', key, '')
+    for attempt in range(3):
+        try:
+            client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
+            return ('put', key, '')
+        except Exception as e:
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+            else:
+                return ('err', key, str(e))
 
 count = 0
 skipped = 0
-with ThreadPoolExecutor(max_workers=8) as pool:
+errors = []
+with ThreadPoolExecutor(max_workers=2 if only_plugins else 4) as pool:
     futs = [pool.submit(handle, it) for it in files]
     for i, fut in enumerate(as_completed(futs), 1):
-        op, key = fut.result()
+        op, key, err = fut.result()
         if op == 'put':
             count += 1
+        elif op == 'err':
+            errors.append(f'{key}: {err}')
         else:
             skipped += 1
         if i % 20 == 0 or i == len(files):
-            print(f'进度 {i}/{len(files)}：已上传 {count}，跳过 {skipped}', flush=True)
+            print(f'进度 {i}/{len(files)}：已上传 {count}，跳过 {skipped}，失败 {len(errors)}', flush=True)
+if errors:
+    for e in errors[:20]:
+        print('上传失败', e, flush=True)
+    print(f'共有 {len(errors)} 个文件上传失败，请重跑工作流补传', flush=True)
+    sys.exit(1)
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
 if not only_plugins:
