@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
-import glob, os, sys
+import glob, os, sys, threading
 from qcloud_cos import CosConfig, CosS3Client
 
 sid = os.environ.get('COS_SECRET_ID', '')
@@ -12,7 +12,11 @@ if not (sid and skey and bucket):
     missing = [n for n, v in [('COS_SECRET_ID', sid), ('COS_SECRET_KEY', skey), ('COS_BUCKET', bucket)] if not v]
     print('缺少 COS 配置，无法上传：' + ', '.join(missing)); sys.exit(1)
 
-client = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https'))
+_tls = threading.local()
+def client():
+    if not hasattr(_tls, 'c'):
+        _tls.c = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https'))
+    return _tls.c
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 only_plugins = '--plugins-only' in sys.argv
 bases = [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
@@ -32,33 +36,46 @@ if not files:
 def same_object(key, local):
     # shortcut: 仅比对文件大小；同名包内容变化时体积通常随之变化，若需绝对一致可改 ETag/MD5 校验
     try:
-        r = client.head_object(Bucket=bucket, Key=key)
+        r = client().head_object(Bucket=bucket, Key=key)
         return int(r.get('Content-Length', -1)) == os.path.getsize(local)
     except Exception:
         return False
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def handle(item):
+    local, key = item
+    if same_object(key, local):
+        return ('skip', key)
+    client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
+    return ('put', key)
+
 count = 0
 skipped = 0
-for local, key in files:
-    if same_object(key, local):
-        skipped += 1
-        continue
-    client.upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
-    count += 1
+with ThreadPoolExecutor(max_workers=8) as pool:
+    futs = [pool.submit(handle, it) for it in files]
+    for i, fut in enumerate(as_completed(futs), 1):
+        op, key = fut.result()
+        if op == 'put':
+            count += 1
+        else:
+            skipped += 1
+        if i % 20 == 0 or i == len(files):
+            print(f'进度 {i}/{len(files)}：已上传 {count}，跳过 {skipped}', flush=True)
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
 if not only_plugins:
     try:
         marker = ''
         while True:
-            r = client.list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
+            r = client().list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
             items = r.get('Contents', []) or []
             for o in items:
                 k = o['Key']
                 if k.lower().endswith('.zip'):
                     continue
                 try:
-                    client.delete_object(Bucket=bucket, Key=k)
+                    client().delete_object(Bucket=bucket, Key=k)
                     print('已清理', k)
                 except Exception as e:
                     print('清理跳过（无删除权限或对象不存在）', k, e)
