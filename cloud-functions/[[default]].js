@@ -1,6 +1,7 @@
 // btcloud 无服务器云函数：大文件由 COS 302 直链分发，小文件/清单回退 GitHub Raw。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
+import { handleAdmin } from './admin.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const text = (s, status = 200) => new Response(s, { status });
@@ -175,6 +176,9 @@ export async function onRequest(context) {
   const origin = SITE_ORIGIN || url.origin;
 
   try {
+    // 后台管理（状态存 EO Blob，不写 GitHub）
+    if (path.startsWith('/admin/')) return await handleAdmin(req, path, form);
+
     // 黑白名单（对齐上游 checklist，TXT 存仓库 data/config/）
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
