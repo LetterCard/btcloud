@@ -6,6 +6,8 @@ import { cosJson } from './cos.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
+const ACCESS_KEY = 'admin/access.json';
+const stamp = () => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
 const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
 });
@@ -19,6 +21,13 @@ const defaults = () => ({
 
 async function getState() { return (await store().get(KEY, { type: 'json' })) || defaults(); }
 async function saveState(s) { await store().setJSON(KEY, s); }
+async function getAccess() { return (await store().get(ACCESS_KEY, { type: 'json' })) || []; }
+export async function appendAccess(ip, action, detail) {
+  // shortcut: 读-改-写单 Blob，自用低并发足够；高并发需改队列或分片
+  const list = await getAccess();
+  list.push({ time: stamp(), ip, action, detail });
+  await store().setJSON(ACCESS_KEY, list.slice(-300));
+}
 export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
@@ -110,13 +119,15 @@ export async function handleAdmin(req, path, form) {
   if (!(await authed(req, state, sec))) return json({ code: -1, msg: '未登录' }, 401);
 
   if (path === '/admin/state') {
+    const access = await getAccess();
     return json({
       code: 0,
       settings: { admin_username: state.settings.admin_username },
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
+      access: access.slice(-100).reverse(),
       release: { version: cfg.new_version, update_msg: cfg.update_msg, update_date: cfg.update_date },
-      stats: { ops: (state.ops || []).length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
+      stats: { ops: (state.ops || []).length, access: access.length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
   }
   if (path === '/admin/set' && req.method === 'POST') {
@@ -135,6 +146,12 @@ export async function handleAdmin(req, path, form) {
     state.whitelist = form.get('whitelist') || '';
     addOp(state, req, '更新黑白名单', '');
     await saveState(state);
+    return json({ code: 0 });
+  }
+  if (path === '/admin/clear_logs' && req.method === 'POST') {
+    const type = form.get('type') || 'all';
+    if (type === 'all' || type === 'access') await store().setJSON(ACCESS_KEY, []);
+    if (type === 'all' || type === 'ops') { state.ops = []; await saveState(state); }
     return json({ code: 0 });
   }
   if (path === '/admin/plugins') return json(await getPluginCatalog());

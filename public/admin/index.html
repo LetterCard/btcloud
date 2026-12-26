@@ -15,6 +15,17 @@ a{color:var(--gold);text-decoration:none}
 .paw{display:inline-block;width:15px;height:15px;flex:0 0 auto;background:currentColor;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat;vertical-align:-2px}
 .wrap{max-width:1080px;margin:0 auto;padding:24px}
 .head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px dashed rgba(255,209,0,.3);padding-bottom:16px;margin-bottom:26px}
+.head-actions{display:flex;gap:8px;align-items:center}
+.head-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:2px solid var(--ink);border-radius:999px;background:#1a1b21;color:var(--gold);font-size:12px;font-weight:800;box-shadow:2px 2px 0 #0b0c0f;transition:transform .16s,border-color .16s,background .16s}
+.head-btn:hover{transform:translateY(-2px);border-color:var(--gold);background:#24252c}
+.head-btn .paw{width:12px;height:12px}
+.btn-ghost{background:#101115;color:var(--gold);border:2px solid var(--ink);box-shadow:2px 2px 0 #0b0c0f}
+.btn-ghost:hover{box-shadow:3px 3px 0 var(--ink),0 0 16px rgba(255,209,0,.3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;background:#101115;font-size:12px;box-shadow:2px 2px 0 #0b0c0f}
+.chip button,.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
+.chip button:hover,.row-btn:hover{filter:brightness(.9)}
+.row-btn.block{background:#FE8AA5;color:#121317}
 .logo{position:relative;display:inline-block;padding-top:8px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
 .logo:before,.logo:after{content:"";position:absolute;top:0;width:13px;height:13px;background:var(--gold);border:2px solid var(--ink);clip-path:polygon(0 100%,50% 0,100% 100%)}
 .logo:before{left:6px;transform:rotate(-10deg)}
@@ -263,19 +274,20 @@ code{color:var(--gold)}
   </div>
 </div>
 <div id="main" class="wrap" style="display:none">
-  <div class="head"><div class="logo">BTCLOUD</div><div><a href="/">安装脚本</a> · <a href="#" id="logout">退出</a></div></div>
+  <div class="head"><div class="logo">BTCLOUD</div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><i class="paw"></i>概览</a><a href="#acl"><i class="paw"></i>黑白名单</a><a href="#plugins"><i class="paw"></i>插件列表</a><a href="#ops"><i class="paw"></i>操作日志</a><a href="#security"><i class="paw"></i>安全设置</a>
+    <a href="#overview" class="on"><i class="paw"></i>概览</a><a href="#acl"><i class="paw"></i>黑白名单</a><a href="#plugins"><i class="paw"></i>插件列表</a><a href="#access"><i class="paw"></i>使用记录</a><a href="#ops"><i class="paw"></i>操作日志</a><a href="#security"><i class="paw"></i>安全设置</a>
   </div>
   <div id="toast" class="toast"></div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <p class="note" id="releaseNote"></p>
-    <div class="quick"><a href="/"><i class="paw"></i>安装脚本页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div>
+    <div class="quick"><a href="/"><i class="paw"></i>安装页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div>
   </div>
   <div class="card" id="acl" style="display:none"><h2>IP 黑白名单</h2>
     <label>黑名单（每行一个 IP 或 CIDR）</label><textarea id="black"></textarea>
+    <div class="btn-row"><button id="saveAcl"><i class="paw"></i>保存名单</button><button id="clearBlack" class="btn-ghost"><i class="paw"></i>清空黑名单</button></div>
+    <div class="chips" id="blackChips"></div>
     <label>白名单（非空时仅允许名单内 IP）</label><textarea id="white"></textarea>
-    <button id="saveAcl"><i class="paw"></i>保存名单</button>
     <p class="note">保存后最长 5 分钟内在所有云函数实例生效。</p>
   </div>
   <div class="card" id="plugins" style="display:none"><h2>已同步插件列表</h2>
@@ -288,7 +300,15 @@ code{color:var(--gold)}
     <div class="pager" id="pPager"></div>
     <p class="note">清单与插件包由 GitHub Actions 每日自动同步，此处只读浏览。</p>
   </div>
-  <div class="card" id="ops" style="display:none"><h2>操作日志</h2><div id="opsTable"></div></div>
+  <div class="card" id="access" style="display:none"><h2>使用记录</h2>
+    <div class="btn-row" style="margin-bottom:12px"><button id="clearAccess" class="btn-ghost"><i class="paw"></i>清空使用记录</button></div>
+    <div id="accessTable"></div>
+    <p class="note">记录使用安装/更新脚本与下载插件的服务器 IP，最多保留 300 条。</p>
+  </div>
+  <div class="card" id="ops" style="display:none"><h2>操作日志</h2>
+    <div class="btn-row" style="margin-bottom:12px"><button id="clearOps" class="btn-ghost"><i class="paw"></i>清空操作日志</button></div>
+    <div id="opsTable"></div>
+  </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <label>旧密码</label><input id="oldpwd" type="password">
     <label>新密码</label><input id="newpwd" type="password">
@@ -298,6 +318,8 @@ code{color:var(--gold)}
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ACT={install:'安装脚本',download_plugin:'下载插件',download_missing:'缺失包'};
 const SW=300, SS=40, SMAX=SW-SS, STOL=8;
 let slideData={x:0,exp:0,sig:''}, slidePos=0, slideOk=false;
 function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)}).then(r=>r.json());}
@@ -369,11 +391,21 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   document.body.classList.remove('login-mode');
   $('loginScene').style.display='none';$('loginModal').classList.remove('show');$('main').style.display='block';
   $('black').value=d.blacklist||'';$('white').value=d.whitelist||'';
-  $('stats').innerHTML=`<div class="stat"><b>${d.release.version}</b>面板版本</div><div class="stat"><b>${d.stats.black}</b>黑名单 IP</div><div class="stat"><b>${d.stats.white}</b>白名单 IP</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
-  $('releaseNote').textContent=`当前更新日志：${d.release.update_msg || '暂无'}（${d.release.update_date || '-'}）。面板版本与插件包由 GitHub Actions 自动同步；访问记录在 EdgeOne 日志服务查看。`;
-  $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${p[0]||''}</td><td>${p[1]||''}</td><td>${p[2]||''}</td><td>${p[3]||''}</td></tr>`;}).join('')+'</table>';
+  const bl=blackList();
+  $('blackChips').innerHTML=bl.map(ip=>`<span class="chip">${esc(ip)}<button data-unblock="${esc(ip)}">移出</button></span>`).join('');
+  $('blackChips').querySelectorAll('button[data-unblock]').forEach(b=>b.onclick=()=>unblockIp(b.dataset.unblock));
+  $('stats').innerHTML=`<div class="stat"><b>${d.release.version}</b>面板版本</div><div class="stat"><b>${d.stats.black}</b>黑名单 IP</div><div class="stat"><b>${d.stats.white}</b>白名单 IP</div><div class="stat"><b>${d.stats.access}</b>使用记录</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
+  $('releaseNote').textContent=`当前更新日志：${d.release.update_msg || '暂无'}（${d.release.update_date || '-'}）。面板版本与插件包由 GitHub Actions 自动同步；服务器访问明细见「使用记录」。`;
+  $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>`<tr><td>${esc(r.time)}</td><td><code>${esc(r.ip)}</code></td><td>${ACT[r.action]||esc(r.action)}</td><td><code>${esc(r.detail)}</code></td><td><button class="row-btn block" data-block="${esc(r.ip)}">拉黑</button></td></tr>`).join('')+'</table>';
+  $('accessTable').querySelectorAll('button[data-block]').forEach(b=>b.onclick=()=>blockIp(b.dataset.block));
+  $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
   activate(location.hash.slice(1)||'overview',false);
 });}
+function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
+function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whitelist:white}).then(d=>{show(d.code===0?(msg||'名单已保存'):(d.msg||'失败'));if(d.code===0)enter();});}
+function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}
+function unblockIp(ip){$('black').value=blackList().filter(x=>x!==ip).join('\n');saveAcl($('black').value,$('white').value,`已移出 ${ip}`);}
+function clearLogs(type){return post('/admin/clear_logs',{type}).then(d=>{show(d.code===0?'已清空':(d.msg||'失败'));if(d.code===0)enter();});}
 let catalog={type:[],list:[]}, pPage=1, pTimer=null;
 function loadPlugins(){
   if(catalog.list.length)return renderPlugins();
@@ -397,7 +429,10 @@ function renderPlugins(){
 $('p_type').onchange=()=>{pPage=1;renderPlugins();};
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
 $('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{show(d.code===0?'密码已修改':(d.msg||'失败'));if(d.code===0){$('oldpwd').value=$('newpwd').value=$('newpwd2').value='';enter();}});
-$('saveAcl').onclick=e=>busy(e.currentTarget,()=>post('/admin/acl',{blacklist:$('black').value,whitelist:$('white').value})).then(d=>{show(d.code===0?'名单已保存':(d.msg||'失败'));if(d.code===0)enter();});
+$('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
+$('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
+$('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
+$('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();activate(a.getAttribute('href').slice(1));});
 window.addEventListener('hashchange',()=>activate(location.hash.slice(1),false));
 window.addEventListener('popstate',()=>activate(location.hash.slice(1),false));

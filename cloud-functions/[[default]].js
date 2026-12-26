@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -62,13 +62,11 @@ async function sendDownload(repoPath, filename) {
   }});
 }
 
-// 访问日志写 EO 日志服务（console.log），不写 GitHub 仓库，避免触发自动构建
-const stamp = () => {
-  const d = new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
-  return d;
-};
-function logAccess(ip, action, detail) {
+// 访问日志同时写 EO 日志服务与独立 Blob（不写 GitHub，避免触发自动构建）
+const stamp = () => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
+async function logAccess(ip, action, detail) {
   console.log(`${stamp()}\t${ip}\t${action}\t${detail}`);
+  try { await appendAccess(ip, action, detail); } catch (e) { console.error('访问日志写入失败', e); }
 }
 
 let aclCache = { ts: 0, black: [], white: [] };
