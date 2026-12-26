@@ -1,4 +1,4 @@
-// btcloud 无服务器云函数：大文件由 COS 302 直链分发，小文件/清单回退 GitHub Raw。
+// btcloud 无服务器云函数：大文件由 COS 预签名 303 直链分发，小文件/清单回退 GitHub Raw。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
 import { handleAdmin, getAclFromBlob } from './admin.js';
@@ -81,15 +81,6 @@ async function sendDownload(repoPath, filename) {
     'Content-md5': crypto.createHash('md5').update(buf).digest('hex'),
     'Cache-Control': 'public, max-age=300',
   }});
-}
-
-// 读取仓库 TXT（黑白名单）
-async function githubText(rel) {
-  if (!repo()) return '';
-  const r = await fetch(`https://raw.githubusercontent.com/${repo()}/main/${rel}`, {
-    headers: authHeaders(), signal: AbortSignal.timeout(10000),
-  });
-  return r.ok ? await r.text() : '';
 }
 
 // 访问日志写 EO 日志服务（console.log），不写 GitHub 仓库，避免触发自动构建

@@ -13,12 +13,8 @@ const now = () => Math.floor(Date.now() / 1000);
 const secret = () => process.env.ADMIN_SECRET || sha256(cfg.syskey || 'btcloud');
 const hmac = s => crypto.createHmac('sha256', secret()).update(String(s)).digest('hex');
 const defaults = () => ({
-  settings: {
-    admin_username: 'admin', admin_password: sha256('123456'),
-    whitelist: '0', download_page: '1',
-    new_version: cfg.new_version, update_msg: cfg.update_msg, update_date: cfg.update_date,
-  },
-  blacklist: '', whitelist: '', ops: [], records: {},
+  settings: { admin_username: 'admin', admin_password: sha256('123456') },
+  blacklist: '', whitelist: '', ops: [],
 });
 
 async function getState() { return (await store().get(KEY, { type: 'json' })) || defaults(); }
@@ -103,27 +99,23 @@ export async function handleAdmin(req, path, form) {
   if (!(await authed(req, state))) return json({ code: -1, msg: '未登录' }, 401);
 
   if (path === '/admin/state') {
-    const s = state.settings;
     return json({
       code: 0,
-      settings: { ...s, admin_password: undefined },
-      blacklist: state.blacklist, whitelist: state.whitelist,
+      settings: { admin_username: state.settings.admin_username },
+      blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
-      records: Object.values(state.records || {}).sort((a, b) => (b.usetime || '').localeCompare(a.usetime || '')).slice(0, 100),
-      stats: { records: Object.keys(state.records || {}).length, ops: (state.ops || []).length, version: s.new_version || cfg.new_version },
+      release: { version: cfg.new_version, update_msg: cfg.update_msg, update_date: cfg.update_date },
+      stats: { ops: (state.ops || []).length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
   }
   if (path === '/admin/set' && req.method === 'POST') {
     const s = state.settings;
-    for (const k of ['whitelist', 'download_page', 'new_version', 'update_msg', 'update_date']) {
-      if (form.has(k)) s[k] = form.get(k);
-    }
-    if (form.get('newpwd')) {
-      if (sha256(form.get('oldpwd') || '') !== s.admin_password) return json({ code: -1, msg: '旧密码不正确' });
-      if (form.get('newpwd') !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
-      s.admin_password = sha256(form.get('newpwd'));
-    }
-    addOp(state, req, '修改设置', [...form.keys()].join(','));
+    const newpwd = form.get('newpwd');
+    if (!newpwd) return json({ code: -1, msg: '仅支持修改密码' });
+    if (sha256(form.get('oldpwd') || '') !== s.admin_password) return json({ code: -1, msg: '旧密码不正确' });
+    if (newpwd !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
+    s.admin_password = sha256(newpwd);
+    addOp(state, req, '修改密码', '');
     await saveState(state);
     return json({ code: 0 });
   }
