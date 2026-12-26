@@ -20,8 +20,20 @@ for base, prefix in [('public/install', 'btcloud/install'), ('data/plugins/packa
         if os.path.isfile(p) and p.lower().endswith('.zip'):
             files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))
 
+def same_object(key, local):
+    # shortcut: 仅比对文件大小；同名包内容变化时体积通常随之变化，若需绝对一致可改 ETag/MD5 校验
+    try:
+        r = client.head_object(Bucket=bucket, Key=key)
+        return int(r.get('Content-Length', -1)) == os.path.getsize(local)
+    except Exception:
+        return False
+
 count = 0
+skipped = 0
 for local, key in files:
+    if same_object(key, local):
+        skipped += 1
+        continue
     client.upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
     count += 1
 
@@ -47,4 +59,4 @@ try:
             break
 except Exception as e:
     print('清理小文件失败，不影响上传：', e)
-print(f'已上传 {count} 个大文件到 COS: {bucket}')
+print(f'已上传 {count} 个大文件、跳过 {skipped} 个未变化对象到 COS: {bucket}')
