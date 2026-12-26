@@ -66,15 +66,26 @@ function setCookie(user) {
   return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload)}`)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}`;
 }
 
+const slideSig = (x, exp) => hmac(`slide:${x}:${exp}`);
+const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
+
 export async function handleAdmin(req, path, form) {
   if (path === '/admin/verifycode') {
-    const code = String(Math.floor(1000 + Math.random() * 9000));
-    return json({ code, sig: hmac('captcha:' + code) });
+    const x = 40 + Math.floor(Math.random() * 181); // 300px 轨道，方块 40px，落点 40~220
+    const exp = now() + 300;
+    return json({ x, exp, sig: slideSig(x, exp) });
   }
   const state = await getState();
   if (path === '/admin/login' && req.method === 'POST') {
-    const code = form.get('code') || '', sig = form.get('sig') || '';
-    if (!/^\d{4}$/.test(code) || sig !== hmac('captcha:' + code)) return json({ code: -1, msg: '验证码错误' });
+    const slide = Number(form.get('slide')), exp = Number(form.get('exp')), sig = form.get('sig') || '';
+    let slideOk = false;
+    if (Number.isFinite(slide) && Number.isFinite(exp) && exp > now() && sig) {
+      const pos = Math.round(slide);
+      for (let d = -SLIDE_TOL; d <= SLIDE_TOL; d++) {
+        if (sig === slideSig(pos + d, exp)) { slideOk = true; break; }
+      }
+    }
+    if (!slideOk) return json({ code: -1, msg: '滑动验证未通过' });
     const user = form.get('username') || '', pwd = form.get('password') || '';
     const s = state.settings;
     if (user !== s.admin_username || sha256(pwd) !== s.admin_password) return json({ code: -1, msg: '用户名或密码错误' });

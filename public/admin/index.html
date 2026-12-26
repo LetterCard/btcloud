@@ -99,7 +99,7 @@ code{color:var(--gold)}
 .round-btn:hover{background:rgba(255,209,0,.35);transform:scale(1.06);box-shadow:0 0 26px rgba(255,209,0,.4)}
 
 /* ===== 首页同款异形弹窗 ===== */
-.modal-mask{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:20px}
+.modal-mask{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:20px;overflow:auto}
 .modal-mask.show{display:flex}
 .modal-box{position:relative;margin-top:28px;width:100%;max-width:430px;background:linear-gradient(160deg,#202127 0%,#15161b 100%);color:#fff;border:1px solid rgba(255,209,0,.75);border-radius:20px;padding:34px 28px 44px;box-shadow:0 0 50px rgba(255,209,0,.2),inset 0 1px 0 rgba(255,209,0,.15);text-align:left;animation:modalIn .24s ease-out}
 .modal-box:before{content:"";position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:240px;height:31px;border-radius:240px 240px 0 0;border:1px solid rgba(255,209,0,.75);border-bottom:0;background:linear-gradient(180deg,#23242b 0%,#202127 100%);box-shadow:0 -6px 24px rgba(255,209,0,.16);z-index:0}
@@ -117,13 +117,26 @@ code{color:var(--gold)}
 .login-box label{margin:12px 0 5px;font-size:13px}
 .login-box input{background:#101115;border:1px solid rgba(255,209,0,.3);color:#fff;border-radius:10px;padding:9px 12px}
 .login-box input:focus{border-color:#FFD100}
-.login-box .btn-row{margin-top:4px}
-.login-box .btn-row input{flex:1;min-width:0}
-.login-box #cap{display:block;flex:0 0 66px;min-width:66px;line-height:38px;text-align:center;font-size:18px;cursor:pointer;background:transparent;border:0;color:#FFD100}
+.login-box .slide{width:300px;margin:8px auto 0;user-select:none;touch-action:none}
+.login-box .slide-pic{position:relative;height:118px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,209,0,.35);background-color:#1b1c22;background-image:radial-gradient(circle at 22% 30%,rgba(255,209,0,.28),transparent 42%),radial-gradient(circle at 78% 72%,rgba(255,209,0,.2),transparent 45%),linear-gradient(135deg,rgba(255,209,0,.09) 25%,transparent 25%) -20px 0/40px 40px,linear-gradient(225deg,rgba(255,209,0,.09) 25%,transparent 25%) -20px 0/40px 40px}
+.login-box .slide-hole{position:absolute;top:39px;left:0;width:40px;height:40px;border-radius:8px;background:rgba(0,0,0,.68);border:2px dashed #FFD100;box-shadow:inset 0 0 12px rgba(255,209,0,.35)}
+.login-box .slide-block{position:absolute;top:39px;left:0;width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#FFE45C,#FFD100);border:2px solid #121317;box-shadow:0 0 16px rgba(255,209,0,.55);display:flex;align-items:center;justify-content:center;color:#121317;font-weight:900;font-size:17px;z-index:2}
+.login-box .slide-block:after{content:"";position:absolute;right:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:#FFD100;border:2px solid #121317}
+.login-box .slide-tip{position:absolute;right:10px;bottom:6px;font-size:11px;color:rgba(255,209,0,.75);letter-spacing:.5px;pointer-events:none}
+.login-box .slide-bar{position:relative;height:42px;margin-top:8px;border-radius:10px;background:#101115;border:1px solid rgba(255,209,0,.3);overflow:hidden}
+.login-box .slide-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,209,0,.2)}
+.login-box .slide-handle{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#FFE45C,#FFD100);color:#121317;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;cursor:grab;touch-action:none;z-index:2}
+.login-box .slide-bar-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#aaa;letter-spacing:1px;pointer-events:none}
+.login-box .slide.ok .slide-block,.login-box .slide.ok .slide-handle{background:linear-gradient(135deg,#FFE45C,#FFD100);box-shadow:0 0 24px rgba(255,209,0,.85)}
+.login-box .slide.ok .slide-bar-txt{color:#FFD100}
+@keyframes slideShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.login-box .slide.err{animation:slideShake .3s ease-in-out}
 .login-box #doLogin{width:100%;height:45px;margin-top:18px;border-radius:12px;font-size:15px;box-shadow:0 5px 0 #c79a00,0 10px 22px rgba(0,0,0,.45),0 0 16px rgba(255,209,0,.25);transition:box-shadow .2s}
 .login-box #doLogin:hover{filter:none;box-shadow:0 0 26px rgba(255,209,0,.55)}
 .login-box #doLogin:active{filter:brightness(.92)}
 .login-box .msg{text-align:center;margin-top:10px}
+@keyframes loginPop{0%{opacity:.3;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.login-pop{animation:loginPop .35s ease-out}
 @keyframes jelly{0%,100%{transform:scale(1,1)}25%{transform:scale(1.22,.78)}50%{transform:scale(.82,1.18)}75%{transform:scale(1.08,.94)}}
 .jelly{animation:jelly .9s ease-out}
 </style>
@@ -173,8 +186,19 @@ code{color:var(--gold)}
     <div class="modal-head"><div class="modal-title">管理员登录</div></div>
     <label>用户名</label><input id="u" value="admin">
     <label>密码</label><input id="p" type="password">
-    <label>验证码</label>
-    <div class="btn-row"><input id="c" placeholder="4 位数字"><code id="cap" style="cursor:pointer"></code></div>
+    <label>滑动方块验证</label>
+    <div class="slide" id="slide">
+      <div class="slide-pic">
+        <div class="slide-hole" id="slideHole"></div>
+        <div class="slide-block" id="slideBlock"></div>
+        <div class="slide-tip" id="slideTip">拖动滑块将方块填入缺口</div>
+      </div>
+      <div class="slide-bar">
+        <div class="slide-fill" id="slideFill"></div>
+        <div class="slide-handle" id="slideHandle" role="slider" tabindex="0" aria-label="滑动验证方块">»</div>
+        <div class="slide-bar-txt" id="slideBarTxt">向右滑动完成验证</div>
+      </div>
+    </div>
     <button id="doLogin">登录</button>
     <div class="msg" id="lmsg"></div>
     <div class="modal-footer"><span style="--i:1">B</span><span style="--i:2">T</span><span style="--i:3">C</span><span style="--i:4">L</span><span style="--i:5">O</span><span style="--i:6">U</span><span style="--i:7">D</span></div>
@@ -219,27 +243,61 @@ code{color:var(--gold)}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let capSig='';
+const SW=300, SS=40, SMAX=SW-SS, STOL=8;
+let slideData={x:0,exp:0,sig:''}, slidePos=0, slideOk=false;
 function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)}).then(r=>r.json());}
 function show(m){$('msg').textContent=m;}
-function captcha(){fetch('/admin/verifycode').then(r=>r.json()).then(d=>{$('cap').textContent=d.code;capSig=d.sig;});}
-$('cap').onclick=captcha;captcha();
-function openLogin(){$('loginModal').classList.add('show');$('lmsg').textContent='';$('c').value='';captcha();const b=$('doLogin');b.classList.remove('jelly');void b.offsetWidth;b.classList.add('jelly');}
-$('doLogin').addEventListener('animationend',e=>e.target.classList.remove('jelly'));
+function setSlidePos(p){slidePos=Math.max(0,Math.min(SMAX,p));$('slideBlock').style.transform=`translateX(${slidePos}px)`;$('slideHandle').style.left=slidePos+'px';$('slideFill').style.width=(slidePos+SS)+'px';}
+function resetSlide(){
+  slideOk=false;setSlidePos(0);
+  $('slide').classList.remove('ok','err');
+  $('slideBarTxt').textContent='向右滑动完成验证';
+  $('slideTip').textContent='拖动滑块将方块填入缺口';
+  fetch('/admin/verifycode').then(r=>r.json()).then(d=>{
+    slideData=d;$('slideHole').style.left=d.x+'px';
+  }).catch(()=>{});
+}
+let dragging=false,startX=0,startPos=0;
+$('slideHandle').addEventListener('pointerdown',e=>{
+  if(slideOk)return;
+  dragging=true;startX=e.clientX;startPos=slidePos;
+  try{$('slideHandle').setPointerCapture(e.pointerId);}catch(_){}
+  $('slideHandle').style.cursor='grabbing';e.preventDefault();
+});
+window.addEventListener('pointermove',e=>{if(dragging)setSlidePos(startPos+e.clientX-startX);});
+function endDrag(e){
+  if(!dragging)return;
+  dragging=false;$('slideHandle').style.cursor='grab';
+  try{$('slideHandle').releasePointerCapture(e.pointerId);}catch(_){}
+  if(Math.abs(slidePos-slideData.x)<=STOL){
+    slideOk=true;$('slide').classList.add('ok');
+    $('slideBarTxt').textContent='验证通过';$('slideTip').textContent='✓ 拼图已对齐';
+  }else{
+    $('slide').classList.add('err');$('slideBarTxt').textContent='位置不对，请重试';
+    setTimeout(()=>{$('slide').classList.remove('err');setSlidePos(0);$('slideBarTxt').textContent='向右滑动完成验证';},400);
+  }
+}
+window.addEventListener('pointerup',endDrag);
+window.addEventListener('pointercancel',endDrag);
+function openLogin(){$('loginModal').classList.add('show');$('lmsg').textContent='';resetSlide();const b=$('doLogin');b.classList.remove('login-pop');void b.offsetWidth;b.classList.add('login-pop');}
+$('doLogin').addEventListener('animationend',e=>e.target.classList.remove('login-pop'));
 $('openLogin').onclick=openLogin;
 $('loginModal').onclick=e=>{if(e.target===$('loginModal'))$('loginModal').classList.remove('show');};
-function doLogin(){post('/admin/login',{username:$('u').value,password:$('p').value,code:$('c').value,sig:capSig}).then(d=>{
-  if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';$('c').value='';enter();}
-  else{$('lmsg').textContent=d.msg||'登录失败';captcha();}
-});}
+function doLogin(){
+  if(!slideOk){$('lmsg').textContent='请先完成滑动验证';return;}
+  post('/admin/login',{username:$('u').value,password:$('p').value,slide:slidePos,sig:slideData.sig,exp:slideData.exp}).then(d=>{
+    if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';enter();}
+    else{$('lmsg').textContent=d.msg||'登录失败';resetSlide();}
+  });
+}
 $('doLogin').onclick=doLogin;
-$('p').onkeydown=$('c').onkeydown=e=>{if(e.key==='Enter')doLogin();};
+$('p').onkeydown=e=>{if(e.key==='Enter')doLogin();};
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
 function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
   if(!d || !d.settings){
     document.body.classList.add('login-mode');
     $('loginScene').style.display='flex';$('main').style.display='none';
-    $('p').value='';$('c').value='';captcha();return;
+    $('p').value='';resetSlide();return;
   }
   document.body.classList.remove('login-mode');
   $('loginScene').style.display='none';$('loginModal').classList.remove('show');$('main').style.display='block';
