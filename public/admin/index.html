@@ -91,7 +91,7 @@ $('doLogin').onclick=()=>post('/admin/login',{username:$('u').value,password:$('
 });
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
 function enter(){fetch('/admin/state').then(r=>r.json()).then(d=>{
-  if(d.code!==0){$('login').style.display='block';$('main').style.display='none';return;}
+  if(!d || !d.settings){$('login').style.display='block';$('main').style.display='none';return;}
   $('login').style.display='none';$('main').style.display='block';
   const s=d.settings;
   $('s_version').value=s.new_version||'';$('s_msg').value=s.update_msg||'';$('s_date').value=s.update_date||'';
