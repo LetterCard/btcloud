@@ -15,7 +15,7 @@ const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const now = () => Math.floor(Date.now() / 1000);
 const hmac = (s, sec) => crypto.createHmac('sha256', sec).update(String(s)).digest('hex');
 const defaults = () => ({
-  settings: { admin_username: 'admin', admin_password: sha256('123456') },
+  settings: { admin_username: 'admin', admin_password: sha256('123456'), session_version: '' },
   blacklist: '', whitelist: '', ops: [],
 });
 
@@ -73,11 +73,11 @@ async function authed(req, state, sec) {
   const token = parseCookie(req, 'bt_admin');
   const [payload, sig] = token.split('.');
   if (!payload || !sig || sig !== hmac(payload, sec)) return false;
-  const [user, exp] = payload.split('\t');
-  return user === state.settings.admin_username && Number(exp) > now();
+  const [user, exp, ver] = payload.split('\t');
+  return user === state.settings.admin_username && Number(exp) > now() && (ver || '') === (state.settings.session_version || '');
 }
-function setCookie(user, sec) {
-  const exp = now() + 7 * 86400, payload = `${user}\t${exp}`;
+function setCookie(user, sec, ver = '') {
+  const exp = now() + 7 * 86400, payload = `${user}\t${exp}\t${ver}`;
   return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}`;
 }
 
@@ -112,7 +112,7 @@ export async function handleAdmin(req, path, form) {
     if (user !== s.admin_username || sha256(pwd) !== s.admin_password) return json({ code: -1, msg: '用户名或密码错误' });
     addOp(state, req, '登录后台', user);
     await saveState(state);
-    return json({ code: 0 }, 200, { 'Set-Cookie': setCookie(user, sec) });
+    return json({ code: 0 }, 200, { 'Set-Cookie': setCookie(user, sec, s.session_version || '') });
   }
   if (path === '/admin/logout') {
     return json({ code: 0 }, 200, { 'Set-Cookie': 'bt_admin=; Path=/; Max-Age=0' });
@@ -138,9 +138,10 @@ export async function handleAdmin(req, path, form) {
     if (sha256(form.get('oldpwd') || '') !== s.admin_password) return json({ code: -1, msg: '旧密码不正确' });
     if (newpwd !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
     s.admin_password = sha256(newpwd);
+    s.session_version = crypto.randomBytes(8).toString('hex'); // 改密作废所有旧会话 Cookie
     addOp(state, req, '修改密码', '');
     await saveState(state);
-    return json({ code: 0 });
+    return json({ code: 0 }, 200, { 'Set-Cookie': 'bt_admin=; Path=/; Max-Age=0' });
   }
   if (path === '/admin/acl' && req.method === 'POST') {
     state.blacklist = form.get('blacklist') || '';
