@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import { getStore } from '@edgeone/pages-blob';
 import { CFG as cfg, GITHUB_REPO } from './data.js';
+import { cosJson } from './cos.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
@@ -23,18 +24,23 @@ export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
 }
-// 上游插件清单（精简字段，供后台浏览；实例内缓存 10 分钟，避免每次进后台都拉 GitHub）
+// 上游插件清单（精简字段，供后台浏览；优先 COS，失败回退 GitHub，实例内缓存 10 分钟）
 let catalogCache = null;
-export async function getPluginCatalog() {
-  if (catalogCache && catalogCache.t > now()) return catalogCache.d;
+async function loadPluginList() {
+  const d = await cosJson('config/plugin_list.json');
+  if (d) return d;
   const repo = process.env.GITHUB_REPO || GITHUB_REPO;
-  if (!repo) return { type: [], list: [] };
+  if (!repo) return null;
   const h = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
   const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/config/plugin_list.json`, {
     headers: h, signal: AbortSignal.timeout(15000),
   });
-  if (!r.ok) return catalogCache ? catalogCache.d : { type: [], list: [] };
-  const d = await r.json();
+  return r.ok ? await r.json() : null;
+}
+export async function getPluginCatalog() {
+  if (catalogCache && catalogCache.t > now()) return catalogCache.d;
+  const d = await loadPluginList();
+  if (!d) return catalogCache ? catalogCache.d : { type: [], list: [] };
   const out = {
     type: d.type || [],
     list: (d.list || []).map(p => ({

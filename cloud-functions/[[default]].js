@@ -1,7 +1,8 @@
-// btcloud 无服务器云函数：大文件由 COS 预签名 303 直链分发，小文件/清单回退 GitHub Raw。
+// btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
 import { handleAdmin, getAclFromBlob } from './admin.js';
+import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const text = (s, status = 200) => new Response(s, { status });
@@ -29,30 +30,7 @@ const parseHex = (hex) => {
 const repo = () => process.env.GITHUB_REPO || GITHUB_REPO;
 const authHeaders = () => process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
 
-// 大文件 303 到 COS 预签名直链（COS v5 签名，桶保持私有，响应 <1KB）
-function cosSignedUrl(key) {
-  const sid = process.env.COS_SECRET_ID, skey = process.env.COS_SECRET_KEY, bucket = process.env.COS_BUCKET;
-  if (!sid || !skey || !bucket) return null;
-  const region = process.env.COS_REGION || 'ap-shanghai';
-  const domain = (process.env.COS_DOMAIN || `${bucket}.cos.${region}.myqcloud.com`).replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  const t = Math.floor(Date.now() / 1000), keyTime = `${t};${t + 3600}`;
-  const signKey = crypto.createHmac('sha1', skey).update(keyTime).digest('hex');
-  const pathname = '/btcloud/' + key.replace(/^\/+/, '');
-  const httpString = `get\n${pathname}\n\n\n`;
-  const stringToSign = `sha1\n${keyTime}\n${crypto.createHash('sha1').update(httpString).digest('hex')}\n`;
-  const signature = crypto.createHmac('sha1', signKey).update(stringToSign).digest('hex');
-  return `https://${domain}${pathname}?q-sign-algorithm=sha1&q-ak=${sid}&q-sign-time=${keyTime}&q-key-time=${keyTime}&q-header-list=&q-url-param-list=&q-signature=${signature}`;
-}
-function cosRedirect(key) {
-  const url = cosSignedUrl(key);
-  if (!url) return null;
-  return new Response(null, {
-    status: 303,
-    headers: { Location: url, 'Cache-Control': 'public, max-age=300' },
-  });
-}
-
-// 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，如 public/install/... 或 data/...）
+// 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，兜底用）
 async function proxy(repoPath, filename = '') {
   if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
   const url = `https://raw.githubusercontent.com/${repo()}/main/${repoPath.replace(/^\/+/, '')}`;
@@ -195,6 +173,8 @@ export async function onRequest(context) {
 
     // 插件列表与插件包（直接读仓库）
     if (/^\/(api\/)?panel\/(get_soft_list|get_soft_list_test|get_plugin_list)$/.test(path)) {
+      const d = await cosJson('config/plugin_list.json');
+      if (d) return json(d);
       const r = await proxy('data/config/plugin_list.json');
       return r.status === 200 ? r : json({});
     }

@@ -20,6 +20,13 @@ def client():
     return _tls.c
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 only_plugins = '--plugins-only' in sys.argv
+if '--config-only' in sys.argv:
+    local = os.path.join(root, 'data/config/plugin_list.json')
+    key = 'btcloud/config/plugin_list.json'
+    with open(local, 'rb') as f:
+        client().put_object(Bucket=bucket, Key=key, Body=f.read(), ContentType='application/json; charset=utf-8')
+    print('已上传插件清单到 COS:', key)
+    sys.exit(0)
 bases = [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
     ('public/install', 'btcloud/install'),
     ('data/plugins/package', 'btcloud/plugins/package'),

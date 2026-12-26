@@ -9,17 +9,17 @@
    │  Actions 每日调 kaixin 接口同步插件（含付费）
    ▼
 GitHub Actions（sync.yml）
-   ├─ 同步上游面板包/脚本、面板插件 → 上传 COS
-   └─ 清单 JSON 提交回 GitHub 仓库
+   ├─ 同步上游面板包/脚本、插件清单与插件包 → 全部直传 COS
+   └─ 日常同步零 git 提交，不触发 EO 自动构建
 
-COS 私有桶（唯一大文件源，约 300MB）
-   └─ install/**/*.zip、plugins/package/*.zip（版本化文件名，CDN 可长缓存）
+COS 私有桶（唯一大文件与清单源，约 300MB）
+   └─ install/**/*.zip、plugins/package/*.zip、config/plugin_list.json
 
 EdgeOne Makers（云函数 + 静态站 + EO Blob）
    ├─ /、/admin/          静态安装页与后台管理 SPA（含 install/*.sh 与 .pl 小文件）
    ├─ /install/**/*.zip、/down/* → COS 预签名 303 直链（桶保持私有）
-   ├─ /api/*、/Auth/*     版本、授权、插件列表、常量桩（125 条路由）
-   ├─ /admin/*           后台 API（登录、设置、ACL、记录、日志）
+   ├─ /api/*、/Auth/*     版本、授权、插件列表（读 COS 清单）、常量桩（125 条路由）
+   ├─ /admin/*           后台 API（登录、改密、ACL、操作日志、插件列表读 COS 清单）
    └─ EO Blob            后台账号、黑白名单、操作日志
 ```
 
@@ -85,7 +85,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 自动更新
 
-`sync.yml` 每天 03:17（UTC）自动同步面板包、插件（固定专业版范围 `UPDATEALL_TYPE=1`）与 COS，也可在 Actions 页面手动 Run workflow，无需选择参数。
+`sync.yml` 每天 03:17（UTC）自动同步面板包、插件清单与插件（固定专业版范围 `UPDATEALL_TYPE=1`）到 COS，也可在 Actions 页面手动 Run workflow，无需选择参数。清单与插件包只存 COS、不提交 GitHub，日常同步零 git 提交，因此不会触发 EO 自动构建；仅上游 Release 更新时 `panel` job 会产生一次提交。
 
 ## 已知限制
 
