@@ -29,6 +29,7 @@ jobs:
       - name: 同步上游面板包
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "::group::同步面板包与脚本"
           python3 scripts/sync_upstream_panel.py

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 每次更新：查上游 Release → 只替换 4 个面板包/脚本 → 换域名 + 生成 .pl → 更新版本号。
-import hashlib, json, os, re, subprocess, sys, tempfile, urllib.request, zipfile
+import hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_URL', '')
@@ -9,8 +9,19 @@ if not SITE and '--local' not in sys.argv:
 SITE = SITE.rstrip('/') or 'http://127.0.0.1:8088'
 VER_FILE = os.path.join(ROOT, 'cloud-functions/upstream_version.json')
 
-def get(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'btcloud-sync'}), timeout=60).read()
+def get(url, tries=3):
+    h = {'User-Agent': 'btcloud-sync'}
+    token = os.environ.get('GITHUB_TOKEN', '')
+    if token and 'api.github.com' in url:
+        h['Authorization'] = 'Bearer ' + token
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=60).read()
+        except urllib.error.HTTPError as e:
+            if i == tries - 1 or e.code not in (403, 429, 500, 502, 503, 504):
+                raise
+            print(f'上游请求 {e.code}，{i + 1}/{tries} 重试…')
+            time.sleep(2 ** i)
 
 if len(sys.argv) > 2 and sys.argv[1] == '--local':
     buf, tag, rel = open(sys.argv[2], 'rb').read(), 'local', {}
