@@ -27,23 +27,27 @@ export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
 }
-// 上游插件清单（精简字段，供后台浏览）
+// 上游插件清单（精简字段，供后台浏览；实例内缓存 10 分钟，避免每次进后台都拉 GitHub）
+let catalogCache = null;
 export async function getPluginCatalog() {
+  if (catalogCache && catalogCache.t > now()) return catalogCache.d;
   const repo = process.env.GITHUB_REPO || GITHUB_REPO;
   if (!repo) return { type: [], list: [] };
   const h = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
   const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/config/plugin_list.json`, {
     headers: h, signal: AbortSignal.timeout(15000),
   });
-  if (!r.ok) return { type: [], list: [] };
+  if (!r.ok) return catalogCache ? catalogCache.d : { type: [], list: [] };
   const d = await r.json();
-  return {
+  const out = {
     type: d.type || [],
     list: (d.list || []).map(p => ({
       name: p.name, title: p.title || p.name, type: p.type, price: p.price || 0,
       versions: (p.versions || []).map(v => `${v.m_version}.${v.version}`),
     })),
   };
+  catalogCache = { t: now() + 600, d: out };
+  return out;
 }
 function addOp(s, req, action, data) {
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
@@ -106,7 +110,7 @@ export async function handleAdmin(req, path, form) {
       blacklist: state.blacklist, whitelist: state.whitelist,
       ops: (state.ops || []).slice(-100).reverse(),
       records: Object.values(state.records || {}).sort((a, b) => (b.usetime || '').localeCompare(a.usetime || '')).slice(0, 100),
-      stats: { records: Object.keys(state.records || {}).length, ops: (state.ops || []).length, version: cfg.new_version },
+      stats: { records: Object.keys(state.records || {}).length, ops: (state.ops || []).length, version: s.new_version || cfg.new_version },
     });
   }
   if (path === '/admin/set' && req.method === 'POST') {
@@ -119,7 +123,7 @@ export async function handleAdmin(req, path, form) {
       if (form.get('newpwd') !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
       s.admin_password = sha256(form.get('newpwd'));
     }
-    addOp(state, req, '修改设置', Object.keys(form).join(','));
+    addOp(state, req, '修改设置', [...form.keys()].join(','));
     await saveState(state);
     return json({ code: 0 });
   }

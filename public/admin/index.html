@@ -14,25 +14,37 @@ a{color:var(--gold);text-decoration:none}
 .head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:22px}
 .logo{font-size:22px;font-weight:800;letter-spacing:3px;color:var(--gold)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.card.enter{animation:cardIn .22s ease-out}
+@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card h2{margin:0 0 14px;font-size:16px;color:var(--gold)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .stat{background:#101115;border:1px solid var(--line);border-radius:10px;padding:14px}
 .stat b{display:block;font-size:22px;color:var(--gold)}
 label{display:block;margin:10px 0 4px;color:#bbb}
-input,textarea,button{font:inherit}
-input,textarea{width:100%;background:#101115;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 12px;outline:none}
-input:focus,textarea:focus{border-color:var(--gold)}
+input,textarea,button,select{font:inherit}
+input,textarea,select{width:100%;background:#101115;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-button{background:var(--gold);color:#121317;border:0;border-radius:8px;padding:9px 20px;font-weight:800;cursor:pointer;margin-top:12px}
+button{background:var(--gold);color:#121317;border:0;border-radius:8px;padding:9px 20px;font-weight:800;cursor:pointer;margin-top:12px;transition:filter .15s,opacity .15s}
 button:hover{filter:brightness(.92)}
+button.busy{opacity:.6;pointer-events:none}
 .btn-row{display:flex;gap:10px;align-items:center}
 .btn-row button{margin-top:0}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
 th{color:var(--gold)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.tabs a{padding:7px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+.tabs a{padding:8px 16px;border:1px solid var(--line);border-radius:999px;font-size:13px;transition:background .18s,border-color .18s,color .18s}
+.tabs a:hover{border-color:var(--gold);background:rgba(255,209,0,.1)}
 .tabs a.on{background:var(--gold);color:#121317;font-weight:800}
+.quick{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.quick a{padding:8px 16px;border:1px solid var(--line);border-radius:999px;font-size:12px;transition:background .18s,border-color .18s}
+.quick a:hover{background:rgba(255,209,0,.12);border-color:var(--gold)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:12px;color:#bbb}
+.pager button{margin:0;padding:4px 12px;font-size:12px}
+.pager button:disabled{opacity:.35;cursor:default}
+.toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-12px);background:#202127;border:1px solid var(--gold);color:var(--gold);padding:12px 20px;border-radius:999px;box-shadow:0 0 24px rgba(255,209,0,.25);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 .msg{color:var(--gold);font-size:13px;min-height:20px;margin-top:8px}
 code{color:var(--gold)}
 
@@ -131,7 +143,7 @@ code{color:var(--gold)}
 .login-box .slide-block:before,.login-box .slide-block:after{content:"";position:absolute;width:13px;height:13px;border-radius:50%}
 .login-box .slide-block:before{right:-7px;top:13px}
 .login-box .slide-block:after{top:-7px;left:13px}
-.login-box .slide-tip{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:11px;color:rgba(255,209,0,.78);letter-spacing:1px;text-shadow:0 0 8px rgba(255,209,0,.35);pointer-events:none}
+.login-box .slide-tip{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:12px;color:rgba(255,209,0,.78);letter-spacing:1px;text-shadow:0 0 8px rgba(255,209,0,.35);pointer-events:none}
 .login-box .slide-bar{position:relative;height:46px;margin-top:9px;border-radius:999px;background:#101115;border:1px solid rgba(255,209,0,.38);box-shadow:inset 0 2px 8px rgba(0,0,0,.55);overflow:hidden}
 .login-box .slide-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,rgba(255,209,0,.22),rgba(255,209,0,.5))}
 .login-box .slide-handle{position:absolute;left:0;top:2px;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#FFF0A8,#FFD100 55%,#E5A800);color:#121317;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;cursor:grab;touch-action:none;z-index:2;box-shadow:0 4px 0 #c79a00,0 6px 16px rgba(0,0,0,.5),0 0 16px rgba(255,209,0,.45)}
@@ -221,14 +233,16 @@ code{color:var(--gold)}
   <div class="tabs">
     <a href="#overview" class="on">概览</a><a href="#setting">系统设置</a><a href="#plugins">插件列表</a><a href="#acl">黑白名单</a><a href="#records">使用记录</a><a href="#ops">操作日志</a>
   </div>
-  <div id="msg" class="msg"></div>
-  <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div></div>
+  <div id="msg" class="msg"></div><div id="toast" class="toast"></div>
+  <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
+    <div class="quick"><a href="#setting">系统设置</a><a href="#plugins">插件列表</a><a href="#acl">黑白名单</a><a href="#records">使用记录</a><a href="#ops">操作日志</a></div>
+  </div>
   <div class="card" id="setting" style="display:none"><h2>系统设置</h2>
     <label>最新版本号</label><input id="s_version">
     <label>更新日志</label><input id="s_msg">
     <label>更新日期</label><input id="s_date">
-    <label>白名单模式（1=开启）</label><input id="s_white">
-    <label>安装页开关（1=开启）</label><input id="s_down">
+    <label>白名单模式</label><select id="s_white"><option value="0">关闭</option><option value="1">开启</option></select>
+    <label>安装页开关</label><select id="s_down"><option value="1">开启</option><option value="0">关闭</option></select>
     <button id="saveSet">保存设置</button>
     <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
     <h2>修改密码</h2>
@@ -251,6 +265,7 @@ code{color:var(--gold)}
       <span id="p_count" style="color:var(--gold);white-space:nowrap"></span>
     </div>
     <div id="pTable"></div>
+    <div class="pager" id="pPager"></div>
   </div>
 </div>
 <script>
@@ -258,7 +273,9 @@ const $=id=>document.getElementById(id);
 const SW=300, SS=40, SMAX=SW-SS, STOL=8;
 let slideData={x:0,exp:0,sig:''}, slidePos=0, slideOk=false;
 function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)}).then(r=>r.json());}
-function show(m){$('msg').textContent=m;}
+function show(m){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+function busy(btn,fn){btn.classList.add('busy');const t=btn.textContent;btn.textContent='处理中…';return Promise.resolve().then(fn).finally(()=>{btn.classList.remove('busy');btn.textContent=t;});}
+let toastTimer=null;
 function setSlidePos(p){slidePos=Math.max(0,Math.min(SMAX,p));$('slideBlock').style.transform=`translateX(${slidePos}px)`;$('slideHandle').style.left=slidePos+'px';$('slideFill').style.width=(slidePos+SS)+'px';}
 function resetSlide(){
   slideOk=false;setSlidePos(0);
@@ -297,7 +314,8 @@ $('openLogin').onclick=openLogin;
 $('loginModal').onclick=e=>{if(e.target===$('loginModal'))$('loginModal').classList.remove('show');};
 function doLogin(){
   if(!slideOk){$('lmsg').textContent='请先完成滑动验证';return;}
-  post('/admin/login',{username:$('u').value,password:$('p').value,slide:slidePos,sig:slideData.sig,exp:slideData.exp}).then(d=>{
+  if($('doLogin').classList.contains('busy'))return;
+  busy($('doLogin'),()=>post('/admin/login',{username:$('u').value,password:$('p').value,slide:slidePos,sig:slideData.sig,exp:slideData.exp})).then(d=>{
     if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';enter();}
     else{$('lmsg').textContent=d.msg||'登录失败';resetSlide();}
   });
@@ -305,11 +323,20 @@ function doLogin(){
 $('doLogin').onclick=doLogin;
 $('p').onkeydown=e=>{if(e.key==='Enter')doLogin();};
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
+function activate(id,push=true){
+  const t=$(id);
+  if(!t || !t.classList.contains('card'))id='overview';
+  document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
+  document.querySelectorAll('.card').forEach(c=>{if(c.id!=='overview')c.style.display='none';});
+  const el=$(id);el.style.display='block';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');
+  if(id==='plugins')loadPlugins();
+  if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
+}
 function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
   if(!d || !d.settings){
     document.body.classList.add('login-mode');
     $('loginScene').style.display='flex';$('main').style.display='none';
-    $('p').value='';resetSlide();return;
+    $('p').value='';return;
   }
   document.body.classList.remove('login-mode');
   $('loginScene').style.display='none';$('loginModal').classList.remove('show');$('main').style.display='block';
@@ -317,15 +344,16 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('s_version').value=s.new_version||'';$('s_msg').value=s.update_msg||'';$('s_date').value=s.update_date||'';
   $('s_white').value=s.whitelist||'0';$('s_down').value=s.download_page||'1';
   $('black').value=d.blacklist||'';$('white').value=d.whitelist||'';
-  $('stats').innerHTML=`<div class="stat"><b>${d.stats.version}</b>面板版本</div><div class="stat"><b>${d.stats.records}</b>使用 IP</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
+  $('stats').innerHTML=`<div class="stat"><b>${d.stats.version}</b>面板版本</div><div class="stat"><b>${d.stats.records}</b>使用 IP</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div><div class="stat"><b>${s.whitelist==='1'?'开启':'关闭'}</b>白名单模式</div><div class="stat"><b>${s.download_page==='1'?'开启':'关闭'}</b>安装页</div>`;
   $('recTable').innerHTML='<table><tr><th>IP</th><th>首次</th><th>最近</th></tr>'+(d.records||[]).map(r=>`<tr><td>${r.ip}</td><td>${r.addtime}</td><td>${r.usetime}</td></tr>`).join('')+'</table>';
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${p[0]||''}</td><td>${p[1]||''}</td><td>${p[2]||''}</td><td>${p[3]||''}</td></tr>`;}).join('')+'</table>';
-  loadPlugins();
+  activate(location.hash.slice(1)||'overview',false);
 });}
-let catalog={type:[],list:[]};
+let catalog={type:[],list:[]}, pPage=1, pTimer=null;
 function loadPlugins(){
   if(catalog.list.length)return renderPlugins();
-  fetch('/admin/plugins').then(r=>r.json()).then(d=>{catalog=d;renderPlugins();});
+  $('pTable').innerHTML='<div style="color:#bbb;padding:14px">正在加载插件清单…</div>';
+  fetch('/admin/plugins').then(r=>r.json()).then(d=>{catalog=d;renderPlugins();}).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请刷新重试</div>';});
 }
 function renderPlugins(){
   const types=Object.fromEntries((catalog.type||[]).map(t=>[t.id,t.title]));
@@ -335,14 +363,20 @@ function renderPlugins(){
   }
   const tid=Number(sel.value||0), kw=($('p_kw').value||'').trim().toLowerCase();
   const rows=(catalog.list||[]).filter(p=>(!tid||p.type===tid)&&(!kw||p.name.toLowerCase().includes(kw)||(p.title||'').toLowerCase().includes(kw)));
+  const pages=Math.max(1,Math.ceil(rows.length/30));pPage=Math.min(pPage,pages);
   $('p_count').textContent=`${rows.length} / ${(catalog.list||[]).length} 个插件`;
-  $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th></tr>'+rows.slice(0,200).map(p=>`<tr><td>${p.title}</td><td><code>${p.name}</code></td><td>${types[p.type]||p.type}</td><td><code>${(p.versions||[])[0]||'-'}</code></td><td>${p.price||0}</td></tr>`).join('')+'</table>';
+  $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th></tr>'+rows.slice((pPage-1)*30,pPage*30).map(p=>`<tr><td>${p.title}</td><td><code>${p.name}</code></td><td>${types[p.type]||p.type}</td><td><code>${(p.versions||[])[0]||'-'}</code></td><td>${p.price||0}</td></tr>`).join('')+'</table>';
+  $('pPager').innerHTML=pages>1?`<button id="pPrev" ${pPage===1?'disabled':''}>上一页</button><span>${pPage} / ${pages}</span><button id="pNext" ${pPage===pages?'disabled':''}>下一页</button>`:'';
+  if(pages>1){$('pPrev').onclick=()=>{pPage--;renderPlugins();};$('pNext').onclick=()=>{pPage++;renderPlugins();};}
 }
-$('p_type').onchange=renderPlugins;$('p_kw').oninput=renderPlugins;
-$('saveSet').onclick=()=>post('/admin/set',{new_version:$('s_version').value,update_msg:$('s_msg').value,update_date:$('s_date').value,whitelist:$('s_white').value,download_page:$('s_down').value}).then(d=>show(d.code===0?'已保存设置':(d.msg||'失败')));
-$('savePwd').onclick=()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value}).then(d=>show(d.code===0?'密码已修改':(d.msg||'失败')));
-$('saveAcl').onclick=()=>post('/admin/acl',{blacklist:$('black').value,whitelist:$('white').value}).then(d=>show(d.code===0?'名单已保存':(d.msg||'失败')));
-document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelectorAll('.tabs a').forEach(x=>x.classList.remove('on'));a.classList.add('on');document.querySelectorAll('.card').forEach(c=>{if(c.id!=='overview')c.style.display='none';});$(a.getAttribute('href').slice(1)).style.display='block';});
+$('p_type').onchange=()=>{pPage=1;renderPlugins();};
+$('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
+$('saveSet').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{new_version:$('s_version').value,update_msg:$('s_msg').value,update_date:$('s_date').value,whitelist:$('s_white').value,download_page:$('s_down').value})).then(d=>{show(d.code===0?'已保存设置':(d.msg||'失败'));if(d.code===0)enter();});
+$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{show(d.code===0?'密码已修改':(d.msg||'失败'));if(d.code===0){$('oldpwd').value=$('newpwd').value=$('newpwd2').value='';enter();}});
+$('saveAcl').onclick=e=>busy(e.currentTarget,()=>post('/admin/acl',{blacklist:$('black').value,whitelist:$('white').value})).then(d=>{show(d.code===0?'名单已保存':(d.msg||'失败'));if(d.code===0)enter();});
+document.querySelectorAll('.tabs a, .quick a').forEach(a=>a.onclick=e=>{e.preventDefault();activate(a.getAttribute('href').slice(1));});
+window.addEventListener('hashchange',()=>activate(location.hash.slice(1),false));
+window.addEventListener('popstate',()=>activate(location.hash.slice(1),false));
 enter();
 </script>
 </body>
