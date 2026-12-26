@@ -25,8 +25,23 @@ define('DATA_DIR', $root . '/data/');
 $tmp = sys_get_temp_dir() . '/btcloud-sync-' . getmypid();
 mkdir($tmp, 0755, true);
 echo "▶ 拉取上游原版类\n";
+function fetch_upstream($c) {
+    $urls = [
+        "https://raw.githubusercontent.com/flucont/btcloud/main/app/lib/{$c}.php",
+        "https://cdn.jsdelivr.net/gh/flucont/btcloud@main/app/lib/{$c}.php",
+    ];
+    $ctx = stream_context_create(['http' => ['timeout' => 30, 'header' => "User-Agent: btcloud-actions\r\n"]]);
+    for ($try = 1; $try <= 4; $try++) {
+        $url = $urls[($try - 1) % count($urls)];
+        $src = @file_get_contents($url, false, $ctx);
+        if ($src && strlen($src) > 100) return $src;
+        fwrite(STDERR, "上游 {$c}.php 第 {$try} 次拉取失败（{$url}），重试…\n");
+        sleep(min($try, 3));
+    }
+    return false;
+}
 foreach (['Btapi', 'Plugins', 'BtPlugins', 'ThirdPlugins'] as $c) {
-    $src = file_get_contents("https://raw.githubusercontent.com/flucont/btcloud/main/app/lib/{$c}.php");
+    $src = fetch_upstream($c);
     if (!$src) { fwrite(STDERR, "拉取上游 {$c}.php 失败（检查网络）\n"); exit(1); }
     file_put_contents("$tmp/{$c}.php", $src);
     require "$tmp/{$c}.php";
