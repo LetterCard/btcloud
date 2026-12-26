@@ -45,7 +45,7 @@ function cosRedirect(key) {
   const url = cosSignedUrl(key);
   if (!url) return null;
   return new Response(null, {
-    status: 302,
+    status: 303,
     headers: { Location: url, 'Cache-Control': 'public, max-age=300' },
   });
 }
@@ -205,7 +205,7 @@ export async function onRequest(context) {
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
       const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
         || await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
-      if (r.status !== 200 && r.status !== 302) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
+      if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download') {
