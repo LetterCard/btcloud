@@ -50,7 +50,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo">BTCLOUD</div><div><a href="/">安装页</a> · <a href="#" id="logout">退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on">概览</a><a href="#setting">系统设置</a><a href="#acl">黑白名单</a><a href="#records">使用记录</a><a href="#ops">操作日志</a><a href="#ssl">证书</a>
+    <a href="#overview" class="on">概览</a><a href="#setting">系统设置</a><a href="#plugins">插件列表</a><a href="#acl">黑白名单</a><a href="#records">使用记录</a><a href="#ops">操作日志</a>
   </div>
   <div id="msg" class="msg"></div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div></div>
@@ -75,8 +75,13 @@ code{color:var(--gold)}
   </div>
   <div class="card" id="records"><h2>使用记录</h2><div id="recTable"></div></div>
   <div class="card" id="ops"><h2>操作日志</h2><div id="opsTable"></div></div>
-  <div class="card" id="ssl"><h2>自签名证书</h2>
-    <p style="color:#bbb">EO 云函数运行时不提供 x509 签发 API；如需自签名证书，请在具备 openssl 的环境使用上游 CA 签发。</p>
+  <div class="card" id="plugins"><h2>上游插件列表</h2>
+    <div class="btn-row" style="margin-bottom:12px">
+      <select id="p_type" style="max-width:200px;background:#101115;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 12px"></select>
+      <input id="p_kw" placeholder="搜索名称或标识" style="flex:1">
+      <span id="p_count" style="color:var(--gold);white-space:nowrap"></span>
+    </div>
+    <div id="pTable"></div>
   </div>
 </div>
 <script>
@@ -100,7 +105,25 @@ function enter(){fetch('/admin/state').then(r=>r.json()).then(d=>{
   $('stats').innerHTML=`<div class="stat"><b>${d.stats.version}</b>面板版本</div><div class="stat"><b>${d.stats.records}</b>使用 IP</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
   $('recTable').innerHTML='<table><tr><th>IP</th><th>首次</th><th>最近</th></tr>'+(d.records||[]).map(r=>`<tr><td>${r.ip}</td><td>${r.addtime}</td><td>${r.usetime}</td></tr>`).join('')+'</table>';
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${p[0]||''}</td><td>${p[1]||''}</td><td>${p[2]||''}</td><td>${p[3]||''}</td></tr>`;}).join('')+'</table>';
+  loadPlugins();
 });}
+let catalog={type:[],list:[]};
+function loadPlugins(){
+  if(catalog.list.length)return renderPlugins();
+  fetch('/admin/plugins').then(r=>r.json()).then(d=>{catalog=d;renderPlugins();});
+}
+function renderPlugins(){
+  const types=Object.fromEntries((catalog.type||[]).map(t=>[t.id,t.title]));
+  const sel=$('p_type');
+  if(!sel.options.length){
+    sel.innerHTML='<option value="0">全部分类</option>'+(catalog.type||[]).map(t=>`<option value="${t.id}">${t.title}</option>`).join('');
+  }
+  const tid=Number(sel.value||0), kw=($('p_kw').value||'').trim().toLowerCase();
+  const rows=(catalog.list||[]).filter(p=>(!tid||p.type===tid)&&(!kw||p.name.toLowerCase().includes(kw)||(p.title||'').toLowerCase().includes(kw)));
+  $('p_count').textContent=`${rows.length} / ${(catalog.list||[]).length} 个插件`;
+  $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th></tr>'+rows.slice(0,200).map(p=>`<tr><td>${p.title}</td><td><code>${p.name}</code></td><td>${types[p.type]||p.type}</td><td><code>${(p.versions||[])[0]||'-'}</code></td><td>${p.price||0}</td></tr>`).join('')+'</table>';
+}
+$('p_type').onchange=renderPlugins;$('p_kw').oninput=renderPlugins;
 $('saveSet').onclick=()=>post('/admin/set',{new_version:$('s_version').value,update_msg:$('s_msg').value,update_date:$('s_date').value,whitelist:$('s_white').value,download_page:$('s_down').value}).then(d=>show(d.code===0?'已保存设置':(d.msg||'失败')));
 $('savePwd').onclick=()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value}).then(d=>show(d.code===0?'密码已修改':(d.msg||'失败')));
 $('saveAcl').onclick=()=>post('/admin/acl',{blacklist:$('black').value,whitelist:$('white').value}).then(d=>show(d.code===0?'名单已保存':(d.msg||'失败')));

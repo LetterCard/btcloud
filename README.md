@@ -32,7 +32,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 │   ├── install/                  # 面板安装/更新脚本与包
 │   └── file/kaixin.zip           # 面板专用插件（不进 EO 构建目录）
 ├── data/                         # 跟随上游结构
-│   ├── config/blacklist.txt、whitelist.txt、plugin_list.json
+│   └── config/plugin_list.json
 │   └── plugins/package/*.zip
 ├── cloud-functions/
 │   ├── [[default]].js            # 面板 API + COS 303 重定向
@@ -45,7 +45,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 │   ├── build_function_data.js    # 生成 data.js
 │   ├── sync_plugins.php          # 调面板 kaixin 接口同步插件
 │   ├── upload_cos.py             # 上传大文件到 COS
-│   ├── build.sh / deploy.sh      # 构建与部署
+│   └── build.sh                  # 生成 .edgeone-dist
 └── .github/workflows/sync.yml    # 每日同步 + 中文摘要
 ```
 
@@ -70,7 +70,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 后台
 
-访问 `https://baota.1000.run/admin/`，默认 `admin / 123456`，登录后请在「系统设置」改密。后台状态全存 EO Blob，不写 GitHub，避免触发 EO 构建。
+访问 `https://baota.1000.run/admin/`，默认 `admin / 123456`，登录后请在「系统设置」改密。后台含概览、系统设置、上游插件列表（364 个，按分类/关键词筛选）、黑白名单、使用记录、操作日志；状态全存单个 EO Blob，不写 GitHub，避免触发 EO 构建。
 
 ## 自动更新
 
@@ -78,6 +78,5 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 已知限制
 
-- 自签名证书签发需要 x509 API，EO 云函数不支持，后台证书页仅作说明；
 - 面板离线期间 Actions 无法同步新插件，已入库 COS 的插件不受影响；
 - 仅支持自用，请遵守上游项目声明。

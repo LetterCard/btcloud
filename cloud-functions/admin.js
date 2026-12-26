@@ -1,7 +1,7 @@
 // 后台管理 API：全部状态合并存单个 Blob key，一次读写（不写 GitHub，避免触发 EO 构建）。
 import crypto from 'node:crypto';
 import { getStore } from '@edgeone/pages-blob';
-import { CFG as cfg } from './data.js';
+import { CFG as cfg, GITHUB_REPO } from './data.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
@@ -26,6 +26,24 @@ async function saveState(s) { await store().setJSON(KEY, s); }
 export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
+}
+// 上游插件清单（精简字段，供后台浏览）
+export async function getPluginCatalog() {
+  const repo = process.env.GITHUB_REPO || GITHUB_REPO;
+  if (!repo) return { type: [], list: [] };
+  const h = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
+  const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/config/plugin_list.json`, {
+    headers: h, signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) return { type: [], list: [] };
+  const d = await r.json();
+  return {
+    type: d.type || [],
+    list: (d.list || []).map(p => ({
+      name: p.name, title: p.title || p.name, type: p.type, price: p.price || 0,
+      versions: (p.versions || []).map(v => `${v.m_version}.${v.version}`),
+    })),
+  };
 }
 function addOp(s, req, action, data) {
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
@@ -101,10 +119,6 @@ export async function handleAdmin(req, path, form) {
     await saveState(state);
     return json({ code: 0 });
   }
-  if (path === '/admin/ssl' && req.method === 'POST') {
-    // shortcut: Node 运行时无 x509 签发 API，CA 证书签发需外部 openssl
-    if (!form.get('domain')) return json({ code: -1, msg: '域名不能为空' });
-    return json({ code: -1, msg: '请在有 openssl 的环境执行 CA 签发，EO 云函数不支持 x509 签发' });
-  }
+  if (path === '/admin/plugins') return json(await getPluginCatalog());
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }

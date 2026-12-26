@@ -4,9 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "edgeone makers dev -n btcloud --skip-env-sync",
-    "build": "sh scripts/build.sh",
-    "deploy": "sh scripts/deploy.sh"
+    "build": "sh scripts/build.sh"
   },
   "dependencies": {
     "@edgeone/pages-blob": "^0.0.14"
