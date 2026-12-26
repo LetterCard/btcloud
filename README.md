@@ -59,11 +59,12 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 | Variables | `SITE_URL` | `https://baota.1000.run` |
 | Variables | `BT_URL` | 面板地址含端口 |
 | Variables | `COS_BUCKET` / `COS_REGION` | COS 桶名与区域 |
+| Variables | `COS_DOMAIN`（可选） | 303 直链域名，默认 `${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com`，配自定义域名时填此项 |
 | Secrets | `BT_KEY` | 面板接口密钥 |
 | Secrets | `COS_SECRET_ID` / `COS_SECRET_KEY` | COS 最小权限密钥 |
 
 3. **EdgeOne Makers**：
-   - 环境变量：`GITHUB_TOKEN`（Contents 只读）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`；
+   - 环境变量：`GITHUB_TOKEN`（Contents 只读）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，桶域名或自定义加速域名，需指向同一桶；COS 签名只签路径，换域名不影响签名）；
    - 「设置 → Git 管理」关联 `LetterCard/btcloud`；
    - 「构建部署配置」：根目录 `.`、输出目录 `.edgeone-dist`、编译命令 `npm run build`；
    - 绑定 `baota.1000.run`。
