@@ -160,6 +160,7 @@ code{color:var(--gold)}
 .login-box .field label .paw{width:12px;height:12px}
 .login-box .field input{flex:1;min-width:0;border:0;box-shadow:none;background:transparent;border-radius:0;padding:10px 12px}
 .login-box .field input:focus{border:0}
+.login-box input::placeholder{color:rgba(255,209,0,.38);font-size:13px}
 .login-box input{background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.3);color:#fff;border-radius:10px;padding:9px 12px}
 .login-box input:focus{border-color:#FFD100}
 .login-box .slide{width:300px;margin:8px auto 0;user-select:none;touch-action:none}
@@ -242,8 +243,8 @@ code{color:var(--gold)}
   <div class="modal-box login-box">
     <div class="cat-ears"></div>
     <div class="modal-head"><div class="modal-title">管理员登录</div></div>
-    <div class="field"><label for="u"><i class="paw"></i>账号</label><input id="u" value="admin"></div>
-    <div class="field"><label for="p"><i class="paw"></i>密码</label><input id="p" type="password"></div>
+    <div class="field"><label for="u"><i class="paw"></i>账号</label><input id="u" placeholder="填写您的管理账号" autocomplete="username"></div>
+    <div class="field"><label for="p"><i class="paw"></i>密码</label><input id="p" type="password" placeholder="填写您的管理密码" autocomplete="current-password"></div>
     <div class="slide" id="slide">
       <div class="slide-pic">
         <div class="slide-hole" id="slideHole"></div>
