@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件由 COS 302 直链分发，小文件/清单回退 GitHub Raw。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin } from './admin.js';
+import { handleAdmin, getAclFromBlob } from './admin.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const text = (s, status = 200) => new Response(s, { status });
@@ -106,8 +106,8 @@ async function getAcl() {
   if (Date.now() - aclCache.ts < 300_000) return aclCache;
   const parse = s => s.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith('#'));
   try {
-    const [b, w] = await Promise.all([githubText('data/config/blacklist.txt'), githubText('data/config/whitelist.txt')]);
-    aclCache = { ts: Date.now(), black: parse(b), white: parse(w) };
+    const { black, white } = await getAclFromBlob();
+    aclCache = { ts: Date.now(), black: parse(black), white: parse(white) };
   } catch {
     aclCache = { ts: Date.now(), black: [], white: [] };
   }

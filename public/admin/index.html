@@ -37,7 +37,7 @@ code{color:var(--gold)}
 </style>
 </head>
 <body>
-<div id="login" class="card">
+<div id="login" class="card" style="display:none">
   <div class="logo" style="text-align:center;margin-bottom:18px">BTCLOUD</div>
   <h2>管理员登录</h2>
   <label>用户名</label><input id="u" value="admin">
@@ -91,7 +91,7 @@ $('doLogin').onclick=()=>post('/admin/login',{username:$('u').value,password:$('
 });
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
 function enter(){fetch('/admin/state').then(r=>r.json()).then(d=>{
-  if(!d || !d.settings){$('login').style.display='block';$('main').style.display='none';return;}
+  if(!d || !d.settings){$('login').style.display='block';$('main').style.display='none';$('p').value='';$('c').value='';captcha();return;}
   $('login').style.display='none';$('main').style.display='block';
   const s=d.settings;
   $('s_version').value=s.new_version||'';$('s_msg').value=s.update_msg||'';$('s_date').value=s.update_date||'';
