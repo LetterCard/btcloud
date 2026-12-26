@@ -174,10 +174,13 @@ export async function onRequest(context) {
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
-    // 面板安装/更新脚本与包：优先 302 到 COS，未配 COS 时回退 GitHub
+    // 面板安装/更新脚本与大包：小脚本由静态站直出，仅大 zip 走 COS 303，未配 COS 时回退 GitHub
     if (/^\/install\//.test(path)) {
       await logAccess(ctx.ip, 'install', path);
-      return cosRedirect(path.slice(1)) || await proxy('public' + path);
+      const local = `public${path}`;
+      return path.toLowerCase().endsWith('.zip')
+        ? (cosRedirect(path.slice(1)) || await proxy(local))
+        : await proxy(local);
     }
 
     // 版本与更新信息

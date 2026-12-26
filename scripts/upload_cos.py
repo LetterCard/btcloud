@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 将面板包与插件包上传到腾讯云 COS，供 EO 云函数 302 跳转。
+# 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
 import glob, os, sys
 from qcloud_cos import CosConfig, CosS3Client
@@ -17,11 +17,27 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 files = []
 for base, prefix in [('public/install', 'btcloud/install'), ('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')]:
     for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
-        if os.path.isfile(p):
+        if os.path.isfile(p) and p.lower().endswith('.zip'):
             files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))
 
 count = 0
 for local, key in files:
     client.upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
     count += 1
-print(f'已上传 {count} 个文件到 COS: {bucket}')
+
+# 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
+marker = ''
+while True:
+    r = client.list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
+    items = r.get('Contents', []) or []
+    for o in items:
+        k = o['Key']
+        if not k.lower().endswith('.zip'):
+            client.delete_object(Bucket=bucket, Key=k)
+            print('已清理', k)
+    if str(r.get('IsTruncated', 'false')).lower() != 'true':
+        break
+    marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
+    if not marker:
+        break
+print(f'已上传 {count} 个大文件到 COS: {bucket}')

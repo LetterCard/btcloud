@@ -13,11 +13,11 @@ GitHub Actions（sync.yml）
    └─ 清单 JSON 提交回 GitHub 仓库
 
 COS 私有桶（唯一大文件源，约 300MB）
-   └─ install/*、plugins/package/*.zip（版本化文件名，CDN 可长缓存）
+   └─ install/**/*.zip、plugins/package/*.zip（版本化文件名，CDN 可长缓存）
 
 EdgeOne Makers（云函数 + 静态站 + EO Blob）
-   ├─ /、/admin/          静态安装页与后台管理 SPA
-   ├─ /install/*、/down/* → COS 预签名 303 直链（桶保持私有）
+   ├─ /、/admin/          静态安装页与后台管理 SPA（含 install/*.sh 与 .pl 小文件）
+   ├─ /install/**/*.zip、/down/* → COS 预签名 303 直链（桶保持私有）
    ├─ /api/*、/Auth/*     版本、授权、插件列表、常量桩（125 条路由）
    ├─ /admin/*           后台 API（登录、设置、ACL、记录、日志）
    └─ EO Blob            后台账号、黑白名单、操作日志
