@@ -85,7 +85,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 自动更新
 
-`sync.yml` 每天 03:17（UTC）自动同步面板包、插件清单与插件（固定专业版范围 `UPDATEALL_TYPE=1`）到 COS，也可在 Actions 页面手动 Run workflow，无需选择参数。清单与插件包只存 COS、不提交 GitHub，日常同步零 git 提交，因此不会触发 EO 自动构建；仅上游 Release 更新时 `panel` job 会产生一次提交。
+`sync.yml` 每天 03:17（UTC）自动同步面板包、插件清单与增量插件到 COS，也可在 Actions 页面手动 Run workflow，无需选择参数。插件同步先比对仓库与 COS 入库清单，已存在的直接跳过，只下载并上传新增版本；清单与插件包只存 COS、不提交 GitHub，日常同步零 git 提交，因此不会触发 EO 自动构建；仅上游 Release 更新时 `panel` job 会产生一次提交。
 
 ## 已知限制
 

@@ -83,10 +83,13 @@ $total = count($list['list'] ?? []);
 if (!$total) {
     fwrite(STDERR, "插件清单为空（请先运行 refresh 模式，并确认 checkout 到最新 main）\n"); exit(1);
 }
+$cosFiles = json_decode((string)@file_get_contents(DATA_DIR . 'config/cos_files.json'), true);
+$cosSet = array_flip(is_array($cosFiles) ? $cosFiles : []);
+$newFiles = [];
 $count = 0;
 $idx = 0;
 $chunkNo = $chunk + 1;
-echo "▶ 分片 {$chunkNo}/{$chunks} 开始同步插件：共 {$total} 个\n";
+echo "▶ 分片 {$chunkNo}/{$chunks} 开始同步插件：共 {$total} 个（COS 已入库 " . count($cosSet) . " 个）\n";
 foreach ($list['list'] ?? [] as $p) {
     $t = (int)($p['type'] ?? 0);
     if (in_array($t, [10, 5])) continue;                       // 第三方插件与内置免费项，与上游一致
@@ -95,15 +98,19 @@ foreach ($list['list'] ?? [] as $p) {
     foreach ($p['versions'] ?? [] as $v) {
         if (($idx++ % $chunks) !== $chunk) continue;
         $ver = $v['m_version'] . '.' . $v['version'];
-        if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $p['name'] . '-' . $ver . '.zip')) continue;
+        $zipName = $p['name'] . '-' . $ver . '.zip';
+        if (isset($cosSet[$zipName])) continue;                 // COS 已有，跳过面板下载
+        if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $zipName)) continue;
         try {
             \app\lib\Plugins::download_plugin($p['name'], $ver, $os);
             $count++;
+            $newFiles[] = $zipName;
             echo "✓ [{$count}] {$p['name']}-{$ver}\n";
         } catch (Throwable $e) {
             fwrite(STDERR, "跳过 {$p['name']}: " . $e->getMessage() . "\n");
         }
     }
 }
-echo "已同步 {$count} 个插件版本\n";
+file_put_contents(DATA_DIR . 'config/chunk_' . $chunk . '_new.txt', implode("\n", $newFiles) . ($newFiles ? "\n" : ''));
+echo "已同步 {$count} 个新插件版本\n";
 if ($out = getenv('GITHUB_OUTPUT')) file_put_contents($out, "plugin_count={$count}\n", FILE_APPEND);

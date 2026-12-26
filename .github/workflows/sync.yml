@@ -52,19 +52,23 @@ jobs:
         run: php scripts/sync_plugins.php Linux refresh
       - uses: actions/setup-python@v6
         with: { python-version: '3.11' }
-      - name: 上传插件清单到 COS
+      - name: 上传插件清单并拉取 COS 入库列表
         env:
           COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
           COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
           COS_BUCKET: ${{ vars.COS_BUCKET }}
           COS_REGION: ${{ vars.COS_REGION }}
+          COS_DOMAIN: ${{ vars.COS_DOMAIN }}
         run: |
           pip install -q cos-python-sdk-v5
           python3 scripts/upload_cos.py --config-only
+          python3 scripts/upload_cos.py --cos-list
       - uses: actions/upload-artifact@v4
         with:
           name: plugin-list
-          path: data/config/plugin_list.json
+          path: |
+            data/config/plugin_list.json
+            data/config/cos_files.json
           retention-days: 1
 
   plugins:
@@ -107,7 +111,7 @@ jobs:
           COS_REGION: ${{ vars.COS_REGION }}
         run: |
           pip install -q cos-python-sdk-v5
-          python3 scripts/upload_cos.py --plugins-only
+          python3 scripts/upload_cos.py --plugins-only --files-from data/config/chunk_${{ matrix.chunk }}_new.txt
 
   cos:
     name: 上传大文件到 COS

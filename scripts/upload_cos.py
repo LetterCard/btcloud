@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
-import glob, json, os, sys, threading, time
+import glob, hashlib, hmac, json, os, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from qcloud_cos import CosConfig, CosS3Client
 
@@ -20,6 +20,30 @@ def client():
     return _tls.c
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 only_plugins = '--plugins-only' in sys.argv
+def arg_value(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else ''
+def cos_get(key):
+    # COS v5 签名，只签路径，支持 COS_DOMAIN 自定义域名
+    domain = (os.environ.get('COS_DOMAIN') or f'{bucket}.cos.{region}.myqcloud.com').replace('https://', '').replace('http://', '').rstrip('/')
+    t = int(time.time()); kt = f'{t};{t + 3600}'
+    sign_key = hmac.new(skey.encode(), kt.encode(), hashlib.sha1).hexdigest()
+    pathname = '/btcloud/' + key.lstrip('/')
+    sts = 'sha1\n' + kt + '\n' + hashlib.sha1(f'get\n{pathname}\n\n\n'.encode()).hexdigest() + '\n'
+    sig = hmac.new(sign_key.encode(), sts.encode(), hashlib.sha1).hexdigest()
+    url = f'https://{domain}{pathname}?q-sign-algorithm=sha1&q-ak={sid}&q-sign-time={kt}&q-key-time={kt}&q-header-list=&q-url-param-list=&q-signature={sig}'
+    with urllib.request.urlopen(url, timeout=20) as r:
+        return r.read()
+if '--cos-list' in sys.argv:
+    try:
+        data = cos_get('config/cos_files.json')
+    except Exception as e:
+        print('COS 入库清单不存在，按空清单处理:', e)
+        data = b'[]'
+    out = os.path.join(root, 'data/config/cos_files.json')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, 'wb').write(data)
+    print('已拉取 COS 入库清单', len(json.loads(data)), '个')
+    sys.exit(0)
 if '--config-only' in sys.argv:
     local = os.path.join(root, 'data/config/plugin_list.json')
     key = 'btcloud/config/plugin_list.json'
@@ -27,18 +51,24 @@ if '--config-only' in sys.argv:
         client().put_object(Bucket=bucket, Key=key, Body=f.read(), ContentType='application/json; charset=utf-8')
     print('已上传插件清单到 COS:', key)
     sys.exit(0)
-bases = [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
-    ('public/install', 'btcloud/install'),
-    ('data/plugins/package', 'btcloud/plugins/package'),
-    ('data/plugins/other', 'btcloud/plugins/other'),
-]
+files_from = arg_value('--files-from')
 files = []
-for base, prefix in bases:
-    for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
-        if os.path.isfile(p) and p.lower().endswith('.zip'):
-            files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))
-print(f'COS 桶 {bucket}（{region}），待检查 {len(files)} 个 zip' + ('（仅插件）' if only_plugins else ''))
-if not files:
+if files_from:
+    if os.path.isfile(files_from):
+        names = [x.strip() for x in open(files_from, encoding='utf-8') if x.strip()]
+        files = [(os.path.join(root, 'data/plugins/package', n), 'btcloud/plugins/package/' + n) for n in names]
+else:
+    bases = [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
+        ('public/install', 'btcloud/install'),
+        ('data/plugins/package', 'btcloud/plugins/package'),
+        ('data/plugins/other', 'btcloud/plugins/other'),
+    ]
+    for base, prefix in bases:
+        for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
+            if os.path.isfile(p) and p.lower().endswith('.zip'):
+                files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))
+print(f'COS 桶 {bucket}（{region}），待检查 {len(files)} 个 zip' + ('（仅新增）' if files_from else ''))
+if not files and not files_from:
     print('警告：工作区未找到 zip 文件，请检查 actions/checkout 与数据目录')
 
 def same_object(key, local):
