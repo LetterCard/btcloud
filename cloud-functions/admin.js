@@ -11,8 +11,7 @@ const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), 
 });
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const now = () => Math.floor(Date.now() / 1000);
-const secret = () => process.env.ADMIN_SECRET || sha256(cfg.syskey || 'btcloud');
-const hmac = s => crypto.createHmac('sha256', secret()).update(String(s)).digest('hex');
+const hmac = (s, sec) => crypto.createHmac('sha256', sec).update(String(s)).digest('hex');
 const defaults = () => ({
   settings: { admin_username: 'admin', admin_password: sha256('123456') },
   blacklist: '', whitelist: '', ops: [],
@@ -60,35 +59,41 @@ function parseCookie(req, name) {
   const m = (req.headers.get('cookie') || '').match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
   return m ? decodeURIComponent(m[1]) : '';
 }
-async function authed(req, state) {
+async function authed(req, state, sec) {
   const token = parseCookie(req, 'bt_admin');
   const [payload, sig] = token.split('.');
-  if (!payload || !sig || sig !== hmac(payload)) return false;
+  if (!payload || !sig || sig !== hmac(payload, sec)) return false;
   const [user, exp] = payload.split('\t');
   return user === state.settings.admin_username && Number(exp) > now();
 }
-function setCookie(user) {
+function setCookie(user, sec) {
   const exp = now() + 7 * 86400, payload = `${user}\t${exp}`;
-  return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload)}`)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}`;
+  return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}`;
 }
 
-const slideSig = (x, exp) => hmac(`slide:${x}:${exp}`);
+const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
 const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
 
 export async function handleAdmin(req, path, form) {
+  const state = await getState();
+  let sec = process.env.ADMIN_SECRET || state.secret;
+  if (!sec) { // 无环境变量时生成随机密钥并持久化，避免固定密钥被伪造
+    sec = crypto.randomBytes(32).toString('hex');
+    state.secret = sec;
+    await saveState(state);
+  }
   if (path === '/admin/verifycode') {
     const x = 40 + Math.floor(Math.random() * 181); // 300px 轨道，方块 40px，落点 40~220
     const exp = now() + 300;
-    return json({ x, exp, sig: slideSig(x, exp) });
+    return json({ x, exp, sig: slideSig(x, exp, sec) });
   }
-  const state = await getState();
   if (path === '/admin/login' && req.method === 'POST') {
     const slide = Number(form.get('slide')), exp = Number(form.get('exp')), sig = form.get('sig') || '';
     let slideOk = false;
     if (Number.isFinite(slide) && Number.isFinite(exp) && exp > now() && sig) {
       const pos = Math.round(slide);
       for (let d = -SLIDE_TOL; d <= SLIDE_TOL; d++) {
-        if (sig === slideSig(pos + d, exp)) { slideOk = true; break; }
+        if (sig === slideSig(pos + d, exp, sec)) { slideOk = true; break; }
       }
     }
     if (!slideOk) return json({ code: -1, msg: '滑动验证未通过' });
@@ -97,12 +102,12 @@ export async function handleAdmin(req, path, form) {
     if (user !== s.admin_username || sha256(pwd) !== s.admin_password) return json({ code: -1, msg: '用户名或密码错误' });
     addOp(state, req, '登录后台', user);
     await saveState(state);
-    return json({ code: 0 }, 200, { 'Set-Cookie': setCookie(user) });
+    return json({ code: 0 }, 200, { 'Set-Cookie': setCookie(user, sec) });
   }
   if (path === '/admin/logout') {
     return json({ code: 0 }, 200, { 'Set-Cookie': 'bt_admin=; Path=/; Max-Age=0' });
   }
-  if (!(await authed(req, state))) return json({ code: -1, msg: '未登录' }, 401);
+  if (!(await authed(req, state, sec))) return json({ code: -1, msg: '未登录' }, 401);
 
   if (path === '/admin/state') {
     return json({

@@ -11,6 +11,8 @@ FILES = [
     f'public/install/update/LinuxPanel-{V}.zip',
     'public/install/update/update_prep_script.sh',
     'public/install/install_panel.sh',
+    'public/install/update6.sh',
+    'public/install/update_panel.sh',
     'public/install/src/panel6.zip',
     'public/install/public.sh',
 ]

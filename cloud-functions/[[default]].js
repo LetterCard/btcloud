@@ -166,12 +166,16 @@ export async function onRequest(context) {
     if (path === '/api/panel/get_version' || path === '/api/panel/getLatestOfficialVersion') return text(cfg.new_version);
     if (path === '/api/getUpdateLogs') return json([{ title: `Linux面板${cfg.new_version}`, body: cfg.update_msg, addtime: cfg.update_date }]);
     if (path === '/api/panel/get_panel_version') return json({ version: cfg.new_version, hash: cfg.panel_hash || '', update_time: Number(cfg.panel_update_time || 0) });
+    if (path === '/api/panel/get_panel_version_v2' || path === '/api/panel/get_panel_version_v3') {
+      const downUrl = `${origin}/install/update/LinuxPanel-${cfg.new_version}.zip`;
+      return json({ OfficialVersion: { version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date }, OfficialVersionLatest: [], AccountVersion: [] });
+    }
     if (path === '/api/panel/updateLinux') {
       const downUrl = `${origin}/install/update/LinuxPanel-${cfg.new_version}.zip`;
       return json({ force: false, version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date } });
     }
 
-    // 插件列表与插件包（直接读仓库）
+    // 插件列表（COS 优先）与插件包（COS 303）
     if (/^\/(api\/)?panel\/(get_soft_list|get_soft_list_test|get_plugin_list)$/.test(path)) {
       const d = await cosJson('config/plugin_list.json');
       if (d) return json(d);
@@ -187,8 +191,8 @@ export async function onRequest(context) {
       if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
-    if (path === '/api/Pluginother/get_file' || path === '/plugin/download') {
-      const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || '').replace(/\\/g, '/');
+    if (path === '/api/Pluginother/get_file' || path === '/plugin/download' || path.toLowerCase() === '/api/plugin/download') {
+      const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || form.get('fname') || form.get('filename') || '').replace(/\\/g, '/');
       if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
       return cosRedirect(`plugins/other/${fname}`)
         || await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());

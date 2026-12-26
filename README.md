@@ -73,7 +73,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
    判断规则：workflow 中写 `secrets.` 的放 **Secrets**，写 `vars.` 的放 **Variables**；凡密钥、token 一律放 Secrets。
 
 4. **EdgeOne Makers**（与 GitHub Actions 是两套独立配置，两处都要填）：
-   - 环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，默认桶域名，自定义域名需指向同一桶）；
+   - 环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，默认桶域名，自定义域名需指向同一桶）、`ADMIN_SECRET`（可选，后台登录签名密钥，不填则自动生成随机密钥存 EO Blob）；
      - Actions 负责把大文件上传到 COS，EO 云函数负责生成 303 预签名直链，缺任一侧都会导致大包下载 403；
    - 「设置 → Git 管理」关联 `LetterCard/btcloud`；
    - 「构建部署配置」：根目录 `.`、输出目录 `.edgeone-dist`、编译命令 `npm run build`；

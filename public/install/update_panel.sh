@@ -20,7 +20,7 @@ if [ "${Centos6Check}" ];then
 	exit 1
 fi 
 
-Btapi_Url='http://127.0.0.1:8088'
+Btapi_Url='https://baota.1000.run'
 
 up_plugin=0
 
