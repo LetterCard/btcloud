@@ -54,7 +54,7 @@ code{color:var(--gold)}
   </div>
   <div id="msg" class="msg"></div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div></div>
-  <div class="card" id="setting"><h2>系统设置</h2>
+  <div class="card" id="setting" style="display:none"><h2>系统设置</h2>
     <label>最新版本号</label><input id="s_version">
     <label>更新日志</label><input id="s_msg">
     <label>更新日期</label><input id="s_date">
@@ -68,14 +68,14 @@ code{color:var(--gold)}
     <label>确认新密码</label><input id="newpwd2" type="password">
     <button id="savePwd">修改密码</button>
   </div>
-  <div class="card" id="acl"><h2>IP 黑白名单（每行一个 IP 或 CIDR）</h2>
+  <div class="card" id="acl" style="display:none"><h2>IP 黑白名单（每行一个 IP 或 CIDR）</h2>
     <label>黑名单</label><textarea id="black"></textarea>
     <label>白名单（非空时仅允许名单内 IP）</label><textarea id="white"></textarea>
     <button id="saveAcl">保存名单</button>
   </div>
-  <div class="card" id="records"><h2>使用记录</h2><div id="recTable"></div></div>
-  <div class="card" id="ops"><h2>操作日志</h2><div id="opsTable"></div></div>
-  <div class="card" id="plugins"><h2>上游插件列表</h2>
+  <div class="card" id="records" style="display:none"><h2>使用记录</h2><div id="recTable"></div></div>
+  <div class="card" id="ops" style="display:none"><h2>操作日志</h2><div id="opsTable"></div></div>
+  <div class="card" id="plugins" style="display:none"><h2>上游插件列表</h2>
     <div class="btn-row" style="margin-bottom:12px">
       <select id="p_type" style="max-width:200px;background:#101115;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 12px"></select>
       <input id="p_kw" placeholder="搜索名称或标识" style="flex:1">
