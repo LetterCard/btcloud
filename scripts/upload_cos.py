@@ -71,11 +71,21 @@ print(f'COS 桶 {bucket}（{region}），待检查 {len(files)} 个 zip' + ('（
 if not files and not files_from:
     print('警告：工作区未找到 zip 文件，请检查 actions/checkout 与数据目录')
 
+def md5_file(path):
+    h = hashlib.md5()
+    with open(path, 'rb') as f:
+        for block in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
 def same_object(key, local):
-    # shortcut: 仅比对文件大小；同名包内容变化时体积通常随之变化，若需绝对一致可改 ETag/MD5 校验
+    digest = md5_file(local)
     try:
         r = client().head_object(Bucket=bucket, Key=key)
-        return int(r.get('Content-Length', -1)) == os.path.getsize(local)
+        remote = next((v for k, v in r.items() if k.lower() == 'x-cos-meta-md5'), '')
+        if remote:
+            return remote == digest
+        return str(r.get('ETag', '')).strip('"') == digest  # 存量对象回退 ETag
     except Exception:
         return False
 
@@ -83,9 +93,10 @@ def handle(item):
     local, key = item
     if same_object(key, local):
         return ('skip', key, '')
+    meta = {'md5': md5_file(local)}
     for attempt in range(5):
         try:
-            client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
+            client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta)
             return ('put', key, '')
         except Exception as e:
             if hasattr(_tls, 'c'):
