@@ -112,42 +112,36 @@ jobs:
             echo "🟢 已提交插件分片 ${{ matrix.chunk }}"
           else echo "⚪ 分片 ${{ matrix.chunk }} 已是最新"; fi
 
+  cos:
+    name: 上传大文件到 COS
+    needs: [panel, plugins]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.11' }
+      - name: 同步面板包与插件包
+        env:
+          COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
+          COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
+          COS_BUCKET: ${{ vars.COS_BUCKET }}
+          COS_REGION: ${{ vars.COS_REGION }}
+        run: |
+          pip install -q cos-python-sdk-v5
+          python3 scripts/upload_cos.py
+
   summary:
     name: 生成同步摘要
-    needs: [panel, refresh, plugins]
+    needs: [panel, refresh, plugins, cos]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - name: 合并插件日志（保留15天）
-        run: |
-          python3 - <<'PY'
-          import glob, os, re
-          from datetime import datetime, timedelta
-          log = 'data/logs/plugins.txt'
-          lines = open(log, encoding='utf-8').read().splitlines() if os.path.isfile(log) else []
-          for p in glob.glob('data/logs/plugins-*.txt'):
-              lines += open(p, encoding='utf-8').read().splitlines()
-              os.remove(p)
-          cut = (datetime.now() - timedelta(days=15)).strftime('%Y-%m-%d')
-          seen, kept = set(), []
-          for l in lines:
-              if not re.match(r'^\d{4}-\d{2}-\d{2}.*\t入库\t', l): continue
-              if l[:10] < cut or l in seen: continue
-              seen.add(l); kept.append(l)
-          kept.sort()
-          open(log, 'w', encoding='utf-8').write('# 日期\t动作\t插件-版本（保留最近15天）\n' + '\n'.join(kept) + ('\n' if kept else ''))
-          print(f'已合并插件日志，保留 {len(kept)} 条（{cut} 至今）')
-          PY
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "合并插件日志"
-            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 3; done
-          fi
       - name: 汇总结果
         run: |
           TAG=$(python3 -c "import json;print(json.load(open('cloud-functions/upstream_version.json')).get('tag','-'))" 2>/dev/null || echo "-")

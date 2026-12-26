@@ -1,4 +1,4 @@
-// btcloud 无服务器云函数：大文件/插件由 GitHub 仓库提供，EO 流式代理 + CDN 缓存。
+// btcloud 无服务器云函数：大文件由 COS 302 直链分发，小文件/清单回退 GitHub Raw。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
 
@@ -27,6 +27,28 @@ const parseHex = (hex) => {
 
 const repo = () => process.env.GITHUB_REPO || GITHUB_REPO;
 const authHeaders = () => process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
+
+// 大文件 302 到 COS 预签名直链（COS v5 签名，桶保持私有，响应 <1KB）
+function cosSignedUrl(key) {
+  const sid = process.env.COS_SECRET_ID, skey = process.env.COS_SECRET_KEY, bucket = process.env.COS_BUCKET;
+  if (!sid || !skey || !bucket) return null;
+  const region = process.env.COS_REGION || 'ap-shanghai';
+  const t = Math.floor(Date.now() / 1000), keyTime = `${t};${t + 3600}`;
+  const signKey = crypto.createHmac('sha1', skey).update(keyTime).digest('hex');
+  const pathname = '/' + key.replace(/^\/+/, '');
+  const httpString = `get\n${pathname}\n\n\n`;
+  const stringToSign = `sha1\n${keyTime}\n${crypto.createHash('sha1').update(httpString).digest('hex')}\n`;
+  const signature = crypto.createHmac('sha1', signKey).update(stringToSign).digest('hex');
+  return `https://${bucket}.cos.${region}.myqcloud.com${pathname}?q-sign-algorithm=sha1&q-ak=${sid}&q-sign-time=${keyTime}&q-key-time=${keyTime}&q-header-list=&q-url-param-list=&q-signature=${signature}`;
+}
+function cosRedirect(key) {
+  const url = cosSignedUrl(key);
+  if (!url) return null;
+  return new Response(null, {
+    status: 302,
+    headers: { Location: url, 'Cache-Control': 'public, max-age=300' },
+  });
+}
 
 // 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，如 public/install/... 或 data/...）
 async function proxy(repoPath, filename = '') {
@@ -157,10 +179,10 @@ export async function onRequest(context) {
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
-    // 面板安装/更新脚本：静态站未命中时由云函数代理 GitHub（public/install/）
+    // 面板安装/更新脚本与包：优先 302 到 COS，未配 COS 时回退 GitHub
     if (/^\/install\//.test(path)) {
       await logAccess(ctx.ip, 'install', path);
-      return await proxy('public' + path);
+      return cosRedirect(path.slice(1)) || await proxy('public' + path);
     }
 
     // 版本与更新信息
@@ -181,14 +203,16 @@ export async function onRequest(context) {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
-      const r = await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
-      if (r.status !== 200) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
+      const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
+        || await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
+      if (r.status !== 200 && r.status !== 302) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download') {
       const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || '').replace(/\\/g, '/');
       if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
-      return await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());
+      return cosRedirect(`plugins/other/${fname}`)
+        || await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());
     }
 
     // 授权（hex post.data）

@@ -32,7 +32,7 @@ foreach (['Btapi', 'Plugins', 'BtPlugins', 'ThirdPlugins'] as $c) {
     require "$tmp/{$c}.php";
 }
 echo "▶ 上游类加载完成\n";
-foreach (['config', 'logs', 'plugins/package', 'plugins/folder', 'plugins/main', 'plugins/other', 'en/config', 'win/config'] as $d) {
+foreach (['config', 'plugins/package', 'plugins/folder', 'plugins/main', 'plugins/other', 'en/config', 'win/config'] as $d) {
     is_dir(DATA_DIR . $d) || mkdir(DATA_DIR . $d, 0755, true);
 }
 function config_get($k, $default = null) {
@@ -72,8 +72,6 @@ $count = 0;
 $idx = 0;
 $chunkNo = $chunk + 1;
 echo "▶ 分片 {$chunkNo}/{$chunks} 开始同步插件：共 {$total} 个\n";
-$logFile = DATA_DIR . 'logs/plugins-' . $chunk . '.txt';
-file_put_contents($logFile, '');
 foreach ($list['list'] ?? [] as $p) {
     $t = (int)($p['type'] ?? 0);
     if (in_array($t, [10, 5])) continue;                       // 第三方插件与内置免费项，与上游一致
@@ -85,7 +83,6 @@ foreach ($list['list'] ?? [] as $p) {
         if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $p['name'] . '-' . $ver . '.zip')) continue;
         try {
             \app\lib\Plugins::download_plugin($p['name'], $ver, $os);
-            file_put_contents($logFile, date('Y-m-d H:i:s') . "\t入库\t{$p['name']}-{$ver}\t{$os}\n", FILE_APPEND);
             $count++;
             echo "✓ [{$count}] {$p['name']}-{$ver}\n";
         } catch (Throwable $e) {

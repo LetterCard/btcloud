@@ -29,7 +29,6 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 │   └── file/kaixin.zip         # 面板专用插件（仅存仓库，不进 EO 构建目录）
 ├── data/                        # 【跟随上游】首次同步后自动生成
 │   ├── config/blacklist.txt、whitelist.txt
-│   ├── logs/panel.txt、plugins.txt
 │   ├── config/plugin_list.json
 │   └── plugins/package/*.zip
 ├── cloud-functions/             # EO 唯一云函数
@@ -65,19 +64,15 @@ GitHub Actions 每日在 GitHub 云端运行 `sync.yml`：同步上游 Release �
 
 `sync_plugins.php` 在 GitHub Actions 云端用 `BT_URL`/`BT_KEY` 计算 `request_token = md5(time + md5(bt_key))`，POST 到面板 `/plugin?action=a&name=kaixin&s=...`，直接复用上游原版类完成付费下单、解密、去授权，产出写入仓库 `data/`。你的服务器只装 `kaixin.zip` 并暴露面板公网，不需要 PHP 或其他脚本。
 
-## 日志与黑白名单（TXT，对齐上游）
+## 黑白名单与 EO 日志服务
 
-全部存 `data/`，随 Actions 自动入库，纯文本可直接查看：
-
-| 文件 | 内容 |
+| 位置 | 内容 |
 |---|---|
-| `data/logs/panel.txt` | 上游包同步日志：`时间\t动作\t详情` |
-| `data/logs/plugins.txt` | 统一插件入库日志，按日记录，仅保留最近 15 天，旧的自动覆盖（5 路并行分片日志由 summary 合并后清除） |
 | EO 日志服务 | 云函数 `console.log` 输出 `时间\tIP\t动作\t详情`，记录哪台服务器 IP 何时访问安装脚本、下载了哪个插件（在 EO 控制台「日志服务」查看，不写 GitHub，避免触发构建） |
 | `data/config/blacklist.txt` | 每行一个 IP 或 CIDR，命中即拒绝 |
 | `data/config/whitelist.txt` | 非空时启用白名单模式，仅名单内 IP 可访问 |
 
-黑白名单由云函数读取并缓存 5 分钟；访问日志走 EO 日志服务，不写 GitHub，因此 `GITHUB_TOKEN` 只需 **Contents: Read-only**。
+黑白名单由云函数读取并缓存 5 分钟；`GITHUB_TOKEN` 只需 **Contents: Read-only**。
 
 ## 自动更新
 
