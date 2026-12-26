@@ -9,16 +9,25 @@ skey = os.environ.get('COS_SECRET_KEY', '')
 bucket = os.environ.get('COS_BUCKET', '')
 region = os.environ.get('COS_REGION', 'ap-guangzhou')
 if not (sid and skey and bucket):
-    print('缺少 COS_SECRET_ID / COS_SECRET_KEY / COS_BUCKET，跳过上传')
-    sys.exit(0)
+    missing = [n for n, v in [('COS_SECRET_ID', sid), ('COS_SECRET_KEY', skey), ('COS_BUCKET', bucket)] if not v]
+    print('缺少 COS 配置，无法上传：' + ', '.join(missing)); sys.exit(1)
 
 client = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https'))
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+only_plugins = '--plugins-only' in sys.argv
+bases = [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
+    ('public/install', 'btcloud/install'),
+    ('data/plugins/package', 'btcloud/plugins/package'),
+    ('data/plugins/other', 'btcloud/plugins/other'),
+]
 files = []
-for base, prefix in [('public/install', 'btcloud/install'), ('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')]:
+for base, prefix in bases:
     for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
         if os.path.isfile(p) and p.lower().endswith('.zip'):
             files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))
+print(f'COS 桶 {bucket}（{region}），待检查 {len(files)} 个 zip' + ('（仅插件）' if only_plugins else ''))
+if not files:
+    print('警告：工作区未找到 zip 文件，请检查 actions/checkout 与数据目录')
 
 def same_object(key, local):
     # shortcut: 仅比对文件大小；同名包内容变化时体积通常随之变化，若需绝对一致可改 ETag/MD5 校验
@@ -38,25 +47,26 @@ for local, key in files:
     count += 1
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
-try:
-    marker = ''
-    while True:
-        r = client.list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
-        items = r.get('Contents', []) or []
-        for o in items:
-            k = o['Key']
-            if k.lower().endswith('.zip'):
-                continue
-            try:
-                client.delete_object(Bucket=bucket, Key=k)
-                print('已清理', k)
-            except Exception as e:
-                print('清理跳过（无删除权限或对象不存在）', k, e)
-        if str(r.get('IsTruncated', 'false')).lower() != 'true':
-            break
-        marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
-        if not marker:
-            break
-except Exception as e:
-    print('清理小文件失败，不影响上传：', e)
+if not only_plugins:
+    try:
+        marker = ''
+        while True:
+            r = client.list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
+            items = r.get('Contents', []) or []
+            for o in items:
+                k = o['Key']
+                if k.lower().endswith('.zip'):
+                    continue
+                try:
+                    client.delete_object(Bucket=bucket, Key=k)
+                    print('已清理', k)
+                except Exception as e:
+                    print('清理跳过（无删除权限或对象不存在）', k, e)
+            if str(r.get('IsTruncated', 'false')).lower() != 'true':
+                break
+            marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
+            if not marker:
+                break
+    except Exception as e:
+        print('清理小文件失败，不影响上传：', e)
 print(f'已上传 {count} 个大文件、跳过 {skipped} 个未变化对象到 COS: {bucket}')

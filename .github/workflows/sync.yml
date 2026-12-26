@@ -78,6 +78,8 @@ jobs:
         with:
           php-version: '8.1'
           extensions: zip, openssl
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.11' }
       - name: 下载插件分片
         env:
           BT_URL: ${{ vars.BT_URL }}
@@ -87,16 +89,15 @@ jobs:
           echo "::group::插件分片 ${{ matrix.chunk }}/5（范围专业版）"
           php scripts/sync_plugins.php Linux sync ${{ matrix.chunk }} 5
           echo "::endgroup::"
-      - name: 提交插件
+      - name: 上传分片插件到 COS
+        env:
+          COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
+          COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
+          COS_BUCKET: ${{ vars.COS_BUCKET }}
+          COS_REGION: ${{ vars.COS_REGION }}
         run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "同步插件分片 ${{ matrix.chunk }}"
-            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 3; done
-            echo "🟢 已提交插件分片 ${{ matrix.chunk }}"
-          else echo "⚪ 分片 ${{ matrix.chunk }} 已是最新"; fi
+          pip install -q cos-python-sdk-v5
+          python3 scripts/upload_cos.py --plugins-only
 
   cos:
     name: 上传大文件到 COS
@@ -134,7 +135,7 @@ jobs:
           TAG=$(python3 -c "import json;print(json.load(open('cloud-functions/upstream_version.json')).get('tag','-'))" 2>/dev/null || echo "-")
           VER=$(python3 -c "import json;print(json.load(open('cloud-functions/config.json')).get('new_version','-'))")
           HASH=$(python3 -c "import json;print(json.load(open('public/install/update/LinuxPanel-'+'$VER'+'.pl')).get('hash','-'))" 2>/dev/null || echo "-")
-          PKGS=$(find data/plugins/package -name '*.zip' 2>/dev/null | wc -l)
+          PKGS=$(python3 -c "import json;print(len(json.load(open('data/config/plugin_list.json')).get('list',[])))" 2>/dev/null || echo 0)
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## BTCloud 同步摘要
 
@@ -153,7 +154,7 @@ jobs:
           | 上游 Release | \`$TAG\` |
           | 国内 Linux 面板版本 | \`$VER\` |
           | 更新包 SHA256 | \`$HASH\` |
-          | 仓库插件包数量 | $PKGS |
+          | 清单插件数量 | $PKGS |
           | 插件下载范围 | 1 · 专业版 |
           | 同步时间 | $(date '+%Y-%m-%d %H:%M:%S %Z') |
           EOF
