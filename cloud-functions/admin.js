@@ -47,10 +47,11 @@ async function loadPluginList() {
 }
 export async function getPluginCatalog() {
   if (catalogCache && catalogCache.t > now()) return catalogCache.d;
-  const d = await loadPluginList();
-  if (!d) return catalogCache ? catalogCache.d : { type: [], list: [] };
+  const [d, cos] = await Promise.all([loadPluginList(), cosJson('config/cos_files.json').catch(() => null)]);
+  if (!d) return catalogCache ? catalogCache.d : { type: [], list: [], cos: [] };
   const out = {
     type: d.type || [],
+    cos: Array.isArray(cos) ? cos : [],
     list: (d.list || []).map(p => ({
       name: p.name, title: p.title || p.name, type: p.type, price: p.price || 0,
       versions: (p.versions || []).map(v => `${v.m_version}.${v.version}`),

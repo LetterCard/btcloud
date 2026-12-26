@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
-import glob, os, sys, threading, time
+import glob, json, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from qcloud_cos import CosConfig, CosS3Client
 
@@ -107,4 +107,23 @@ if not only_plugins:
                 break
     except Exception as e:
         print('清理小文件失败，不影响上传：', e)
+    # 按 COS 真实对象生成入库清单，供后台插件列表比对
+    try:
+        marker = ''
+        names = []
+        while True:
+            r = client().list_objects(Bucket=bucket, Prefix='btcloud/plugins/package/', Marker=marker)
+            items = r.get('Contents', []) or []
+            names += [o['Key'].rsplit('/', 1)[-1] for o in items if o['Key'].lower().endswith('.zip')]
+            if str(r.get('IsTruncated', 'false')).lower() != 'true':
+                break
+            marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
+            if not marker:
+                break
+        client().put_object(Bucket=bucket, Key='btcloud/config/cos_files.json',
+                            Body=json.dumps(names, separators=(',', ':')).encode(),
+                            ContentType='application/json; charset=utf-8')
+        print('已写入 COS 入库清单', len(names), '个')
+    except Exception as e:
+        print('写入 COS 入库清单失败：', e)
 print(f'已上传 {count} 个大文件、跳过 {skipped} 个未变化对象到 COS: {bucket}')
