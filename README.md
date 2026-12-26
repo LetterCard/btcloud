@@ -51,20 +51,30 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 配置
 
-1. **面板**：专业版且绑定官方账号，装 `public/file/kaixin.zip` → `bt restart` → 取 `bt_key`，公网可达。
-2. **GitHub Actions**（Settings → Secrets and variables → Actions）：
+1. **面板数据源**：专业版且绑定官方账号，装 `public/file/kaixin.zip` → `bt restart` → 取 `bt_key`，面板需公网可达。
 
-| 位置 | 名称 | 值 |
-|---|---|---|
-| Variables | `SITE_URL` | `https://baota.1000.run` |
-| Variables | `BT_URL` | 面板地址含端口 |
-| Variables | `COS_BUCKET` / `COS_REGION` | COS 桶名与区域 |
-| Variables | `COS_DOMAIN`（可选） | 303 直链域名，默认 `${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com`，配自定义域名时填此项 |
-| Secrets | `BT_KEY` | 面板接口密钥 |
-| Secrets | `COS_SECRET_ID` / `COS_SECRET_KEY` | COS 最小权限密钥 |
+2. **腾讯云 COS 准备**：
+   - 创建私有桶（如 `bt-backup-1251501736`），记录桶名 `COS_BUCKET` 与地域 `COS_REGION`（如 `ap-shanghai`）；
+   - 到腾讯云 CAM「访问密钥 → API 密钥管理」创建密钥，得到 `SecretId`（`COS_SECRET_ID`）与 `SecretKey`（`COS_SECRET_KEY`）；
+   - 密钥权限至少覆盖该桶 `btcloud/` 前缀的 `PutObject`、`HeadObject`、`GetObject`、`ListBucket`、`DeleteObject`（重建桶后需重新确认策略）；
+   - 桶域名默认是 `${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com`；若使用自定义加速域名，填到 `COS_DOMAIN`（带不带 `https://` 均可，末尾 `/` 会自动去除）。COS v5 签名只签路径 `/btcloud/...`、不签 host，换域名不影响签名，但域名必须指向同一桶。
 
-3. **EdgeOne Makers**：
-   - 环境变量：`GITHUB_TOKEN`（Contents 只读）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，桶域名或自定义加速域名，需指向同一桶；COS 签名只签路径，换域名不影响签名）；
+3. **GitHub Actions**（仓库 → Settings → Secrets and variables → Actions，分两个标签页填）：
+
+   | 标签页 | 名称 | 值 / 获取方式 |
+   |---|---|---|
+   | **Secrets**（机密，密文） | `BT_KEY` | 面板的 `bt_key` |
+   | **Secrets** | `COS_SECRET_ID` / `COS_SECRET_KEY` | 上面 CAM 的 SecretId / SecretKey |
+   | **Variables**（变量，明文） | `SITE_URL` | `https://baota.1000.run` |
+   | **Variables** | `BT_URL` | 面板地址含端口，如 `https://159.75.230.216:8888` |
+   | **Variables** | `COS_BUCKET` / `COS_REGION` | 桶名与地域 |
+   | **Variables** | `COS_DOMAIN`（可选） | 303 直链域名，默认桶域名；与 EO 侧保持一致 |
+
+   判断规则：workflow 中写 `secrets.` 的放 **Secrets**，写 `vars.` 的放 **Variables**；凡密钥、token 一律放 Secrets。
+
+4. **EdgeOne Makers**（与 GitHub Actions 是两套独立配置，两处都要填）：
+   - 环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，默认桶域名，自定义域名需指向同一桶）；
+     - Actions 负责把大文件上传到 COS，EO 云函数负责生成 303 预签名直链，缺任一侧都会导致大包下载 403；
    - 「设置 → Git 管理」关联 `LetterCard/btcloud`；
    - 「构建部署配置」：根目录 `.`、输出目录 `.edgeone-dist`、编译命令 `npm run build`；
    - 绑定 `baota.1000.run`。
