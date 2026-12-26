@@ -15,7 +15,7 @@ if not (sid and skey and bucket):
 client = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https'))
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 files = []
-for base, prefix in [('public/install', 'install'), ('data/plugins/package', 'plugins/package'), ('data/plugins/other', 'plugins/other')]:
+for base, prefix in [('public/install', 'btcloud/install'), ('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')]:
     for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
         if os.path.isfile(p):
             files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))

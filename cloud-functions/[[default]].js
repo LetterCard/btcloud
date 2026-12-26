@@ -36,7 +36,7 @@ function cosSignedUrl(key) {
   const region = process.env.COS_REGION || 'ap-shanghai';
   const t = Math.floor(Date.now() / 1000), keyTime = `${t};${t + 3600}`;
   const signKey = crypto.createHmac('sha1', skey).update(keyTime).digest('hex');
-  const pathname = '/' + key.replace(/^\/+/, '');
+  const pathname = '/btcloud/' + key.replace(/^\/+/, '');
   const httpString = `get\n${pathname}\n\n\n`;
   const stringToSign = `sha1\n${keyTime}\n${crypto.createHash('sha1').update(httpString).digest('hex')}\n`;
   const signature = crypto.createHmac('sha1', signKey).update(stringToSign).digest('hex');
