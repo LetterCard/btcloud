@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BTCLOUD 管理后台</title>
 <style>
+*,*:before,*:after{box-sizing:border-box}
 :root{--bg:#121317;--card:#1a1b21;--gold:#FFD100;--line:rgba(255,209,0,.28);--txt:#e8e8e8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+body.login-mode{overflow:hidden}
 a{color:var(--gold);text-decoration:none}
 .wrap{max-width:1080px;margin:0 auto;padding:24px}
 .head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:22px}
@@ -31,21 +33,152 @@ th{color:var(--gold)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .tabs a{padding:7px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px}
 .tabs a.on{background:var(--gold);color:#121317;font-weight:800}
-#login{max-width:380px;margin:80px auto}
 .msg{color:var(--gold);font-size:13px;min-height:20px;margin-top:8px}
 code{color:var(--gold)}
+
+/* ===== 首页同款插画场景 ===== */
+.redirect-container{text-align:center;color:#fff;width:100%;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:Arial,sans-serif;overflow:hidden}
+.wrapper{position:relative;width:300px;margin:0 auto}
+.wrapper:before{content:"";background:rgba(255,255,255,.04);width:350px;height:350px;border-radius:50%;position:absolute;left:50%;top:-95%;transform:translate(-50%);box-shadow:0 0 0 50px rgba(255,255,255,.01)}
+.site-logo{position:absolute;top:-110px;left:50%;transform:translateX(-50%);z-index:10;font-size:34px;font-weight:800;letter-spacing:4px;color:#FFD100;text-shadow:0 2px 18px rgba(255,209,0,.35);white-space:nowrap}
+.sofa{position:relative;width:265px;height:95px;background:#FFD100;border-radius:35px 35px 0 0;border:1px solid #180C0B;box-shadow:inset 30px 0 #EFBB02;filter:brightness(.8)}
+.sofa:after{content:"";width:130px;height:70px;background:#EFBB02;border-radius:25px;position:absolute;bottom:-40px;right:0;transform:translateX(40%);border:1px solid #180C0B;box-shadow:inset -30px 0 0 3px #FFD100}
+.sofa .sofa-cushion{width:300px;height:40px;border-radius:30px;background:#FFD100;border:1px solid #180C0B;position:absolute;z-index:1;bottom:-40px;left:50%;transform:translateX(-50%);box-shadow:inset -150px 0 #EFBB02}
+.sofa .sofa-cushion:after{content:"";width:130px;height:70px;background:#EFBB02;border-radius:25px;position:absolute;bottom:-1px;left:-10px;border:1px solid #180C0B;box-shadow:inset -30px 0 0 3px #FFD100}
+.sofa .sofa-bottom-l,.sofa .sofa-bottom-r{width:20px;height:40px;background:#CEA77A;position:absolute;bottom:-79px;border:1px solid #180C0B;transform:skew(-30deg);box-shadow:inset 5px 10px #B2906A}
+.sofa .sofa-bottom-l:after,.sofa .sofa-bottom-r:after{content:"";width:20px;height:40px;background:#CEA77A;position:absolute;bottom:-1px;border:1px solid #180C0B;transform:skew(50deg);box-shadow:inset -5px 10px #B2906A}
+.sofa .sofa-bottom-r{right:-20px;transform:skew(30deg)}
+.sofa .sofa-bottom-r:after{right:70px;transform:skew(-50deg)}
+.sofa .sofa-bottom-l:after{left:70px}
+.cat{position:absolute;z-index:1;width:75px;height:50px;border-radius:50%;border:1px solid #180C0B;background:#D3D2D4;bottom:-15px;right:93px;box-shadow:inset 14px -33px #fff}
+.cat:after{content:"";background:#FFD100;border:1px solid #180C0B;width:150px;height:40px;position:absolute;bottom:-25px;border-radius:0 50px 50px 100px}
+.cat .cat-head{position:absolute;width:45px;height:45px;border-radius:50%;border:1px solid #180C0B;background:#fff;bottom:5px;right:-10px;transform:rotate(-14deg);animation:sleep 2s infinite alternate linear}
+.cat .cat-head .cat-ear-l,.cat .cat-head .cat-ear-r{position:absolute;width:25px;height:13px;border-radius:50%;border:1px solid #180C0B;background:#fff;top:-5px}
+.cat .cat-head .cat-ear-l:after,.cat .cat-head .cat-ear-r:after{content:"";width:9px;height:19px;border-radius:50%;border:1px solid #180C0B;background:#FE8AA5;position:absolute;top:-2px;transform:rotate(98deg);left:4px}
+.cat .cat-head .cat-ear-l{left:0;transform:rotate(35deg)}
+.cat .cat-head .cat-ear-l:before{content:"";background:#fff;width:33px;height:21px;border-radius:50%;position:absolute;transform:rotate(-35deg);left:7px;top:-3px;z-index:1}
+.cat .cat-head .cat-ear-r{background:#D3D2D4;right:3px;top:-5px;transform:rotate(55deg)}
+.cat .cat-head .cat-ear-r:before{content:"";background:#D3D2D4;width:26px;height:21px;border-radius:50%;position:absolute;transform:rotate(-55deg);left:4px;top:3px;z-index:1}
+.cat .cat-head .cat-eye-l,.cat .cat-head .cat-eye-r{width:7px;height:5px;border-radius:50%;border:1px solid #180C0B;background:#D3D2D4;position:absolute;top:12px;border-top:0;border-right:0;border-left:0}
+.cat .cat-head .cat-eye-l{left:11px}
+.cat .cat-head .cat-eye-r{right:11px}
+.cat .cat-arm-shoulder{position:absolute;width:26px;height:15px;border-radius:50%;border:1px solid #180C0B;background:#fff;bottom:20px;right:-22px;transform:rotate(-122deg)}
+.cat .cat-arm-l,.cat .cat-arm-r{position:absolute;width:35px;height:13px;border-radius:50%;border:1px solid #180C0B;background:#fff;bottom:10px}
+.cat .cat-arm-l{transform:rotate(-10deg);right:-18px}
+.cat .cat-arm-l:after{content:"";background:#fff;width:8px;height:11px;position:absolute;border-radius:50%;right:-1px;top:-3px}
+.cat .cat-arm-r{transform:rotate(10deg);right:15px}
+.cat .cat-tale{position:absolute;width:25px;height:13px;border-radius:50%;border:1px solid #180C0B;background:#fff;bottom:10px;left:10px;transform:rotate(-45deg)}
+.boy{position:absolute;width:65px;height:100px;border-radius:150px 25px 25px 80px;border:1px solid #180C0B;background:#D8D8D8;bottom:-80px;left:80px;z-index:1;box-shadow:inset -28px -10px #40505E,inset 8px 1px #C6C6C6}
+.boy .arm-l,.boy .arm-r{position:absolute;width:75px;height:25px;border-radius:12px;border:1px solid #180C0B;background:#D8D8D8;bottom:40px;left:30px;transform:rotate(30deg);box-shadow:inset -9px -7px #C6C6C6}
+.boy .arm-l{animation:type .1s .1s infinite alternate}
+.boy .arm-r{width:85px;height:25px;bottom:35px;left:5px;z-index:1;border-radius:12px 0 0 12px;border-left:3px solid #D8D8D8;animation:type .1s infinite alternate}
+.boy .arm-r:before{content:"";width:20px;height:18px;border:1px solid #180C0B;background:#E8C6A9;bottom:3px;right:-20px;position:absolute}
+.boy .foot-l,.boy .foot-r{position:absolute;width:30px;height:85px;border-radius:50%;border:1px solid #180C0B;background:#526576;bottom:0;right:-20px;box-shadow:inset 10px 1px rgba(47,59,70,.6)}
+.boy .foot-l:before,.boy .foot-r:before{content:"";width:35px;height:15px;border:1px solid #180C0B;background:#526576;position:absolute;bottom:10px;left:50%;transform:translate(-50%);z-index:1;box-shadow:inset 15px 1px rgba(47,59,70,.6)}
+.boy .foot-l:after,.boy .foot-r:after{content:"";width:50px;height:15px;border:1px solid #180C0B;border-radius:0 100px 0 0;background:#266780;position:absolute;bottom:-2px;left:0}
+.boy .foot-r{right:0}
+.boy .head{position:absolute;width:65px;height:60px;border-radius:50%;border:1px solid #180C0B;background:#D8D8D8;top:-33px;left:6px;transform:rotate(-20deg);box-shadow:inset 6px 8px #C6C6C6;animation:head 2s linear infinite alternate}
+.boy .face{position:absolute;width:40px;height:60px;border-radius:50%;border:1px solid #180C0B;background:#E8C6A9;bottom:-11px;right:6px;transform:rotate(52deg);overflow:hidden;box-shadow:inset 14px 8px rgba(201,158,121,.6)}
+.boy .hair-1,.boy .hair-2{position:absolute;border-left:50px solid transparent;border-right:50px solid transparent;border-bottom:100px solid #000}
+.boy .hair-1{bottom:3px;right:13px;transform:rotate(7deg)}
+.boy .hair-2{bottom:24px;right:23px;transform:rotate(-15deg)}
+.boy .hair-3{position:absolute;border-left:20px solid transparent;border-right:4px solid transparent;border-bottom:34px solid #000;bottom:30px;right:-10px;transform:rotate(30deg)}
+.boy .eye-l,.boy .eye-r{position:absolute;width:4px;height:4px;border-radius:50%;background:#000;bottom:30px;right:5px}
+.boy .eye-r{right:13px;bottom:26px}
+.laptop{position:absolute;width:75px;height:7px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:#000;bottom:-1px;right:-67px}
+.laptop:after{content:"";position:absolute;width:70px;height:55px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#000;bottom:-1px;right:-30px;z-index:1;transform:skew(-25deg)}
+.laptop .light{width:127px;height:300px;opacity:.3;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,0));clip-path:polygon(20% 0%,80% 0%,100% 100%,0% 100%);position:absolute;z-index:1;transform:rotate(133deg) translate(-130px,263px);animation:light 1s infinite alternate cubic-bezier(1,-.93,.08,.18)}
+@keyframes type{to{transform:rotate(35deg)}}
+@keyframes light{to{opacity:.5}}
+@keyframes sleep{to{transform:rotate(14deg)}}
+@keyframes head{from{transform:rotate(-20deg)}to{transform:rotate(-20deg) translatey(3px)}}
+
+/* ===== 圆形入口按钮 ===== */
+.redirect-info{margin-top:133px}
+.round-btn{font-size:12px;padding:2px 4px;background:rgba(255,209,0,.2);border:1px solid #FFD100;border-radius:50%;display:inline-block;transition:all .3s ease;width:80px;height:80px;line-height:76px;text-align:center;position:relative;z-index:10}
+.round-btn:hover{background:rgba(255,209,0,.35);transform:scale(1.06);box-shadow:0 0 26px rgba(255,209,0,.4)}
+
+/* ===== 首页同款异形弹窗 ===== */
+.modal-mask{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:20px}
+.modal-mask.show{display:flex}
+.modal-box{position:relative;margin-top:28px;width:100%;max-width:430px;background:linear-gradient(160deg,#202127 0%,#15161b 100%);color:#fff;border:1px solid rgba(255,209,0,.75);border-radius:20px;padding:34px 28px 44px;box-shadow:0 0 50px rgba(255,209,0,.2),inset 0 1px 0 rgba(255,209,0,.15);text-align:left;animation:modalIn .24s ease-out}
+.modal-box:before{content:"";position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:240px;height:31px;border-radius:240px 240px 0 0;border:1px solid rgba(255,209,0,.75);border-bottom:0;background:linear-gradient(180deg,#23242b 0%,#202127 100%);box-shadow:0 -6px 24px rgba(255,209,0,.16);z-index:0}
+.modal-box:after{content:"";position:absolute;left:50%;top:-1px;transform:translateX(-50%);width:242px;height:2px;background:#202127;z-index:1}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal-head{position:relative;z-index:2;height:0;margin-bottom:0}
+@keyframes titleShine{0%{background-position:180% 0}100%{background-position:-80% 0}}
+.modal-title{position:absolute;top:-56px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:20px;font-weight:900;letter-spacing:3px;background:linear-gradient(110deg,#FFD100 0%,#FFD100 38%,#FFF8D0 50%,#FFD100 62%,#FFD100 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(255,209,0,.55));animation:titleShine 2.8s linear infinite;user-select:none}
+.modal-footer{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;user-select:none}
+.modal-footer:before,.modal-footer:after{content:"";width:46px;height:1px;margin:0 8px;background:linear-gradient(90deg,transparent,rgba(255,209,0,.6))}
+.modal-footer:after{transform:scaleX(-1)}
+@keyframes letterPop{0%,100%{transform:scale(1)}40%{transform:scale(1.45)}}
+.modal-footer span{display:inline-block;font-family:ui-rounded,'SF Pro Rounded','Avenir Next Rounded','Hiragino Maru Gothic ProN','PingFang SC',sans-serif;font-size:13px;font-weight:500;letter-spacing:2px;color:#FFD100;text-shadow:0 0 8px rgba(255,209,0,.45);animation:letterPop 2.1s ease-in-out infinite}
+.modal-footer span:nth-child(n){animation-delay:calc((var(--i) - 1) * .15s)}
+.login-box label{margin:12px 0 5px;font-size:13px}
+.login-box input{background:#101115;border:1px solid rgba(255,209,0,.3);color:#fff;border-radius:10px;padding:9px 12px}
+.login-box input:focus{border-color:#FFD100}
+.login-box .btn-row{margin-top:4px}
+.login-box .btn-row input{flex:1;min-width:0}
+.login-box #cap{display:block;flex:0 0 66px;min-width:66px;line-height:38px;text-align:center;font-size:18px;cursor:pointer;background:transparent;border:0;color:#FFD100}
+.login-box #doLogin{width:100%;height:45px;margin-top:18px;border-radius:12px;font-size:15px;box-shadow:0 5px 0 #c79a00,0 10px 22px rgba(0,0,0,.45),0 0 16px rgba(255,209,0,.25);transition:box-shadow .2s}
+.login-box #doLogin:hover{filter:none;box-shadow:0 0 26px rgba(255,209,0,.55)}
+.login-box #doLogin:active{filter:brightness(.92)}
+.login-box .msg{text-align:center;margin-top:10px}
+@keyframes jelly{0%,100%{transform:scale(1,1)}25%{transform:scale(1.22,.78)}50%{transform:scale(.82,1.18)}75%{transform:scale(1.08,.94)}}
+.jelly{animation:jelly .9s ease-out}
 </style>
 </head>
-<body>
-<div id="login" class="card" style="display:none">
-  <div class="logo" style="text-align:center;margin-bottom:18px">BTCLOUD</div>
-  <h2>管理员登录</h2>
-  <label>用户名</label><input id="u" value="admin">
-  <label>密码</label><input id="p" type="password">
-  <label>验证码</label>
-  <div class="btn-row"><input id="c" style="flex:1" placeholder="4 位数字"><code id="cap" style="cursor:pointer;min-width:64px;text-align:center;font-size:18px"></code></div>
-  <button id="doLogin" style="width:100%">登录</button>
-  <div class="msg" id="lmsg"></div>
+<body class="login-mode">
+<div id="loginScene" class="redirect-container" style="display:none">
+  <div class="wrapper">
+    <div class="site-logo">BTCLOUD</div>
+    <div class="sofa">
+      <div class="sofa-cushion"></div>
+      <div class="sofa-bottom-l"></div>
+      <div class="sofa-bottom-r"></div>
+    </div>
+    <div class="cat">
+      <div class="cat-arm-shoulder"></div>
+      <div class="cat-head">
+        <div class="cat-ear-l"></div>
+        <div class="cat-ear-r"></div>
+        <div class="cat-eye-l"></div>
+        <div class="cat-eye-r"></div>
+      </div>
+      <div class="cat-arm-l"></div>
+      <div class="cat-arm-r"></div>
+      <div class="cat-tale"></div>
+    </div>
+    <div class="boy">
+      <div class="arm-l"></div>
+      <div class="foot-l"></div>
+      <div class="head">
+        <div class="face">
+          <div class="hair-1"></div>
+          <div class="hair-2"></div>
+          <div class="eye-l"></div>
+          <div class="eye-r"></div>
+        </div>
+        <div class="hair-3"></div>
+      </div>
+      <div class="foot-r"></div>
+      <div class="arm-r"></div>
+      <div class="laptop"><div class="light"></div></div>
+    </div>
+  </div>
+  <div class="redirect-info"><a href="javascript:;" id="openLogin" class="round-btn">后台登录</a></div>
+</div>
+<div id="loginModal" class="modal-mask">
+  <div class="modal-box login-box">
+    <div class="modal-head"><div class="modal-title">管理员登录</div></div>
+    <label>用户名</label><input id="u" value="admin">
+    <label>密码</label><input id="p" type="password">
+    <label>验证码</label>
+    <div class="btn-row"><input id="c" placeholder="4 位数字"><code id="cap" style="cursor:pointer"></code></div>
+    <button id="doLogin">登录</button>
+    <div class="msg" id="lmsg"></div>
+    <div class="modal-footer"><span style="--i:1">B</span><span style="--i:2">T</span><span style="--i:3">C</span><span style="--i:4">L</span><span style="--i:5">O</span><span style="--i:6">U</span><span style="--i:7">D</span></div>
+  </div>
 </div>
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo">BTCLOUD</div><div><a href="/">安装页</a> · <a href="#" id="logout">退出</a></div></div>
@@ -91,13 +224,25 @@ function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type
 function show(m){$('msg').textContent=m;}
 function captcha(){fetch('/admin/verifycode').then(r=>r.json()).then(d=>{$('cap').textContent=d.code;capSig=d.sig;});}
 $('cap').onclick=captcha;captcha();
-$('doLogin').onclick=()=>post('/admin/login',{username:$('u').value,password:$('p').value,code:$('c').value,sig:capSig}).then(d=>{
-  $('lmsg').textContent=d.msg||''; if(d.code===0)enter(); else captcha();
-});
+function openLogin(){$('loginModal').classList.add('show');$('lmsg').textContent='';$('c').value='';captcha();const b=$('doLogin');b.classList.remove('jelly');void b.offsetWidth;b.classList.add('jelly');}
+$('doLogin').addEventListener('animationend',e=>e.target.classList.remove('jelly'));
+$('openLogin').onclick=openLogin;
+$('loginModal').onclick=e=>{if(e.target===$('loginModal'))$('loginModal').classList.remove('show');};
+function doLogin(){post('/admin/login',{username:$('u').value,password:$('p').value,code:$('c').value,sig:capSig}).then(d=>{
+  if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';$('c').value='';enter();}
+  else{$('lmsg').textContent=d.msg||'登录失败';captcha();}
+});}
+$('doLogin').onclick=doLogin;
+$('p').onkeydown=$('c').onkeydown=e=>{if(e.key==='Enter')doLogin();};
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
-function enter(){fetch('/admin/state').then(r=>r.json()).then(d=>{
-  if(!d || !d.settings){$('login').style.display='block';$('main').style.display='none';$('p').value='';$('c').value='';captcha();return;}
-  $('login').style.display='none';$('main').style.display='block';
+function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
+  if(!d || !d.settings){
+    document.body.classList.add('login-mode');
+    $('loginScene').style.display='flex';$('main').style.display='none';
+    $('p').value='';$('c').value='';captcha();return;
+  }
+  document.body.classList.remove('login-mode');
+  $('loginScene').style.display='none';$('loginModal').classList.remove('show');$('main').style.display='block';
   const s=d.settings;
   $('s_version').value=s.new_version||'';$('s_msg').value=s.update_msg||'';$('s_date').value=s.update_date||'';
   $('s_white').value=s.whitelist||'0';$('s_down').value=s.download_page||'1';
