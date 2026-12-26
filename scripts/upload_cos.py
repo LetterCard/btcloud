@@ -53,12 +53,14 @@ def handle(item):
     local, key = item
     if same_object(key, local):
         return ('skip', key, '')
-    for attempt in range(3):
+    for attempt in range(5):
         try:
             client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key)
             return ('put', key, '')
         except Exception as e:
-            if attempt < 2:
+            if hasattr(_tls, 'c'):
+                del _tls.c  # 重建连接，避免复用失败的连接
+            if attempt < 4:
                 time.sleep(2 ** attempt)
             else:
                 return ('err', key, str(e))
@@ -66,7 +68,7 @@ def handle(item):
 count = 0
 skipped = 0
 errors = []
-with ThreadPoolExecutor(max_workers=2 if only_plugins else 4) as pool:
+with ThreadPoolExecutor(max_workers=1 if only_plugins else 3) as pool:
     futs = [pool.submit(handle, it) for it in files]
     for i, fut in enumerate(as_completed(futs), 1):
         op, key, err = fut.result()
@@ -81,8 +83,11 @@ with ThreadPoolExecutor(max_workers=2 if only_plugins else 4) as pool:
 if errors:
     for e in errors[:20]:
         print('上传失败', e, flush=True)
-    print(f'共有 {len(errors)} 个文件上传失败，请重跑工作流补传', flush=True)
-    sys.exit(1)
+    if only_plugins:
+        print(f'分片有 {len(errors)} 个文件未传，将由 cos job 兜底补传', flush=True)
+    else:
+        print(f'共有 {len(errors)} 个文件上传失败，请重跑工作流补传', flush=True)
+        sys.exit(1)
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
 if not only_plugins:
