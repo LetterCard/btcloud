@@ -26,18 +26,25 @@ for local, key in files:
     count += 1
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
-marker = ''
-while True:
-    r = client.list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
-    items = r.get('Contents', []) or []
-    for o in items:
-        k = o['Key']
-        if not k.lower().endswith('.zip'):
-            client.delete_object(Bucket=bucket, Key=k)
-            print('已清理', k)
-    if str(r.get('IsTruncated', 'false')).lower() != 'true':
-        break
-    marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
-    if not marker:
-        break
+try:
+    marker = ''
+    while True:
+        r = client.list_objects(Bucket=bucket, Prefix='btcloud/install/', Marker=marker)
+        items = r.get('Contents', []) or []
+        for o in items:
+            k = o['Key']
+            if k.lower().endswith('.zip'):
+                continue
+            try:
+                client.delete_object(Bucket=bucket, Key=k)
+                print('已清理', k)
+            except Exception as e:
+                print('清理跳过（无删除权限或对象不存在）', k, e)
+        if str(r.get('IsTruncated', 'false')).lower() != 'true':
+            break
+        marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
+        if not marker:
+            break
+except Exception as e:
+    print('清理小文件失败，不影响上传：', e)
 print(f'已上传 {count} 个大文件到 COS: {bucket}')
