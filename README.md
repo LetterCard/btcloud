@@ -74,7 +74,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 自动更新
 
-`sync.yml` 每天 03:17（UTC）同步面板包、插件与 COS，手动触发可选插件范围：`0 · 仅免费`、`1 · 专业版`（专业版面板默认）、`2 · 企业版`（需企业版面板）。
+`sync.yml` 每天 03:17（UTC）自动同步面板包、插件（固定专业版范围 `UPDATEALL_TYPE=1`）与 COS，也可在 Actions 页面手动 Run workflow，无需选择参数。
 
 ## 已知限制
 
