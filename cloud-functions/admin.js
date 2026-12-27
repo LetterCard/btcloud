@@ -13,6 +13,7 @@ const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), 
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
 });
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+const md5 = s => crypto.createHash('md5').update(String(s)).digest('hex');
 const now = () => Math.floor(Date.now() / 1000);
 const hmac = (s, sec) => crypto.createHmac('sha256', sec).update(String(s)).digest('hex');
 const defaults = () => ({
