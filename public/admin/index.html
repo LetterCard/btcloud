@@ -30,14 +30,17 @@ a{color:var(--gold);text-decoration:none}
 .card-actions button.danger:hover{background:rgba(254,138,165,.14)}
 .pbar{height:14px;margin:12px 0 6px;border:2px solid var(--ink);border-radius:999px;background:#101115;overflow:hidden;box-shadow:2px 2px 0 #0b0c0f}
 .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFE45C,#FFD100);transition:width .3s}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;background:#101115;font-size:12px;box-shadow:2px 2px 0 #0b0c0f}
-.chip button,.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
-.chip button:hover,.row-btn:hover{filter:brightness(.9)}
+.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
+.row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
 .row-btn.unblock{background:transparent;color:var(--gold)}
-.search-row{display:flex;gap:10px;align-items:center;margin-top:12px}
-.search-row input{flex:1;max-width:320px}
+.acl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.acl-head label{margin:0}
+.acl-tools{display:flex;align-items:center;gap:10px}
+.acl-search{position:relative;flex:0 0 220px}
+.acl-search input{padding:6px 12px 6px 30px;border-radius:999px;font-size:12px}
+.acl-search:before{content:"";position:absolute;left:10px;top:50%;transform:translateY(-50%);width:12px;height:12px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat;pointer-events:none;opacity:.85}
+#blackKwInfo{font-size:12px;white-space:nowrap}
 /* 猫耳从首字母 B 与末字母 D 的轮廓长出，与字母共享 2px 黑色描边 */
 .logo{position:relative;display:inline-flex;align-items:baseline;padding-top:18px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold)}
 .logo span{position:relative;display:inline-block;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
@@ -359,25 +362,26 @@ code{color:var(--gold)}
     <div class="quick"><a href="/"><i class="paw"></i>安装页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div>
   </div>
   <div class="card" id="acl" style="display:none"><h2>IP 黑白名单</h2>
-    <label>黑名单（每行一个 IP 或 CIDR）</label><textarea id="black"></textarea>
-    <div class="search-row"><input id="blackKw" placeholder="搜索黑名单 IP"><span id="blackKwInfo" style="color:var(--gold);white-space:nowrap"></span></div>
-    <div class="chips" id="blackChips"></div>
+    <div class="acl-head"><label>黑名单（每行一个 IP 或 CIDR）</label>
+      <div class="acl-tools"><div class="acl-search"><input id="blackKw" placeholder="搜索 IP"></div><span id="blackKwInfo"></span></div>
+    </div><textarea id="black"></textarea>
     <label>白名单（非空时仅允许名单内 IP）</label><textarea id="white"></textarea>
     <p class="note">保存后最长 5 分钟内在所有云函数实例生效。</p>
     <div class="card-actions"><button id="saveAcl"><i class="paw"></i>保存名单</button><button id="clearBlack" class="danger"><i class="paw"></i>清空黑名单</button></div>
   </div>
-  <div class="card" id="plugins" style="display:none"><h2>已同步插件列表</h2>
+  <div class="card" id="plugins" style="display:none"><h2>插件清单与 COS 状态</h2>
     <div class="btn-row" style="margin-bottom:12px">
       <div class="cat-select" id="pTypeWrap">
         <button type="button" class="cat-trigger" id="pTypeBtn"><i class="paw"></i><span id="pTypeText">全部分类</span><i class="cat-arrow"></i></button>
         <div class="cat-menu" id="pTypeMenu"></div>
       </div>
       <input id="p_kw" placeholder="搜索名称或标识" style="flex:1">
+      <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
       <span id="p_count" style="color:var(--gold);white-space:nowrap"></span>
     </div>
     <div id="pTable"></div>
     <div class="pager" id="pPager"></div>
-    <p class="note">清单与插件包由 GitHub Actions 每日自动同步，此处只读浏览。</p>
+    <p class="note">插件清单由 GitHub Actions 每日同步；插件包由后台「插件同步」上传至 COS，此处只读浏览。</p>
   </div>
   <div class="card" id="access" style="display:none"><h2>使用记录</h2>
     <div id="accessTable"></div>
@@ -490,9 +494,9 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   document.body.classList.remove('login-mode');
   $('loginScene').style.display='none';$('loginModal').classList.remove('show');$('main').style.display='block';
   $('black').value=d.blacklist||'';$('white').value=d.whitelist||'';
-  renderBlackChips();
+  onAclSearch();
   $('stats').innerHTML=`<div class="stat"><b>${d.release.version}</b>面板版本</div><div class="stat"><b>${d.stats.black}</b>黑名单 IP</div><div class="stat"><b>${d.stats.white}</b>白名单 IP</div><div class="stat"><b>${d.stats.access}</b>使用记录</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
-  $('releaseNote').textContent=`当前更新日志：${d.release.update_msg || '暂无'}（${d.release.update_date || '-'}）。面板版本与插件包由 GitHub Actions 自动同步；服务器访问明细见「使用记录」。`;
+  $('releaseNote').textContent=`当前更新日志：${d.release.update_msg || '暂无'}（${d.release.update_date || '-'}）。面板版本由 GitHub Actions 同步；插件包由后台「插件同步」上传至 COS；服务器访问明细见「使用记录」。`;
   const bl=new Set(blackList());
   $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>{
     const blocked=bl.has(r.ip);
@@ -527,13 +531,13 @@ $('scopeBtn').onclick=e=>{e.stopPropagation();document.querySelectorAll('.cat-se
 $('scopeMenu').querySelectorAll('button').forEach(b=>b.onclick=()=>{syncScope=b.dataset.v;$('scopeText').textContent=b.textContent.trim();$('scopeMenu').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('scopeWrap').classList.remove('open');});
 $('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:syncScope,force:$('syncForce').checked?'1':'0'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
-function renderBlackChips(){
-  const bl=blackList(), kw=($('blackKw').value||'').trim().toLowerCase();
-  const hit=kw?bl.filter(ip=>ip.toLowerCase().includes(kw)):bl;
-  $('blackChips').innerHTML=hit.length?hit.map(ip=>`<span class="chip">${esc(ip)}</span>`).join(''):`<span style="color:#bbb;font-size:12px">${bl.length?'未找到匹配的 IP':'黑名单为空'}</span>`;
-  $('blackKwInfo').textContent=kw?`命中 ${hit.length} / ${bl.length}`:`共 ${bl.length} 个`;
+function onAclSearch(){
+  const kw=($('blackKw').value||'').trim().toLowerCase();
+  const hit=kw?blackList().filter(ip=>ip.toLowerCase().includes(kw)).length:0;
+  $('blackKwInfo').textContent=kw?(hit?`命中 ${hit} 条`:'未找到'):'';
+  $('blackKwInfo').style.color=hit?'var(--gold)':'#FE8AA5';
 }
-$('blackKw').oninput=renderBlackChips;
+$('blackKw').oninput=onAclSearch;
 function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whitelist:white}).then(d=>{show(d.code===0?(msg||'名单已保存'):(d.msg||'失败'));if(d.code===0)enter();});}
 function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}
 function unblockIp(ip){$('black').value=blackList().filter(x=>x!==ip).join('\n');saveAcl($('black').value,$('white').value,`已移出 ${ip}`);}
@@ -542,8 +546,9 @@ let catalog={type:[],list:[],cos:[]}, pType=0, pPage=1, pTimer=null;
 function loadPlugins(){
   if(catalog.list.length)return renderPlugins();
   $('pTable').innerHTML='<div style="color:#bbb;padding:14px">正在加载插件清单…</div>';
-  fetch('/admin/plugins').then(r=>r.json()).then(d=>{catalog=d;renderCatMenu();renderPlugins();}).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请刷新重试</div>';});
+  return fetch('/admin/plugins').then(r=>r.json()).then(d=>{catalog=d;renderCatMenu();renderPlugins();}).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请点击刷新重试</div>';});
 }
+$('pRefresh').onclick=e=>busy(e.currentTarget,()=>{catalog={type:[],list:[],cos:[]};pType=0;pPage=1;$('pTypeText').textContent='全部分类';return loadPlugins();});
 function renderCatMenu(){
   const items=[{id:0,title:'全部分类'},...(catalog.type||[])];
   $('pTypeMenu').innerHTML=items.map(t=>`<button type="button" data-tid="${t.id}" class="${Number(pType)===Number(t.id)?'on':''}"><i class="paw"></i>${esc(t.title)}</button>`).join('');
