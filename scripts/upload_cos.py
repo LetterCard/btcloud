@@ -70,7 +70,7 @@ else:
         for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
             if os.path.isfile(p) and p.lower().endswith('.zip'):
                 files.append((p, prefix + '/' + os.path.relpath(p, os.path.join(root, base)).replace(os.sep, '/')))
-print(f'COS 桶 {bucket}（{region}），待检查 {len(files)} 个 zip' + ('（仅新增）' if files_from else ''))
+print(f'COS 桶 {bucket}（{region}），待检查 {len(files)} 个 zip' + ('（仅新增）' if files_from else ''), flush=True)
 if not files and not files_from:
     print('警告：工作区未找到 zip 文件，请检查 actions/checkout 与数据目录')
 
@@ -99,7 +99,7 @@ def handle(item):
     meta = {'md5': md5_file(local)}
     for attempt in range(5):
         try:
-            client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta)
+            client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=5, MAXThread=2)
             return ('put', key, '')
         except Exception as e:
             if hasattr(_tls, 'c'):
@@ -109,10 +109,31 @@ def handle(item):
             else:
                 return ('err', key, str(e))
 
+# 先按 COS 真实对象更新入库清单，避免本轮上传超时导致下轮重复上传
+if not (only_plugins or install_only or files_from):
+    try:
+        marker = ''
+        names = []
+        while True:
+            r = client().list_objects(Bucket=bucket, Prefix='btcloud/plugins/package/', Marker=marker)
+            items = r.get('Contents', []) or []
+            names += [o['Key'].rsplit('/', 1)[-1] for o in items if o['Key'].lower().endswith('.zip')]
+            if str(r.get('IsTruncated', 'false')).lower() != 'true':
+                break
+            marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
+            if not marker:
+                break
+        client().put_object(Bucket=bucket, Key='btcloud/config/cos_files.json',
+                            Body=json.dumps(names, separators=(',', ':')).encode(),
+                            ContentType='application/json; charset=utf-8')
+        print('已写入 COS 入库清单', len(names), '个', flush=True)
+    except Exception as e:
+        print('写入 COS 入库清单失败：', e, flush=True)
+
 count = 0
 skipped = 0
 errors = []
-with ThreadPoolExecutor(max_workers=1 if only_plugins else 3) as pool:
+with ThreadPoolExecutor(max_workers=2 if (only_plugins or files_from) else 3) as pool:
     futs = [pool.submit(handle, it) for it in files]
     for i, fut in enumerate(as_completed(futs), 1):
         op, key, err = fut.result()
@@ -156,23 +177,4 @@ if not (only_plugins or install_only):
                 break
     except Exception as e:
         print('清理小文件失败，不影响上传：', e)
-    # 按 COS 真实对象生成入库清单，供后台插件列表比对
-    try:
-        marker = ''
-        names = []
-        while True:
-            r = client().list_objects(Bucket=bucket, Prefix='btcloud/plugins/package/', Marker=marker)
-            items = r.get('Contents', []) or []
-            names += [o['Key'].rsplit('/', 1)[-1] for o in items if o['Key'].lower().endswith('.zip')]
-            if str(r.get('IsTruncated', 'false')).lower() != 'true':
-                break
-            marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
-            if not marker:
-                break
-        client().put_object(Bucket=bucket, Key='btcloud/config/cos_files.json',
-                            Body=json.dumps(names, separators=(',', ':')).encode(),
-                            ContentType='application/json; charset=utf-8')
-        print('已写入 COS 入库清单', len(names), '个')
-    except Exception as e:
-        print('写入 COS 入库清单失败：', e)
-print(f'已上传 {count} 个大文件、跳过 {skipped} 个未变化对象到 COS: {bucket}')
+print(f'已上传 {count} 个大文件、跳过 {skipped} 个未变化对象到 COS: {bucket}', flush=True)
