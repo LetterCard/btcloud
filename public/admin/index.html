@@ -34,16 +34,24 @@ a{color:var(--gold);text-decoration:none}
 .row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
 .row-btn.unblock{background:transparent;color:var(--gold)}
-.acl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.acl-head label{margin:0}
-.acl-tools{display:flex;align-items:center;gap:10px}
-.acl-search{position:relative;flex:0 0 230px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#101115;border:2px solid var(--ink);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),3px 3px 0 #0b0c0f;transition:box-shadow .18s}
-.acl-search:after{content:"";position:absolute;top:-9px;right:12px;width:16px;height:12px;background:radial-gradient(ellipse at 50% 88%,var(--pink) 0 42%,#101115 43%);border:2px solid var(--ink);border-bottom:0;border-radius:60% 20% 0 0;transform:rotate(12deg)}
-.acl-search:focus-within{box-shadow:inset 0 0 0 1px var(--gold),4px 4px 0 var(--ink)}
-.acl-search .paw{width:13px;height:13px;color:var(--gold)}
-.acl-search input{border:0;box-shadow:none;background:transparent;padding:7px 0;font-size:12px;border-radius:0}
+.acl-block{margin-top:12px;border:2px solid var(--ink);border-radius:12px;background:#101115;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28),3px 3px 0 #0b0c0f;overflow:hidden}
+.acl-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-bottom:2px dashed rgba(255,209,0,.3)}
+.acl-bar label{margin:0;flex:1;min-width:170px}
+.acl-bar textarea{border:0;box-shadow:none;border-radius:0;min-height:110px}
+.acl-bar textarea:focus{border:0;box-shadow:none}
+.acl-search{position:relative;flex:0 0 190px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#0b0c0f;border:1px solid rgba(255,209,0,.38);border-radius:8px;transition:border-color .18s,box-shadow .18s}
+.acl-search:focus-within{border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,0,.2)}
+.acl-search .paw{width:12px;height:12px;color:var(--gold)}
+.acl-search input{border:0;box-shadow:none;background:transparent;padding:6px 0;font-size:12px;border-radius:0}
 .acl-search input:focus{border:0;box-shadow:none}
 #blackKwInfo{font-size:12px;white-space:nowrap}
+/* 方块计数显示屏 */
+.count-screen{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:repeating-linear-gradient(0deg,#0b0c0f 0 3px,#101115 3px 4px);border:2px solid var(--ink);border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;white-space:nowrap}
+.scr-num{display:inline-block;min-width:3.2ch;padding:1px 6px;text-align:center;border-radius:4px;background:#17181e;color:var(--gold);font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;text-shadow:0 0 8px rgba(255,209,0,.45)}
+.scr-num.tick{animation:scrTick .36s ease-out}
+@keyframes scrTick{0%{transform:translateY(-4px);color:#fff8d0;text-shadow:0 0 14px var(--gold)}100%{transform:none;color:var(--gold);text-shadow:0 0 8px rgba(255,209,0,.45)}}
+.scr-sep{color:rgba(255,209,0,.55);font-family:ui-monospace,Menlo,monospace}
+.scr-unit{color:#bbb;font-size:12px}
 /* 猫耳从首字母 B 与末字母 D 的轮廓长出，与字母共享 2px 黑色描边 */
 .logo{position:relative;display:inline-flex;align-items:baseline;padding-top:18px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold)}
 .logo span{position:relative;display:inline-block;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
@@ -365,10 +373,14 @@ code{color:var(--gold)}
     <div class="quick"><a href="/"><i class="paw"></i>安装页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div>
   </div>
   <div class="card" id="acl" style="display:none"><h2>IP 黑白名单</h2>
-    <div class="acl-head"><label>黑名单（每行一个 IP 或 CIDR）</label>
-      <div class="acl-tools"><div class="acl-search"><i class="paw"></i><input id="blackKw" placeholder="搜索 IP"></div><span id="blackKwInfo"></span></div>
-    </div><textarea id="black"></textarea>
-    <label>白名单（非空时仅允许名单内 IP）</label><textarea id="white"></textarea>
+    <div class="acl-block">
+      <div class="acl-bar"><label for="black">黑名单（每行一个 IP 或 CIDR）</label>
+        <div class="acl-search"><i class="paw"></i><input id="blackKw" placeholder="搜索 IP"></div><span id="blackKwInfo"></span>
+      </div><textarea id="black"></textarea>
+    </div>
+    <div class="acl-block">
+      <div class="acl-bar"><label for="white">白名单（非空时仅允许名单内 IP）</label></div><textarea id="white"></textarea>
+    </div>
     <p class="note">保存后最长 5 分钟内在所有云函数实例生效。</p>
     <div class="card-actions"><button id="saveAcl"><i class="paw"></i>保存名单</button><button id="clearBlack" class="danger"><i class="paw"></i>清空黑名单</button></div>
   </div>
@@ -380,7 +392,7 @@ code{color:var(--gold)}
       </div>
       <input id="p_kw" placeholder="搜索名称或标识" style="flex:1">
       <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
-      <span id="p_count" style="color:var(--gold);white-space:nowrap"></span>
+      <span id="p_count" class="count-screen"></span>
     </div>
     <div id="pTable"></div>
     <div class="pager" id="pPager"></div>
@@ -562,13 +574,22 @@ function renderCatMenu(){
     pPage=1;renderPlugins();
   });
 }
+function setScreen(el,val){
+  const s=String(val);
+  if(el.textContent===s)return;
+  el.textContent=s;
+  el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');
+}
 function renderPlugins(){
   const types=Object.fromEntries((catalog.type||[]).map(t=>[t.id,t.title]));
   const cosSet=new Set(catalog.cos||[]);
   const tid=Number(pType||0), kw=($('p_kw').value||'').trim().toLowerCase();
   const rows=(catalog.list||[]).filter(p=>(!tid||p.type===tid)&&(!kw||p.name.toLowerCase().includes(kw)||(p.title||'').toLowerCase().includes(kw)));
   const pages=Math.max(1,Math.ceil(rows.length/30));pPage=Math.min(pPage,pages);
-  $('p_count').textContent=`${rows.length} / ${(catalog.list||[]).length} 个插件`;
+  const cnt=$('p_count');
+  if(!cnt.children.length)cnt.innerHTML='<span class="scr-num" id="pShown"></span><span class="scr-sep">/</span><span class="scr-num" id="pTotal"></span><span class="scr-unit">个插件</span>';
+  setScreen($('pShown'),rows.length);
+  setScreen($('pTotal'),(catalog.list||[]).length);
   $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th><th>COS 入库</th></tr>'+rows.slice((pPage-1)*30,pPage*30).map(p=>{
     const ver=(p.versions||[])[0]||'-';
     const ok=cosSet.has(`${p.name}-${ver}.zip`);
