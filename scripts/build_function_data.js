@@ -1,5 +1,5 @@
 // 生成云函数内联数据：从上游解析面板 API 路由与授权产品 ID，合并配置写入 cloud-functions/data.js。
-// EO 云函数只打包 index.mjs，不附带 JSON 文件，因此必须内联为 JS 模块。
+// EO 云函数只打包 JS 模块，不附带 JSON 文件，因此必须内联为 JS 模块。
 import fs from 'node:fs';
 import path from 'node:path';
 

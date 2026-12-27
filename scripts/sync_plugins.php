@@ -100,7 +100,6 @@ foreach ($list['list'] ?? [] as $p) {
         $ver = $v['m_version'] . '.' . $v['version'];
         $zipName = $p['name'] . '-' . $ver . '.zip';
         if (isset($cosSet[$zipName])) continue;                 // COS 已有，跳过面板下载
-        if (empty($v['download']) && file_exists(get_data_dir($os) . 'plugins/package/' . $zipName)) continue;
         try {
             \app\lib\Plugins::download_plugin($p['name'], $ver, $os);
             $count++;

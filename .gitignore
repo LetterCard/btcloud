@@ -6,3 +6,6 @@ node_modules
 __pycache__
 .DS_Store
 .edgeone-dist
+data/config/cos_files.json
+data/config/chunk_*_new.txt
+data/plugins/package/*.zip

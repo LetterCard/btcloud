@@ -12,8 +12,8 @@ GitHub Actions（sync.yml）
    ├─ 同步上游面板包/脚本、插件清单与插件包 → 全部直传 COS
    └─ 日常同步零 git 提交，不触发 EO 自动构建
 
-COS 私有桶（唯一大文件与清单源，约 300MB）
-   └─ install/**/*.zip、plugins/package/*.zip、config/plugin_list.json
+COS 私有桶（大文件与清单源，约 300MB）
+   └─ install/**/*.zip、plugins/package/*.zip、config/plugin_list.json、config/cos_files.json
 
 EdgeOne Makers（云函数 + 静态站 + EO Blob）
    ├─ /、/admin/          静态安装页与后台管理 SPA（含 install/*.sh 与 .pl 小文件）
@@ -32,8 +32,8 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 │   ├── install/                  # 面板安装/更新脚本与包
 │   └── file/kaixin.zip           # 面板专用插件（不进 EO 构建目录）
 ├── data/                         # 跟随上游结构
-│   └── config/plugin_list.json
-│   └── plugins/package/*.zip
+│   └── config/plugin_list.json    # 插件清单（COS 优先，仓库作回退）
+│   └── plugins/package/           # 运行时下载目录，不入库
 ├── cloud-functions/
 │   ├── [[default]].js            # 面板 API + COS 303 重定向
 │   ├── admin.js                  # 后台 API（Blob 状态层）

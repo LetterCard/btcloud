@@ -20,6 +20,7 @@ def client():
     return _tls.c
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 only_plugins = '--plugins-only' in sys.argv
+install_only = '--install-only' in sys.argv
 def arg_value(name):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else ''
 def cos_get(key):
@@ -58,11 +59,13 @@ if files_from:
         names = [x.strip() for x in open(files_from, encoding='utf-8') if x.strip()]
         files = [(os.path.join(root, 'data/plugins/package', n), 'btcloud/plugins/package/' + n) for n in names]
 else:
-    bases = [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
-        ('public/install', 'btcloud/install'),
-        ('data/plugins/package', 'btcloud/plugins/package'),
-        ('data/plugins/other', 'btcloud/plugins/other'),
-    ]
+    bases = [('public/install', 'btcloud/install')] if install_only else (
+        [('data/plugins/package', 'btcloud/plugins/package'), ('data/plugins/other', 'btcloud/plugins/other')] if only_plugins else [
+            ('public/install', 'btcloud/install'),
+            ('data/plugins/package', 'btcloud/plugins/package'),
+            ('data/plugins/other', 'btcloud/plugins/other'),
+        ]
+    )
     for base, prefix in bases:
         for p in glob.glob(os.path.join(root, base, '**', '*'), recursive=True):
             if os.path.isfile(p) and p.lower().endswith('.zip'):
@@ -124,14 +127,14 @@ with ThreadPoolExecutor(max_workers=1 if only_plugins else 3) as pool:
 if errors:
     for e in errors[:20]:
         print('上传失败', e, flush=True)
-    if only_plugins:
+    if only_plugins or install_only:
         print(f'分片有 {len(errors)} 个文件未传，将由 cos job 兜底补传', flush=True)
     else:
         print(f'共有 {len(errors)} 个文件上传失败，请重跑工作流补传', flush=True)
         sys.exit(1)
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
-if not only_plugins:
+if not (only_plugins or install_only):
     try:
         marker = ''
         while True:

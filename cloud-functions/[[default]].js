@@ -131,6 +131,8 @@ const STUBS = {
   is_pro: () => json({ endtime: true, code: 1 }),
   get_ip_address: (ctx) => text(ctx.ip),
   setup_count: () => text('ok'),
+  get_deplist: () => json([]),
+  get_ip_info: () => json({}),
   check_cnip: () => text('False'),
 };
 
