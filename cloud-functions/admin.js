@@ -91,11 +91,34 @@ async function panelCall(method, data = {}) {
   if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
   const t = now();
   const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), ...data });
-  const r = await fetch(`${btUrl}/plugin?action=a&name=kaixin&s=${method}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body, signal: AbortSignal.timeout(600000),
-  });
-  return await r.json();
+  try {
+    const r = await fetch(`${btUrl}/plugin?action=a&name=kaixin&s=${method}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body, signal: AbortSignal.timeout(15000),
+    });
+    return await r.json();
+  } catch (e) {
+    const detail = (e.cause && (e.cause.code || e.cause.message)) || e.message || '网络不可达';
+    const hint = btUrl.startsWith('https://')
+      ? '；若面板使用自签证书，请把 BT_URL 改为 http:// 或配置受信任证书'
+      : '；请确认面板在线、端口公网可达、BT_URL 正确';
+    return { status: false, msg: `面板连接失败：${detail}${hint}` };
+  }
+}
+const AUTO_KEY = 'admin/auto_sync.json';
+let autoMem = 0;
+export async function maybeAutoSync() {
+  if (!process.env.BT_URL || !process.env.BT_KEY) return false;
+  if (now() - autoMem < 300) return false; // 实例内 5 分钟最多检查一次
+  autoMem = now();
+  const st = (await store().get(AUTO_KEY, { type: 'json' })) || {};
+  if (now() - Number(st.last_ts || 0) < 6 * 3600) return false;
+  const r = await panelCall('start_sync', { scope: '1', force: '0' });
+  if (r && r.status) {
+    await store().setJSON(AUTO_KEY, { last_ts: now() });
+    return true;
+  }
+  return false;
 }
 export async function handleAdmin(req, path, form) {
   const state = await getState();
@@ -169,7 +192,10 @@ export async function handleAdmin(req, path, form) {
     if (type === 'all' || type === 'ops') { state.ops = []; await saveState(state); }
     return json({ code: 0 });
   }
-  if (path === '/admin/plugins') return json(await getPluginCatalog());
+  if (path === '/admin/plugins') {
+    maybeAutoSync().catch(() => {});
+    return json(await getPluginCatalog());
+  }
   if (path === '/admin/sync') {
     const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
     if (req.method === 'POST') {

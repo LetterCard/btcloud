@@ -345,7 +345,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a>
+    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <p class="note" id="releaseNote"></p>
@@ -505,7 +505,7 @@ function loadSync(){
     else if(p && p.stat)show(`同步完成：上传 ${p.stat.uploaded}、跳过 ${p.stat.skipped}、失败 ${p.stat.failed}`);
   }).catch(()=>{});
 }
-$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:$('syncScope').value,force:$('syncForce').checked?'1':'0'})).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
+$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:$('syncScope').value,force:$('syncForce').checked?'1':'0'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whitelist:white}).then(d=>{show(d.code===0?(msg||'名单已保存'):(d.msg||'失败'));if(d.code===0)enter();});}
 function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}

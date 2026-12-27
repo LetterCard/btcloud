@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -177,6 +177,7 @@ export async function onRequest(context) {
 
     // 插件列表（COS 优先）与插件包（COS 303）
     if (/^\/(api\/)?panel\/(get_soft_list|get_soft_list_test|get_plugin_list)$/.test(path)) {
+      await Promise.race([maybeAutoSync().catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
       const d = await cosJson('config/plugin_list.json');
       if (d) return json(d);
       const r = await proxy('data/config/plugin_list.json');
