@@ -6,10 +6,10 @@
 
 ```
 专业版宝塔面板（公网可达，只装 public/file/kaixin.zip）
-   │  Actions 每日调 kaixin 接口同步插件（含付费）
+   │  面板内直连官方下载 → 解密去暗桩 → 直传 COS（国内线路，不经海外）
    ▼
 GitHub Actions（sync.yml）
-   ├─ 同步上游面板包/脚本、插件清单与插件包 → 全部直传 COS
+   ├─ 同步上游面板包/脚本、插件清单；触发面板直传 COS
    └─ 日常同步零 git 提交，不触发 EO 自动构建
 
 COS 私有桶（大文件与清单源，约 300MB）
@@ -19,8 +19,8 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
    ├─ /、/admin/          静态安装页与后台管理 SPA（含 install/*.sh 与 .pl 小文件）
    ├─ /install/**/*.zip、/down/* → COS 预签名 303 直链（桶保持私有）
    ├─ /api/*、/Auth/*     版本、授权、插件列表（读 COS 清单）、常量桩（125 条路由）
-   ├─ /admin/*           后台 API（登录、改密、ACL、操作日志、插件列表读 COS 清单）
-   └─ EO Blob            后台账号、黑白名单、操作日志
+   ├─ /admin/*           后台 API（登录、改密、ACL、操作日志、插件同步、插件列表）
+   └─ EO Blob            后台账号、黑白名单、操作日志、同步统计
 ```
 
 ## 目录结构
@@ -73,19 +73,24 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
    判断规则：workflow 中写 `secrets.` 的放 **Secrets**，写 `vars.` 的放 **Variables**；凡密钥、token 一律放 Secrets。
 
 4. **EdgeOne Makers**（与 GitHub Actions 是两套独立配置，两处都要填）：
-   - 环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，默认桶域名，自定义域名需指向同一桶）、`ADMIN_SECRET`（可选，后台登录签名密钥，不填则自动生成随机密钥存 EO Blob）；
-     - Actions 负责把大文件上传到 COS，EO 云函数负责生成 303 预签名直链，缺任一侧都会导致大包下载 403；
+   - 环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，默认桶域名，自定义域名需指向同一桶）、`ADMIN_SECRET`（可选，后台登录签名密钥，不填则自动生成随机密钥存 EO Blob）、`BT_URL` / `BT_KEY`（可选，用于后台「插件同步」页直连面板触发同步）；
+     - Actions 负责同步面板包与清单，EO 云函数负责生成 303 预签名直链，缺任一侧都会导致大包下载 403；
    - 「设置 → Git 管理」关联 `LetterCard/btcloud`；
    - 「构建部署配置」：根目录 `.`、输出目录 `.edgeone-dist`、编译命令 `npm run build`；
    - 绑定 `baota.1000.run`。
 
 ## 后台
 
-访问 `https://baota.1000.run/admin/`，默认 `admin / 123456`，登录后请在「安全设置」改密。后台功能：概览（只读版本/名单/日志统计）、IP 黑白名单（支持一键拉黑与移出）、已同步插件列表（364 个，按分类/关键词筛选，金色猫爪标注 COS 已入库、粉色猫爪标注缺失）、使用记录（记录服务器 IP 使用安装/更新脚本与下载插件的明细，可一键拉黑并清空）、操作日志（可清空）、修改密码。面板版本、更新日志与插件包由 GitHub Actions 自动同步，不在后台手填；访问记录同时写入 EO 日志服务与独立 EO Blob，不写 GitHub，避免触发 EO 构建。
+访问 `https://baota.1000.run/admin/`，默认 `admin / 123456`，登录后请在「安全设置」改密。后台功能：概览（只读版本/名单/日志统计）、IP 黑白名单（支持一键拉黑与移出）、已同步插件列表（364 个，按分类/关键词筛选，金色猫爪标注 COS 已入库、粉色猫爪标注缺失）、使用记录（记录服务器 IP 使用安装/更新脚本与下载插件的明细，可一键拉黑并清空）、操作日志（可清空）、安全设置（改密后作废旧会话并跳转登录）、插件同步（直连面板触发解密并上传 COS，查看同步统计）。访问记录与同步统计写入独立 EO Blob，不写 GitHub。
+
+5. **面板 kaixin 插件**（在面板「插件管理」安装 `public/file/kaixin.zip`，重启面板后进入插件设置页）：
+   - 「COS 设置」填写 `SecretId / SecretKey / Bucket / Region / 自定义域名（可选）` 与默认同步范围，点「测试连接」验证；
+   - 「同步管理」点「立即同步到 COS」：面板直连官方获取插件，解密并去除官方暗桩后**直接上传 COS**（不经 GitHub Actions 跨境传输），已入库同名版本默认跳过；
+   - 「统计日志」查看每次同步的时间、范围、检查/上传/跳过/失败/解密数与耗时（保留 50 次）。
 
 ## 自动更新
 
-`sync.yml` 每天 03:17（UTC）自动同步面板包、插件清单与增量插件到 COS，也可在 Actions 页面手动 Run workflow，无需选择参数。插件同步先比对仓库与 COS 入库清单，已存在的直接跳过，只下载并上传新增版本；清单与插件包只存 COS、不提交 GitHub，日常同步零 git 提交，因此不会触发 EO 自动构建；仅上游 Release 更新时 `panel` job 会产生一次提交。
+`sync.yml` 每天 03:17（UTC）同步上游面板包与插件清单，并调用面板 `kaixin` 接口触发直连 COS 同步；也可在 Actions 页面手动 Run workflow 或在 EO 后台「插件同步」页点「立即同步」。插件包只存 COS、不提交 GitHub，日常零 git 提交，不触发 EO 自动构建；仅上游 Release 更新时 `panel` job 会产生一次提交。
 
 ## 已知限制
 

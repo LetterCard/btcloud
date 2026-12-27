@@ -343,7 +343,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
+    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <p class="note" id="releaseNote"></p>
@@ -383,6 +383,17 @@ code{color:var(--gold)}
     <label>新密码</label><input id="newpwd" type="password">
     <label>确认新密码</label><input id="newpwd2" type="password">
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>修改密码</button></div>
+  </div>
+  <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
+    <p class="note" id="syncNote">面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
+    <div class="btn-row" style="margin-top:12px">
+      <label style="margin:0;color:var(--gold)">同步范围</label>
+      <select id="syncScope" style="max-width:180px"><option value="0">仅免费</option><option value="1" selected>免费 + 专业版</option><option value="2">全部</option></select>
+      <label style="margin:0;color:#bbb;display:flex;align-items:center;gap:6px"><input id="syncForce" type="checkbox" style="width:auto"> 强制重下覆盖</label>
+    </div>
+    <div class="grid" id="syncStats" style="margin-top:14px"></div>
+    <div id="syncTable" style="margin-top:14px"></div>
+    <div class="card-actions"><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
   </div>
 </div>
 <script>
@@ -468,8 +479,18 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>`<tr><td>${esc(r.time)}</td><td><code>${esc(r.ip)}</code></td><td>${ACT[r.action]||esc(r.action)}</td><td><code>${esc(r.detail)}</code></td><td><button class="row-btn block" data-block="${esc(r.ip)}">拉黑</button></td></tr>`).join('')+'</table>';
   $('accessTable').querySelectorAll('button[data-block]').forEach(b=>b.onclick=()=>blockIp(b.dataset.block));
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
+  loadSync();
   activate(location.hash.slice(1)||'overview',false);
 });}
+function loadSync(){
+  fetch('/admin/sync').then(r=>r.json()).then(d=>{
+    if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
+    const logs=(d && d.logs)||[], last=logs[0];
+    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>上次上传</div><div class="stat"><b>${esc(last.skipped)}</b>跳过</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
+    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>上传</th><th>跳过</th><th>失败</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
+  }).catch(()=>{});
+}
+$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:$('syncScope').value,force:$('syncForce').checked?'1':'0'})).then(d=>{show(d.code===0?`同步完成：上传 ${d.stat.uploaded}、跳过 ${d.stat.skipped}、失败 ${d.stat.failed}`:(d.msg||'同步失败'));if(d.code===0)loadSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whitelist:white}).then(d=>{show(d.code===0?(msg||'名单已保存'):(d.msg||'失败'));if(d.code===0)enter();});}
 function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}

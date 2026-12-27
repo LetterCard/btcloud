@@ -72,46 +72,35 @@ jobs:
           retention-days: 1
 
   plugins:
-    name: 同步插件分片 ${{ matrix.chunk }}
+    name: 面板直连同步插件到 COS
     needs: refresh
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        chunk: [0, 1, 2, 3, 4]
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/download-artifact@v8
-        with:
-          name: plugin-list
-          path: data/config/
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.1'
-          extensions: zip, openssl
-      - uses: actions/setup-python@v6
-        with: { python-version: '3.11' }
-      - name: 下载插件分片
+      - name: 调面板 kaixin 解密并直传 COS
         env:
           BT_URL: ${{ vars.BT_URL }}
           BT_KEY: ${{ secrets.BT_KEY }}
-          UPDATEALL_TYPE: '1'
         run: |
-          echo "::group::插件分片 ${{ matrix.chunk }}/5（范围专业版）"
-          php scripts/sync_plugins.php Linux sync ${{ matrix.chunk }} 5
-          echo "::endgroup::"
-      - name: 上传分片插件到 COS
-        env:
-          COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
-          COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
-          COS_BUCKET: ${{ vars.COS_BUCKET }}
-          COS_REGION: ${{ vars.COS_REGION }}
-        run: |
-          pip install -q cos-python-sdk-v5
-          python3 scripts/upload_cos.py --plugins-only --files-from data/config/chunk_${{ matrix.chunk }}_new.txt
+          python3 - <<'PY'
+          import hashlib, json, os, time, urllib.parse, urllib.request
+          bt = os.environ['BT_URL'].rstrip('/')
+          key = os.environ['BT_KEY']
+          t = str(int(time.time()))
+          token = hashlib.md5((t + hashlib.md5(key.encode()).hexdigest()).encode()).hexdigest()
+          data = urllib.parse.urlencode({'request_token': token, 'request_time': t, 'scope': '1'}).encode()
+          req = urllib.request.Request(bt + '/plugin?action=a&name=kaixin&s=sync_to_cos', data=data)
+          with urllib.request.urlopen(req, timeout=3000) as r:
+              d = json.loads(r.read())
+          if not d.get('status'):
+              raise SystemExit('面板同步失败: ' + str(d.get('msg')))
+          s = d['stat']
+          print('同步完成: 检查 {} 上传 {} 跳过 {} 解密 {} 失败 {} 耗时 {}s'.format(
+              s['total'], s['uploaded'], s['skipped'], s['decoded'], s['failed'], s['elapsed']))
+          if s['failed']:
+              for it in s['details']:
+                  if it['status'] == 'fail': print('失败:', it['name'], it.get('msg'))
+          PY
 
   cos:
     name: 上传大文件到 COS
@@ -164,7 +153,7 @@ jobs:
           | --- | --- |
           | 同步面板包与脚本 | ${{ needs.panel.result }} |
           | 刷新插件清单 | ${{ needs.refresh.result }} |
-          | 同步插件（5 路并行） | ${{ needs.plugins.result }} |
+          | 面板直连同步插件 | ${{ needs.plugins.result }} |
 
           ### 版本信息
 

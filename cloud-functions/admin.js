@@ -7,6 +7,7 @@ import { cosJson } from './cos.js';
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
 const ACCESS_KEY = 'admin/access.json';
+const SYNC_KEY = 'admin/sync_log.json';
 const stamp = () => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
 const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
@@ -84,6 +85,17 @@ function setCookie(user, sec, ver = '') {
 const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
 const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
 
+async function panelCall(method, data = {}) {
+  const btUrl = (process.env.BT_URL || '').replace(/\/+$/, ''), btKey = process.env.BT_KEY || '';
+  if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
+  const t = now();
+  const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), ...data });
+  const r = await fetch(`${btUrl}/plugin?action=a&name=kaixin&s=${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body, signal: AbortSignal.timeout(600000),
+  });
+  return await r.json();
+}
 export async function handleAdmin(req, path, form) {
   const state = await getState();
   let sec = process.env.ADMIN_SECRET || state.secret;
@@ -157,5 +169,19 @@ export async function handleAdmin(req, path, form) {
     return json({ code: 0 });
   }
   if (path === '/admin/plugins') return json(await getPluginCatalog());
+  if (path === '/admin/sync') {
+    const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
+    if (req.method === 'POST') {
+      const d = await panelCall('sync_to_cos', { scope: form.get('scope') || '1', force: form.get('force') || '0' });
+      if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '面板同步失败' });
+      const item = d.stat;
+      logs.push(item);
+      await store().setJSON(SYNC_KEY, logs.slice(-50));
+      addOp(state, req, '同步插件到 COS', `上传${item.uploaded}/跳过${item.skipped}/失败${item.failed}`);
+      await saveState(state);
+      return json({ code: 0, stat: item });
+    }
+    return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), logs: logs.slice(-20).reverse() });
+  }
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }
