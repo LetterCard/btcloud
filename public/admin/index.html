@@ -35,6 +35,9 @@ a{color:var(--gold);text-decoration:none}
 .chip button,.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
 .chip button:hover,.row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
+.row-btn.unblock{background:transparent;color:var(--gold)}
+.search-row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.search-row input{flex:1;max-width:320px}
 /* 猫耳从首字母 B 与末字母 D 的轮廓长出，与字母共享 2px 黑色描边 */
 .logo{position:relative;display:inline-flex;align-items:baseline;padding-top:18px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold)}
 .logo span{position:relative;display:inline-block;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
@@ -87,8 +90,12 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:7px;bac
 button:hover{filter:none;transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink),0 0 22px rgba(255,209,0,.45)}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 button.busy{opacity:.6;pointer-events:none}
-.btn-row{display:flex;gap:10px;align-items:center}
+.btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btn-row button{margin-top:0}
+input[type=checkbox]{appearance:none;width:18px;height:18px;flex:0 0 18px;padding:0;border:2px solid var(--ink);border-radius:5px;background:#101115;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35);display:inline-grid;place-content:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+input[type=checkbox]:checked:before{content:"";width:9px;height:5px;border-left:2px solid #121317;border-bottom:2px solid #121317;transform:rotate(-45deg) translate(1px,-1px)}
+.sync-select{flex:0 0 210px}
 /* 猫耳自定义分类下拉 */
 .cat-select{position:relative;flex:0 0 200px}
 .cat-trigger{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;border-radius:12px;color:var(--gold);font-size:13px;font-weight:800;cursor:pointer;margin:0;text-align:left}
@@ -353,6 +360,7 @@ code{color:var(--gold)}
   </div>
   <div class="card" id="acl" style="display:none"><h2>IP 黑白名单</h2>
     <label>黑名单（每行一个 IP 或 CIDR）</label><textarea id="black"></textarea>
+    <div class="search-row"><input id="blackKw" placeholder="搜索黑名单 IP"><span id="blackKwInfo" style="color:var(--gold);white-space:nowrap"></span></div>
     <div class="chips" id="blackChips"></div>
     <label>白名单（非空时仅允许名单内 IP）</label><textarea id="white"></textarea>
     <p class="note">保存后最长 5 分钟内在所有云函数实例生效。</p>
@@ -390,8 +398,15 @@ code{color:var(--gold)}
     <p class="note" id="syncNote">面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
     <div class="btn-row" style="margin-top:12px">
       <label style="margin:0;color:var(--gold)">同步范围</label>
-      <select id="syncScope" style="max-width:180px"><option value="0">仅免费</option><option value="1" selected>免费 + 专业版</option><option value="2">全部</option></select>
-      <label style="margin:0;color:#bbb;display:flex;align-items:center;gap:6px"><input id="syncForce" type="checkbox" style="width:auto"> 强制重下覆盖</label>
+      <div class="cat-select sync-select" id="scopeWrap">
+        <button type="button" class="cat-trigger" id="scopeBtn"><i class="paw"></i><span id="scopeText">免费 + 专业版</span><i class="cat-arrow"></i></button>
+        <div class="cat-menu" id="scopeMenu">
+          <button type="button" data-v="0"><i class="paw"></i>仅免费</button>
+          <button type="button" data-v="1" class="on"><i class="paw"></i>免费 + 专业版</button>
+          <button type="button" data-v="2"><i class="paw"></i>全部</button>
+        </div>
+      </div>
+      <label style="margin:0;color:#bbb;display:flex;align-items:center;gap:6px"><input id="syncForce" type="checkbox"> 强制重下覆盖</label>
     </div>
     <div class="grid" id="syncStats" style="margin-top:14px"></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
@@ -475,13 +490,15 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   document.body.classList.remove('login-mode');
   $('loginScene').style.display='none';$('loginModal').classList.remove('show');$('main').style.display='block';
   $('black').value=d.blacklist||'';$('white').value=d.whitelist||'';
-  const bl=blackList();
-  $('blackChips').innerHTML=bl.map(ip=>`<span class="chip">${esc(ip)}<button data-unblock="${esc(ip)}">移出</button></span>`).join('');
-  $('blackChips').querySelectorAll('button[data-unblock]').forEach(b=>b.onclick=()=>unblockIp(b.dataset.unblock));
+  renderBlackChips();
   $('stats').innerHTML=`<div class="stat"><b>${d.release.version}</b>面板版本</div><div class="stat"><b>${d.stats.black}</b>黑名单 IP</div><div class="stat"><b>${d.stats.white}</b>白名单 IP</div><div class="stat"><b>${d.stats.access}</b>使用记录</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
   $('releaseNote').textContent=`当前更新日志：${d.release.update_msg || '暂无'}（${d.release.update_date || '-'}）。面板版本与插件包由 GitHub Actions 自动同步；服务器访问明细见「使用记录」。`;
-  $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>`<tr><td>${esc(r.time)}</td><td><code>${esc(r.ip)}</code></td><td>${ACT[r.action]||esc(r.action)}</td><td><code>${esc(r.detail)}</code></td><td><button class="row-btn block" data-block="${esc(r.ip)}">拉黑</button></td></tr>`).join('')+'</table>';
-  $('accessTable').querySelectorAll('button[data-block]').forEach(b=>b.onclick=()=>blockIp(b.dataset.block));
+  const bl=new Set(blackList());
+  $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>{
+    const blocked=bl.has(r.ip);
+    return `<tr><td>${esc(r.time)}</td><td><code>${esc(r.ip)}</code></td><td>${ACT[r.action]||esc(r.action)}</td><td><code>${esc(r.detail)}</code></td><td><button class="row-btn ${blocked?'unblock':'block'}" data-ip="${esc(r.ip)}">${blocked?'解除':'拉黑'}</button></td></tr>`;
+  }).join('')+'</table>';
+  $('accessTable').querySelectorAll('button[data-ip]').forEach(b=>b.onclick=()=>blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip));
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
   loadSync();
   activate(location.hash.slice(1)||'overview',false);
@@ -505,8 +522,18 @@ function loadSync(){
     else if(p && p.stat)show(`同步完成：上传 ${p.stat.uploaded}、跳过 ${p.stat.skipped}、失败 ${p.stat.failed}`);
   }).catch(()=>{});
 }
-$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:$('syncScope').value,force:$('syncForce').checked?'1':'0'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
+let syncScope='1';
+$('scopeBtn').onclick=e=>{e.stopPropagation();document.querySelectorAll('.cat-select').forEach(x=>{if(x!==$('scopeWrap'))x.classList.remove('open');});$('scopeWrap').classList.toggle('open');};
+$('scopeMenu').querySelectorAll('button').forEach(b=>b.onclick=()=>{syncScope=b.dataset.v;$('scopeText').textContent=b.textContent.trim();$('scopeMenu').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('scopeWrap').classList.remove('open');});
+$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:syncScope,force:$('syncForce').checked?'1':'0'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
+function renderBlackChips(){
+  const bl=blackList(), kw=($('blackKw').value||'').trim().toLowerCase();
+  const hit=kw?bl.filter(ip=>ip.toLowerCase().includes(kw)):bl;
+  $('blackChips').innerHTML=hit.length?hit.map(ip=>`<span class="chip">${esc(ip)}</span>`).join(''):`<span style="color:#bbb;font-size:12px">${bl.length?'未找到匹配的 IP':'黑名单为空'}</span>`;
+  $('blackKwInfo').textContent=kw?`命中 ${hit.length} / ${bl.length}`:`共 ${bl.length} 个`;
+}
+$('blackKw').oninput=renderBlackChips;
 function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whitelist:white}).then(d=>{show(d.code===0?(msg||'名单已保存'):(d.msg||'失败'));if(d.code===0)enter();});}
 function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}
 function unblockIp(ip){$('black').value=blackList().filter(x=>x!==ip).join('\n');saveAcl($('black').value,$('white').value,`已移出 ${ip}`);}
@@ -544,7 +571,7 @@ function renderPlugins(){
   if(pages>1){$('pPrev').onclick=()=>{pPage--;renderPlugins();};$('pNext').onclick=()=>{pPage++;renderPlugins();};}
 }
 $('pTypeBtn').onclick=e=>{e.stopPropagation();if(!$('pTypeMenu').children.length)renderCatMenu();$('pTypeWrap').classList.toggle('open');};
-document.addEventListener('click',e=>{if(!$('pTypeWrap').contains(e.target))$('pTypeWrap').classList.remove('open');});
+document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))document.querySelectorAll('.cat-select.open').forEach(x=>x.classList.remove('open'));});
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
 $('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){$('oldpwd').value=$('newpwd').value=$('newpwd2').value='';show('密码已修改，请重新登录');enter();}else show(d.msg||'失败');});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
