@@ -33,24 +33,28 @@ a{color:var(--gold);text-decoration:none}
 .chip button,.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
 .chip button:hover,.row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
-.logo{position:relative;display:inline-flex;align-items:baseline;padding-top:8px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
-.logo span{display:inline-block}
-.logo .ear-l,.logo .ear-r{position:absolute;top:-10px;width:22px;height:18px;background:var(--gold);border:2px solid var(--ink);border-bottom:0;border-radius:50% 50% 0 0;transform-origin:50% 100%;box-shadow:inset 0 2px 0 rgba(255,248,208,.65)}
-.logo .ear-l{left:8px;transform:rotate(-18deg);animation:earTwitchL 4.5s ease-in-out infinite}
-.logo .ear-r{right:8px;transform:rotate(18deg);animation:earTwitchR 5.2s ease-in-out infinite}
-.logo .ear-l:after,.logo .ear-r:after{content:"";position:absolute;left:4px;right:4px;bottom:1px;height:9px;background:var(--pink);border-radius:50% 50% 0 0}
-@keyframes earTwitchL{0%,86%,100%{transform:rotate(-18deg)}90%{transform:rotate(-28deg) scaleY(1.1)}94%{transform:rotate(-12deg)}}
-@keyframes earTwitchR{0%,88%,100%{transform:rotate(18deg)}92%{transform:rotate(28deg) scaleY(1.1)}96%{transform:rotate(12deg)}}
-/* 耳朵抽动带动相邻字母 */
-.logo span:nth-of-type(1){animation:letterEarL 4.5s ease-in-out infinite}
-.logo span:nth-of-type(7){animation:letterEarR 5.2s ease-in-out infinite}
-@keyframes letterEarL{0%,86%,100%{transform:translateY(0)}90%{transform:translateY(-3px) rotate(-3deg)}94%{transform:translateY(0)}}
-@keyframes letterEarR{0%,88%,100%{transform:translateY(0)}92%{transform:translateY(-3px) rotate(3deg)}96%{transform:translateY(0)}}
-/* 悬停：双耳竖起 + 字母逐字弹跳 */
-.logo:hover .ear-l{animation:earAlertL .45s ease-in-out infinite alternate}
-.logo:hover .ear-r{animation:earAlertR .45s ease-in-out infinite alternate}
-@keyframes earAlertL{from{transform:rotate(-12deg)}to{transform:rotate(-32deg) scaleY(1.14)}}
-@keyframes earAlertR{from{transform:rotate(12deg)}to{transform:rotate(32deg) scaleY(1.14)}}
+/* 猫耳从首字母 B 与末字母 D 的轮廓长出，与字母共享 2px 黑色描边 */
+.logo{position:relative;display:inline-flex;align-items:baseline;padding-top:18px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold)}
+.logo span{position:relative;display:inline-block;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
+.logo span:first-of-type:before,.logo span:last-of-type:after{
+  content:"";position:absolute;bottom:76%;width:18px;height:20px;
+  background:radial-gradient(ellipse at 50% 96%,var(--pink) 0 36%,var(--gold) 37%);
+  border:2px solid var(--ink);border-bottom:0;transform-origin:50% 100%;
+}
+.logo span:first-of-type:before{left:-2px;border-radius:65% 14% 0 0;transform:rotate(-14deg);animation:earTwitchL 4.5s ease-in-out infinite}
+.logo span:last-of-type:after{right:-2px;border-radius:14% 65% 0 0;transform:rotate(14deg);animation:earTwitchR 5.2s ease-in-out infinite}
+@keyframes earTwitchL{0%,86%,100%{transform:rotate(-14deg)}90%{transform:rotate(-24deg) scaleY(1.08)}94%{transform:rotate(-10deg)}}
+@keyframes earTwitchR{0%,88%,100%{transform:rotate(14deg)}92%{transform:rotate(24deg) scaleY(1.08)}96%{transform:rotate(10deg)}}
+/* 耳朵抽动时首尾字母同步轻跳 */
+.logo span:first-of-type{animation:letterEarL 4.5s ease-in-out infinite}
+.logo span:last-of-type{animation:letterEarR 5.2s ease-in-out infinite}
+@keyframes letterEarL{0%,86%,100%{transform:translateY(0)}90%{transform:translateY(-2px) rotate(-2deg)}94%{transform:translateY(0)}}
+@keyframes letterEarR{0%,88%,100%{transform:translateY(0)}92%{transform:translateY(-2px) rotate(2deg)}96%{transform:translateY(0)}}
+/* 悬停：双耳竖起 + 字母逐字弹跳（耳朵附着在字母上一起动） */
+.logo:hover span:first-of-type:before{animation:earAlertL .45s ease-in-out infinite alternate}
+.logo:hover span:last-of-type:after{animation:earAlertR .45s ease-in-out infinite alternate}
+@keyframes earAlertL{from{transform:rotate(-10deg)}to{transform:rotate(-28deg) scaleY(1.12)}}
+@keyframes earAlertR{from{transform:rotate(10deg)}to{transform:rotate(28deg) scaleY(1.12)}}
 .logo:hover span{animation:letterHop .6s ease-in-out infinite alternate}
 .logo:hover span:nth-of-type(2){animation-delay:.05s}
 .logo:hover span:nth-of-type(3){animation-delay:.1s}
@@ -337,7 +341,7 @@ code{color:var(--gold)}
 </div>
 <div id="toast" class="toast"></div>
 <div id="main" class="wrap" style="display:none">
-  <div class="head"><div class="logo"><i class="ear-l"></i><i class="ear-r"></i><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
+  <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
     <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
