@@ -83,11 +83,25 @@ button.busy{opacity:.6;pointer-events:none}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px dashed rgba(255,209,0,.22)}
 th{color:var(--gold);font-weight:900}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.tabs a{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border:2px solid var(--ink);border-radius:999px;font-size:13px;background:#1a1b21;box-shadow:2px 2px 0 #0b0c0f;transition:transform .16s,background .16s,border-color .16s}
-.tabs a .paw{width:13px;height:13px;color:rgba(255,209,0,.65)}
-.tabs a:hover{transform:translateY(-2px);border-color:var(--gold);background:#24252c}
-.tabs a.on{background:var(--gold);color:#121317;font-weight:900;box-shadow:3px 3px 0 var(--ink),0 0 18px rgba(255,209,0,.35)}
+/* 宠物店挂牌导航：竹竿 + 双绳 + 猫耳木板，与上方虚线等宽对齐 */
+.tabs{position:relative;display:flex;gap:6px;margin:0 0 26px;padding:30px 0 2px}
+.tabs:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;border-radius:5px;border:2px solid var(--ink);background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(24,12,11,.45) 118px 122px),linear-gradient(180deg,#E8C07A,#C08A3E 55%,#8A5E26);box-shadow:0 3px 0 #0b0c0f,inset 0 1px 0 rgba(255,248,208,.5)}
+.tabs a{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.tabs a .rope{position:absolute;left:0;right:0;top:-30px;height:30px;pointer-events:none}
+.tabs a .rope:before,.tabs a .rope:after{content:"";position:absolute;top:0;width:3px;height:30px;border-radius:1px;background:linear-gradient(90deg,#A07A45,#E8CFA0,#A07A45);box-shadow:1px 0 0 var(--ink)}
+.tabs a .rope:before{left:18px;transform:rotate(-3deg)}
+.tabs a .rope:after{right:18px;transform:rotate(3deg)}
+.tabs a .plank{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:9px 6px;border:2px solid var(--ink);border-radius:10px 10px 14px 14px;background:repeating-linear-gradient(0deg,rgba(255,209,0,.05) 0 2px,transparent 2px 8px),linear-gradient(180deg,#4A3522,#332417 60%,#261B12);color:var(--gold);font-size:13px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 #0b0c0f,inset 0 1px 0 rgba(255,209,0,.2);transform-origin:50% -30px;transition:background .18s,color .18s,box-shadow .18s}
+.tabs a .plank:before,.tabs a .plank:after{content:"";position:absolute;top:-12px;width:20px;height:16px;border:2px solid var(--ink);border-bottom:0;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#E8C07A,#A87636)}
+.tabs a .plank:before{left:10px}
+.tabs a .plank:after{right:10px}
+.tabs a .paw{width:13px;height:13px;color:var(--gold)}
+.tabs a:nth-child(odd) .plank{transform:rotate(-1.2deg)}
+.tabs a:nth-child(even) .plank{transform:rotate(1.2deg)}
+.tabs a:hover .plank{animation:plankSway .7s ease-in-out}
+@keyframes plankSway{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(2.5deg)}}
+.tabs a.on .plank{background:repeating-linear-gradient(0deg,rgba(120,80,0,.08) 0 2px,transparent 2px 8px),linear-gradient(180deg,#FFE45C,#FFD100 60%,#E5A800);color:#121317;box-shadow:0 4px 0 #c79a00,0 0 22px rgba(255,209,0,.45);transform:rotate(0)}
+.tabs a.on .plank:before,.tabs a.on .plank:after{background:linear-gradient(180deg,#FFF0A8,#E5A800)}
 .tabs a.on .paw{color:#121317;animation:pawWiggle 1.8s ease-in-out infinite}
 @keyframes pawWiggle{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.18)}}
 .quick{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
@@ -303,7 +317,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo">BTCLOUD</div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><i class="paw"></i>概览</a><a href="#plugins"><i class="paw"></i>插件列表</a><a href="#acl"><i class="paw"></i>黑白名单</a><a href="#access"><i class="paw"></i>使用记录</a><a href="#ops"><i class="paw"></i>操作日志</a><a href="#security"><i class="paw"></i>安全设置</a>
+    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <p class="note" id="releaseNote"></p>
