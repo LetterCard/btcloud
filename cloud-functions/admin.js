@@ -1,5 +1,6 @@
 // 后台管理 API：全部状态合并存单个 Blob key，一次读写（不写 GitHub，避免触发 EO 构建）。
 import crypto from 'node:crypto';
+import https from 'node:https';
 import { getStore } from '@edgeone/pages-blob';
 import { CFG as cfg, GITHUB_REPO } from './data.js';
 import { cosJson } from './cos.js';
@@ -91,17 +92,43 @@ async function panelCall(method, data = {}) {
   if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
   const t = now();
   const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), ...data });
+  const u = `${btUrl}/plugin?action=a&name=kaixin&s=${method}`;
+  const insecure = process.env.BT_TLS_INSECURE === '1' && btUrl.startsWith('https://');
   try {
-    const r = await fetch(`${btUrl}/plugin?action=a&name=kaixin&s=${method}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body, signal: AbortSignal.timeout(15000),
-    });
+    let r;
+    if (insecure) {
+      // fetch 不支持关闭 TLS 校验，自签证书场景改用 node:https
+      const payload = body.toString();
+      r = await new Promise((resolve, reject) => {
+        const req = https.request(u, {
+          method: 'POST', rejectUnauthorized: false, timeout: 15000,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(payload) },
+        }, res => {
+          let s = '';
+          res.setEncoding('utf8');
+          res.on('data', c => { s += c; });
+          res.on('end', () => resolve({
+            ok: res.statusCode >= 200 && res.statusCode < 300,
+            status: res.statusCode, json: async () => JSON.parse(s),
+          }));
+        });
+        req.on('timeout', () => req.destroy(Object.assign(new Error('请求超时'), { code: 'ETIMEDOUT' })));
+        req.on('error', reject);
+        req.end(payload);
+      });
+    } else {
+      r = await fetch(u, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body, signal: AbortSignal.timeout(15000),
+      });
+    }
+    if (!r.ok) return { status: false, msg: `面板返回 HTTP ${r.status}（请检查面板绑定域名/安全入口/IP 白名单）` };
     return await r.json();
   } catch (e) {
     const detail = (e.cause && (e.cause.code || e.cause.message)) || e.message || '网络不可达';
     const hint = btUrl.startsWith('https://')
-      ? '；若面板使用自签证书，请把 BT_URL 改为 http:// 或配置受信任证书'
-      : '；请确认面板在线、端口公网可达、BT_URL 正确';
+      ? '；自签证书请在 EO 环境变量设置 BT_TLS_INSECURE=1，或为面板配置受信任证书'
+      : '；HTTPS 端口不能用 http:// 访问，BT_URL 请保持 https:// 并核对端口';
     return { status: false, msg: `面板连接失败：${detail}${hint}` };
   }
 }
