@@ -33,17 +33,32 @@ a{color:var(--gold);text-decoration:none}
 .chip button,.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
 .chip button:hover,.row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
-.logo{position:relative;display:inline-block;padding-top:8px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
-.logo .ear-l,.logo .ear-r{position:absolute;top:-17px;width:22px;height:22px;background:var(--gold);clip-path:polygon(0 100%,50% 0,100% 100%);filter:drop-shadow(-1px -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink));transform-origin:50% 100%}
-.logo .ear-l{left:6px;transform:rotate(-14deg);animation:earTwitchL 4.5s ease-in-out infinite}
-.logo .ear-r{right:6px;transform:rotate(14deg);animation:earTwitchR 5.2s ease-in-out infinite}
-.logo .ear-l:after,.logo .ear-r:after{content:"";position:absolute;left:5px;right:5px;top:8px;bottom:1px;background:var(--pink);clip-path:polygon(0 100%,50% 0,100% 100%)}
-@keyframes earTwitchL{0%,86%,100%{transform:rotate(-14deg)}90%{transform:rotate(-25deg) scaleY(1.08)}94%{transform:rotate(-8deg)}}
-@keyframes earTwitchR{0%,88%,100%{transform:rotate(14deg)}92%{transform:rotate(25deg) scaleY(1.08)}96%{transform:rotate(8deg)}}
+.logo{position:relative;display:inline-flex;align-items:baseline;padding-top:8px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+.logo span{display:inline-block}
+.logo .ear-l,.logo .ear-r{position:absolute;top:-10px;width:22px;height:18px;background:var(--gold);border:2px solid var(--ink);border-bottom:0;border-radius:50% 50% 0 0;transform-origin:50% 100%;box-shadow:inset 0 2px 0 rgba(255,248,208,.65)}
+.logo .ear-l{left:8px;transform:rotate(-18deg);animation:earTwitchL 4.5s ease-in-out infinite}
+.logo .ear-r{right:8px;transform:rotate(18deg);animation:earTwitchR 5.2s ease-in-out infinite}
+.logo .ear-l:after,.logo .ear-r:after{content:"";position:absolute;left:4px;right:4px;bottom:1px;height:9px;background:var(--pink);border-radius:50% 50% 0 0}
+@keyframes earTwitchL{0%,86%,100%{transform:rotate(-18deg)}90%{transform:rotate(-28deg) scaleY(1.1)}94%{transform:rotate(-12deg)}}
+@keyframes earTwitchR{0%,88%,100%{transform:rotate(18deg)}92%{transform:rotate(28deg) scaleY(1.1)}96%{transform:rotate(12deg)}}
+/* 耳朵抽动带动相邻字母 */
+.logo span:nth-of-type(1){animation:letterEarL 4.5s ease-in-out infinite}
+.logo span:nth-of-type(7){animation:letterEarR 5.2s ease-in-out infinite}
+@keyframes letterEarL{0%,86%,100%{transform:translateY(0)}90%{transform:translateY(-3px) rotate(-3deg)}94%{transform:translateY(0)}}
+@keyframes letterEarR{0%,88%,100%{transform:translateY(0)}92%{transform:translateY(-3px) rotate(3deg)}96%{transform:translateY(0)}}
+/* 悬停：双耳竖起 + 字母逐字弹跳 */
 .logo:hover .ear-l{animation:earAlertL .45s ease-in-out infinite alternate}
 .logo:hover .ear-r{animation:earAlertR .45s ease-in-out infinite alternate}
-@keyframes earAlertL{from{transform:rotate(-10deg)}to{transform:rotate(-28deg) scaleY(1.12)}}
-@keyframes earAlertR{from{transform:rotate(10deg)}to{transform:rotate(28deg) scaleY(1.12)}}
+@keyframes earAlertL{from{transform:rotate(-12deg)}to{transform:rotate(-32deg) scaleY(1.14)}}
+@keyframes earAlertR{from{transform:rotate(12deg)}to{transform:rotate(32deg) scaleY(1.14)}}
+.logo:hover span{animation:letterHop .6s ease-in-out infinite alternate}
+.logo:hover span:nth-of-type(2){animation-delay:.05s}
+.logo:hover span:nth-of-type(3){animation-delay:.1s}
+.logo:hover span:nth-of-type(4){animation-delay:.15s}
+.logo:hover span:nth-of-type(5){animation-delay:.2s}
+.logo:hover span:nth-of-type(6){animation-delay:.25s}
+.logo:hover span:nth-of-type(7){animation-delay:.3s}
+@keyframes letterHop{from{transform:translateY(0)}to{transform:translateY(-5px)}}
 /* 猫耳异形窗口：双耳 + 粉色内耳 + 漫画硬阴影 */
 .card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:24px 22px 20px;margin:28px 0 32px;box-shadow:5px 5px 0 #0b0c0f,0 0 26px rgba(255,209,0,.08)}
 .card:before,.card:after{content:"";position:absolute;top:-21px;width:36px;height:26px;background:var(--card);border:2px solid var(--ink);border-bottom:0;border-radius:50% 50% 0 0;background-image:radial-gradient(ellipse at 50% 88%,var(--pink) 0 42%,var(--card) 43%)}
@@ -322,7 +337,7 @@ code{color:var(--gold)}
 </div>
 <div id="toast" class="toast"></div>
 <div id="main" class="wrap" style="display:none">
-  <div class="head"><div class="logo"><i class="ear-l"></i><i class="ear-r"></i>BTCLOUD</div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
+  <div class="head"><div class="logo"><i class="ear-l"></i><i class="ear-r"></i><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
     <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
