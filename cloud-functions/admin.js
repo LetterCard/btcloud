@@ -173,16 +173,19 @@ export async function handleAdmin(req, path, form) {
   if (path === '/admin/sync') {
     const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
     if (req.method === 'POST') {
-      const d = await panelCall('sync_to_cos', { scope: form.get('scope') || '1', force: form.get('force') || '0' });
-      if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '面板同步失败' });
-      const item = d.stat;
-      logs.push(item);
-      await store().setJSON(SYNC_KEY, logs.slice(-50));
-      addOp(state, req, '同步插件到 COS', `上传${item.uploaded}/跳过${item.skipped}/失败${item.failed}`);
-      await saveState(state);
-      return json({ code: 0, stat: item });
+      const d = await panelCall('start_sync', { scope: form.get('scope') || '1', force: form.get('force') || '0' });
+      if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '启动同步失败' });
+      return json({ code: 0, started: true });
     }
-    return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), logs: logs.slice(-20).reverse() });
+    const p = await panelCall('get_progress', {});
+    const progress = p && p.status ? p.progress : null;
+    if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
+      logs.push(progress.stat);
+      await store().setJSON(SYNC_KEY, logs.slice(-50));
+      addOp(state, req, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
+      await saveState(state);
+    }
+    return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), progress, logs: logs.slice(-20).reverse() });
   }
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }

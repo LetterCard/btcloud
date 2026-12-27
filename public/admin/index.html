@@ -28,6 +28,8 @@ a{color:var(--gold);text-decoration:none}
 .card-actions button:hover{background:rgba(255,209,0,.14);filter:none;transform:none;box-shadow:none}
 .card-actions button.danger{color:#FE8AA5}
 .card-actions button.danger:hover{background:rgba(254,138,165,.14)}
+.pbar{height:14px;margin:12px 0 6px;border:2px solid var(--ink);border-radius:999px;background:#101115;overflow:hidden;box-shadow:2px 2px 0 #0b0c0f}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFE45C,#FFD100);transition:width .3s}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;background:#101115;font-size:12px;box-shadow:2px 2px 0 #0b0c0f}
 .chip button,.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
@@ -392,6 +394,8 @@ code{color:var(--gold)}
       <label style="margin:0;color:#bbb;display:flex;align-items:center;gap:6px"><input id="syncForce" type="checkbox" style="width:auto"> 强制重下覆盖</label>
     </div>
     <div class="grid" id="syncStats" style="margin-top:14px"></div>
+    <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
+    <div class="note" id="syncProgress"></div>
     <div id="syncTable" style="margin-top:14px"></div>
     <div class="card-actions"><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
   </div>
@@ -482,15 +486,26 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   loadSync();
   activate(location.hash.slice(1)||'overview',false);
 });}
+let syncTimer=null;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
-    const logs=(d && d.logs)||[], last=logs[0];
+    const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>上次上传</div><div class="stat"><b>${esc(last.skipped)}</b>跳过</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
     $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>上传</th><th>跳过</th><th>失败</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
+    const running=!!(p && p.running);
+    if(p && p.start_time){
+      const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
+      $('syncBar').style.display='block';$('syncBarIn').style.width=pct+'%';
+      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 上传${p.uploaded||0} 跳过${p.skipped||0} 失败${p.failed||0} 解密${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
+    }else{$('syncBar').style.display='none';$('syncProgress').textContent='';}
+    $('doSync').classList.toggle('busy',running);
+    if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
+    if(running)syncTimer=setTimeout(loadSync,2000);
+    else if(p && p.stat)show(`同步完成：上传 ${p.stat.uploaded}、跳过 ${p.stat.skipped}、失败 ${p.stat.failed}`);
   }).catch(()=>{});
 }
-$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:$('syncScope').value,force:$('syncForce').checked?'1':'0'})).then(d=>{show(d.code===0?`同步完成：上传 ${d.stat.uploaded}、跳过 ${d.stat.skipped}、失败 ${d.stat.failed}`:(d.msg||'同步失败'));if(d.code===0)loadSync();});
+$('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:$('syncScope').value,force:$('syncForce').checked?'1':'0'})).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whitelist:white}).then(d=>{show(d.code===0?(msg||'名单已保存'):(d.msg||'失败'));if(d.code===0)enter();});}
 function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}
