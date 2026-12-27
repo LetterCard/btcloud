@@ -174,16 +174,9 @@ th{color:var(--gold);font-weight:900}
 .tabs a.on .plank:before,.tabs a.on .plank:after{background:linear-gradient(180deg,#FFF0A8,#E5A800)}
 .tabs a.on .paw{color:#121317;animation:pawWiggle 1.8s ease-in-out infinite}
 @keyframes pawWiggle{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.18)}}
-.quick{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.quick{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
 .quick a{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border:2px solid var(--ink);border-radius:999px;font-size:12px;font-weight:800;background:var(--gold);color:#121317;box-shadow:3px 3px 0 var(--ink);transition:transform .16s}
 .quick a:hover{transform:translateY(-2px) rotate(-2deg)}
-.paw-trail{display:flex;gap:10px;align-items:center;color:rgba(255,209,0,.4)}
-.paw-trail .paw:nth-child(2){transform:rotate(-14deg) translateY(-4px)}
-.paw-trail .paw:nth-child(3){transform:rotate(14deg)}
-.quick:hover .paw-trail .paw{animation:pawStep .5s ease-in-out infinite alternate}
-.quick:hover .paw-trail .paw:nth-child(2){animation-delay:.12s}
-.quick:hover .paw-trail .paw:nth-child(3){animation-delay:.24s}
-@keyframes pawStep{to{transform:translateY(-6px) scale(1.25)}}
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:12px;color:#bbb}
 .pager button{margin:0;padding:4px 12px;font-size:12px}
 .pager button:disabled{opacity:.35;cursor:default}
@@ -390,8 +383,7 @@ code{color:var(--gold)}
     <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
-    <p class="note" id="releaseNote"></p>
-    <div class="quick"><a href="/"><i class="paw"></i>安装页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div>
+    <div class="quick"><a href="/"><i class="paw"></i>安装页 →</a><a href="#security"><i class="paw"></i>设置页 →</a></div>
   </div>
   <div class="card" id="acl" style="display:none"><div class="acl-top"><h2>IP 黑白名单 <span class="tip" tabindex="0">?<span class="tip-bubble">保存后最长 5 分钟内在所有云函数实例生效。</span></span></h2>
     <div class="acl-tools"><div class="acl-search-wrap"><svg class="sleep-cat" viewBox="0 0 36 24" aria-hidden="true"><path class="cat-tail" d="M7 19C2 19 1 14 4 12c2-1 4 0 4 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="18" cy="17.5" rx="11" ry="5" fill="currentColor"/><path d="M22 11 21 4l6 4Zm7-3 5-4-1 8Z" fill="currentColor"/><circle cx="27.5" cy="13" r="6" fill="currentColor"/><path d="M24.5 13.5q1.3 1.4 2.6 0m3.7 0q1.3 1.4 2.6 0" fill="none" stroke="#101115" stroke-width="1.4" stroke-linecap="round"/><circle cx="27.4" cy="16" r="0.8" fill="#101115"/></svg><span class="zzz"><i>Z</i><i>Z</i><i>z</i></span><div class="acl-search"><input id="blackKw" placeholder="搜索黑名单 IP"></div></div><span id="blackKwInfo"></span></div>
@@ -528,7 +520,6 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('black').value=d.blacklist||'';$('white').value=d.whitelist||'';
   onAclSearch();
   $('stats').innerHTML=`<div class="stat"><b>${d.release.version}</b>面板版本</div><div class="stat"><b>${d.stats.black}</b>黑名单 IP</div><div class="stat"><b>${d.stats.white}</b>白名单 IP</div><div class="stat"><b>${d.stats.access}</b>使用记录</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
-  $('releaseNote').textContent=`当前更新日志：${d.release.update_msg || '暂无'}（${d.release.update_date || '-'}）。面板版本由 GitHub Actions 同步；插件包由后台「插件同步」上传至 COS；服务器访问明细见「使用记录」。`;
   const bl=new Set(blackList());
   $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>{
     const blocked=bl.has(r.ip);
