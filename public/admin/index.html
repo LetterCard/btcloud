@@ -599,7 +599,7 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   activate(location.hash.slice(1)||'overview',false);
   if(d.must_change_pwd){show('当前为默认密码，请立即在「安全设置」修改',6000);activate('security',false);}
 });}
-let syncTimer=null;
+let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
@@ -614,8 +614,8 @@ function loadSync(){
     }else{$('syncBar').style.display='none';$('syncProgress').textContent='';}
     $('doSync').classList.toggle('busy',running);
     if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
-    if(running)syncTimer=setTimeout(loadSync,2000);
-    else if(p && p.stat)show(`同步完成：上传 ${p.stat.uploaded}、跳过 ${p.stat.skipped}、失败 ${p.stat.failed}`);
+    if(running){syncWasRunning=true;syncTimer=setTimeout(loadSync,2000);}
+    else if(syncWasRunning && p && p.stat){syncWasRunning=false;show(`同步完成：上传 ${p.stat.uploaded}、跳过 ${p.stat.skipped}、失败 ${p.stat.failed}`);}
   }).catch(()=>{});
 }
 let syncScope='1';
