@@ -471,6 +471,7 @@ code{color:var(--gold)}
       </div>
       <input id="p_kw" placeholder="搜索名称或标识" style="flex:1">
       <span id="p_count" class="count-screen" title="当前显示 / 清单总数"></span>
+      <span id="pDetail" style="color:#bbb;white-space:nowrap;font-size:12px"></span>
       <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
     </div>
     <div id="pTable"></div>
@@ -613,18 +614,18 @@ function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
-    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>上次上传</div><div class="stat"><b>${esc(last.skipped)}</b>跳过</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
-    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>上传</th><th>跳过</th><th>失败</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
+    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
+    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
       $('syncBar').style.display='block';$('syncBarIn').style.width=pct+'%';
-      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 上传${p.uploaded||0} 跳过${p.skipped||0} 失败${p.failed||0} 解密${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
+      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 解密${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
     }else{$('syncBar').style.display='none';$('syncProgress').textContent='';}
     $('doSync').classList.toggle('busy',running);
     if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
     if(running){syncWasRunning=true;syncTimer=setTimeout(loadSync,2000);}
-    else if(syncWasRunning && p && p.stat){syncWasRunning=false;show(`同步完成：上传 ${p.stat.uploaded}、跳过 ${p.stat.skipped}、失败 ${p.stat.failed}`);}
+    else if(syncWasRunning && p && p.stat){syncWasRunning=false;show(`同步完成：新上传 ${p.stat.uploaded}、已入库 ${p.stat.skipped}、失败 ${p.stat.failed}`);}
   }).catch(()=>{});
 }
 let syncScope='1';
@@ -679,6 +680,10 @@ function renderPlugins(){
   $('pTotalWrap').style.display=filtered?'inline-flex':'none';
   setScreen($('pShown'),rows.length);
   if(filtered)setScreen($('pTotal'),(catalog.list||[]).length);
+  const syncable=rows.filter(p=>![5,10,12].includes(Number(p.type)));
+  const versions=syncable.reduce((n,p)=>n+(p.versions||[]).length,0);
+  const stored=syncable.reduce((n,p)=>n+(p.versions||[]).filter(v=>cosSet.has(`${p.name}-${v.m_version}.${v.version}.zip`)).length,0);
+  $('pDetail').textContent=`${stored}/${versions} 版本包`;
   $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th><th>COS 入库</th></tr>'+rows.slice((pPage-1)*30,pPage*30).map(p=>{
     const ver=(p.versions||[])[0]||'-';
     const ok=cosSet.has(`${p.name}-${ver}.zip`);
