@@ -35,11 +35,20 @@ export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
 }
+const COS_FILES_KEY = 'admin/cos_files.json';
+async function getCosFiles() {
+  const list = await store().get(COS_FILES_KEY, { type: 'json' });
+  if (Array.isArray(list)) return list;
+  const old = await cosJson('config/cos_files.json').catch(() => null); // 仅首次迁移历史清单
+  if (!Array.isArray(old)) return [];
+  await store().setJSON(COS_FILES_KEY, old).catch(() => {});
+  return old;
+}
 // 后台插件清单（直接取面板实时清单，实例内缓存 10 分钟）
 let catalogCache = null;
 export async function getPluginCatalog() {
   if (catalogCache && catalogCache.t > now()) return catalogCache.d;
-  const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), cosJson('config/cos_files.json').catch(() => null)]);
+  const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), getCosFiles()]);
   if (!d) return catalogCache ? catalogCache.d : { type: [], list: [], cos: [] };
   const out = {
     type: d.type || [],
@@ -225,6 +234,8 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
       logs.push(progress.stat);
       await store().setJSON(SYNC_KEY, logs.slice(-50));
+      const uploaded = (progress.stat.details || []).filter(x => x.status === 'upload').map(x => x.name);
+      if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
       addOp(state, opIp, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
       await saveState(state);
     }

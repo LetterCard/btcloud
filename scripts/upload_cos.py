@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
-import glob, hashlib, hmac, json, os, signal, sys, threading, time, urllib.request
+import glob, hashlib, json, os, signal, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from qcloud_cos import CosConfig, CosS3Client
 
@@ -29,28 +29,6 @@ only_plugins = '--plugins-only' in sys.argv
 install_only = '--install-only' in sys.argv
 def arg_value(name):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else ''
-def cos_get(key):
-    # COS v5 签名，只签路径，支持 COS_DOMAIN 自定义域名
-    domain = (os.environ.get('COS_DOMAIN') or f'{bucket}.cos.{region}.myqcloud.com').replace('https://', '').replace('http://', '').rstrip('/')
-    t = int(time.time()); kt = f'{t};{t + 3600}'
-    sign_key = hmac.new(skey.encode(), kt.encode(), hashlib.sha1).hexdigest()
-    pathname = '/btcloud/' + key.lstrip('/')
-    sts = 'sha1\n' + kt + '\n' + hashlib.sha1(f'get\n{pathname}\n\n\n'.encode()).hexdigest() + '\n'
-    sig = hmac.new(sign_key.encode(), sts.encode(), hashlib.sha1).hexdigest()
-    url = f'https://{domain}{pathname}?q-sign-algorithm=sha1&q-ak={sid}&q-sign-time={kt}&q-key-time={kt}&q-header-list=&q-url-param-list=&q-signature={sig}'
-    with urllib.request.urlopen(url, timeout=20) as r:
-        return r.read()
-if '--cos-list' in sys.argv:
-    try:
-        data = cos_get('config/cos_files.json')
-    except Exception as e:
-        print('COS 入库清单不存在，按空清单处理:', e)
-        data = b'[]'
-    out = os.path.join(root, 'data/config/cos_files.json')
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    open(out, 'wb').write(data)
-    print('已拉取 COS 入库清单', len(json.loads(data)), '个')
-    sys.exit(0)
 files_from = arg_value('--files-from')
 files = []
 if files_from:
@@ -112,27 +90,6 @@ def handle(item):
                 time.sleep(2 ** attempt)
             else:
                 return ('err', key, str(e))
-
-# 先按 COS 真实对象更新入库清单，避免本轮上传超时导致下轮重复上传
-if not (only_plugins or install_only or files_from):
-    try:
-        marker = ''
-        names = []
-        while True:
-            r = client().list_objects(Bucket=bucket, Prefix='btcloud/plugins/package/', Marker=marker)
-            items = r.get('Contents', []) or []
-            names += [o['Key'].rsplit('/', 1)[-1] for o in items if o['Key'].lower().endswith('.zip')]
-            if str(r.get('IsTruncated', 'false')).lower() != 'true':
-                break
-            marker = r.get('NextMarker') or (items[-1]['Key'] if items else '')
-            if not marker:
-                break
-        client().put_object(Bucket=bucket, Key='btcloud/config/cos_files.json',
-                            Body=json.dumps(names, separators=(',', ':')).encode(),
-                            ContentType='application/json; charset=utf-8')
-        print('已写入 COS 入库清单', len(names), '个', flush=True)
-    except Exception as e:
-        print('写入 COS 入库清单失败：', e, flush=True)
 
 count = 0
 skipped = 0

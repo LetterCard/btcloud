@@ -13,14 +13,14 @@ GitHub Actions（sync.yml）
    └─ 日常同步零 git 提交，不触发 EO 自动构建
 
 COS 私有桶（面板包与插件包）
-   └─ install/**/*.zip、plugins/package/*.zip、config/cos_files.json
+   └─ install/**/*.zip、plugins/package/*.zip
 
 EdgeOne Makers（云函数 + 静态站 + EO Blob）
    ├─ /、/admin/          静态安装页与后台管理 SPA（含 install/*.sh 与 .pl 小文件）
    ├─ /install/**/*.zip、/down/* → COS 预签名 303 直链（桶保持私有）
    ├─ /api/*、/Auth/*     版本、授权、插件清单（直连面板实时获取）、常量桩（125 条路由）
    ├─ /admin/*           后台 API（登录、改密、ACL、操作日志、插件同步、插件列表）
-   └─ EO Blob            后台账号、黑白名单、操作日志、同步统计、插件清单缓存
+   └─ EO Blob            后台账号、黑白名单、操作日志、同步统计、插件清单缓存、COS 入库清单
 ```
 
 ## 目录结构
