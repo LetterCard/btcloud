@@ -34,6 +34,7 @@ a{color:var(--gold);text-decoration:none}
 .row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
 .row-btn.unblock{background:transparent;color:var(--gold)}
+.pwd-warn{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--ink);border-radius:10px;background:rgba(254,138,165,.12);box-shadow:inset 0 0 0 1px var(--pink);color:var(--pink);font-size:13px;font-weight:800}
 .tip{position:relative;display:inline-grid;place-content:center;width:18px;height:18px;border-radius:50%;background:#101115;border:2px solid var(--gold);color:var(--gold);font-size:11px;font-weight:900;cursor:help}
 .tip-bubble{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:40;width:max-content;max-width:calc(100vw - 60px);padding:10px 14px;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f;border-radius:10px;color:var(--txt);font-size:12px;font-weight:500;line-height:1.6;white-space:nowrap}
 .tip:hover .tip-bubble,.tip:focus .tip-bubble{display:block}
@@ -485,6 +486,7 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="clearOps" class="danger"><i class="paw"></i>清空操作日志</button></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
+    <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
     <label>旧密码</label><input id="oldpwd" type="password">
     <label>新密码</label><input id="newpwd" type="password">
     <label>确认新密码</label><input id="newpwd2" type="password">
@@ -561,7 +563,7 @@ function doLogin(){
   if(!slideOk){$('lmsg').textContent='请先完成滑动验证';return;}
   if($('doLogin').classList.contains('busy'))return;
   busy($('doLogin'),()=>post('/admin/login',{username:$('u').value,password:$('p').value,slide:slidePos,sig:slideData.sig,exp:slideData.exp})).then(d=>{
-    if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';enter();}
+    if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';sessionStorage.removeItem('kx_pwd_warned');enter();}
     else{$('lmsg').textContent=d.msg||'登录失败';resetSlide();}
   });
 }
@@ -596,8 +598,12 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('accessTable').querySelectorAll('button[data-ip]').forEach(b=>b.onclick=()=>blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip));
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
   loadSync();
+  $('pwdWarn').style.display=d.must_change_pwd?'flex':'none';
   activate(location.hash.slice(1)||'overview',false);
-  if(d.must_change_pwd){show('当前为默认密码，请立即在「安全设置」修改',6000);activate('security',false);}
+  if(d.must_change_pwd && !sessionStorage.getItem('kx_pwd_warned')){
+    sessionStorage.setItem('kx_pwd_warned','1');
+    show('当前为默认密码，请立即在「安全设置」修改',6000);activate('security',false);
+  }
 });}
 let syncTimer=null, syncWasRunning=false;
 function loadSync(){
@@ -681,7 +687,7 @@ function renderPlugins(){
 $('pTypeBtn').onclick=e=>{e.stopPropagation();if(!$('pTypeMenu').children.length)renderCatMenu();$('pTypeWrap').classList.toggle('open');};
 document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))document.querySelectorAll('.cat-select.open').forEach(x=>x.classList.remove('open'));});
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
-$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){$('oldpwd').value=$('newpwd').value=$('newpwd2').value='';show('密码已修改，请重新登录');enter();}else show(d.msg||'失败');});
+$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){$('oldpwd').value=$('newpwd').value=$('newpwd2').value='';sessionStorage.removeItem('kx_pwd_warned');show('密码已修改，请重新登录');enter();}else show(d.msg||'失败');});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
