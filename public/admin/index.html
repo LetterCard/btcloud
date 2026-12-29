@@ -76,35 +76,45 @@ a{color:var(--gold);text-decoration:none}
 .scr-unit{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;background:#17181e;border:1px solid rgba(255,209,0,.4);color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1px;text-shadow:0 0 6px rgba(255,209,0,.3)}
 .scr-unit:before{content:"";width:9px;height:9px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat;opacity:.9}
 /* 猫耳从首字母 B 与末字母 D 的轮廓长出，与字母共享 2px 黑色描边 */
-.logo{position:relative;display:inline-flex;align-items:baseline;padding-top:18px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold)}
+.logo{position:relative;display:inline-flex;align-items:baseline;padding-top:20px;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);cursor:pointer;user-select:none;animation:logoGlow 3.4s ease-in-out infinite}
+@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,209,0,.2))}50%{filter:drop-shadow(0 0 12px rgba(255,209,0,.55))}}
 .logo span{position:relative;display:inline-block;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
 .logo span:first-of-type:before,.logo span:last-of-type:after{
-  content:"";position:absolute;bottom:76%;width:18px;height:20px;
-  background:radial-gradient(ellipse at 50% 96%,var(--pink) 0 36%,var(--gold) 37%);
-  border:2px solid var(--ink);border-bottom:0;transform-origin:50% 100%;
+  content:"";position:absolute;bottom:76%;width:20px;height:22px;
+  background:radial-gradient(ellipse at 50% 96%,var(--pink) 0 38%,var(--gold) 39%);
+  border:2px solid var(--ink);border-bottom:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.35);transform-origin:50% 100%;
 }
 .logo span:first-of-type:before{left:-2px;border-radius:65% 14% 0 0;transform:rotate(-14deg);animation:earTwitchL 4.5s ease-in-out infinite}
 .logo span:last-of-type:after{right:-2px;border-radius:14% 65% 0 0;transform:rotate(14deg);animation:earTwitchR 5.2s ease-in-out infinite}
 @keyframes earTwitchL{0%,86%,100%{transform:rotate(-14deg)}90%{transform:rotate(-24deg) scaleY(1.08)}94%{transform:rotate(-10deg)}}
 @keyframes earTwitchR{0%,88%,100%{transform:rotate(14deg)}92%{transform:rotate(24deg) scaleY(1.08)}96%{transform:rotate(10deg)}}
-/* 耳朵抽动时首尾字母同步轻跳 */
 .logo span:first-of-type{animation:letterEarL 4.5s ease-in-out infinite}
 .logo span:last-of-type{animation:letterEarR 5.2s ease-in-out infinite}
 @keyframes letterEarL{0%,86%,100%{transform:translateY(0)}90%{transform:translateY(-2px) rotate(-2deg)}94%{transform:translateY(0)}}
 @keyframes letterEarR{0%,88%,100%{transform:translateY(0)}92%{transform:translateY(-2px) rotate(2deg)}96%{transform:translateY(0)}}
-/* 悬停：双耳竖起 + 字母逐字弹跳（耳朵附着在字母上一起动） */
+.logo-paw{margin-left:10px;font-size:15px;color:var(--pink);opacity:0;transform:translateX(-10px) rotate(-20deg) scale(.6);transition:opacity .25s,transform .25s}
+.logo:hover .logo-paw{opacity:1;transform:translateX(2px) rotate(0) scale(1);animation:pawWiggle 1.4s ease-in-out infinite}
+.logo-meow{position:absolute;right:-8px;top:-2px;font-size:12px;font-style:normal;font-weight:900;color:var(--pink);text-shadow:1px 1px 0 var(--ink);opacity:0;pointer-events:none;transform:translateY(8px) scale(.6)}
 .logo:hover span:first-of-type:before{animation:earAlertL .45s ease-in-out infinite alternate}
 .logo:hover span:last-of-type:after{animation:earAlertR .45s ease-in-out infinite alternate}
 @keyframes earAlertL{from{transform:rotate(-10deg)}to{transform:rotate(-28deg) scaleY(1.12)}}
 @keyframes earAlertR{from{transform:rotate(10deg)}to{transform:rotate(28deg) scaleY(1.12)}}
-.logo:hover span{animation:letterHop .6s ease-in-out infinite alternate}
+.logo:hover span{animation:letterHop .55s ease-in-out infinite alternate}
 .logo:hover span:nth-of-type(2){animation-delay:.05s}
 .logo:hover span:nth-of-type(3){animation-delay:.1s}
 .logo:hover span:nth-of-type(4){animation-delay:.15s}
 .logo:hover span:nth-of-type(5){animation-delay:.2s}
 .logo:hover span:nth-of-type(6){animation-delay:.25s}
 .logo:hover span:nth-of-type(7){animation-delay:.3s}
-@keyframes letterHop{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@keyframes letterHop{from{transform:translateY(0)}to{transform:translateY(-7px) scale(1.06)}}
+.logo.meow{animation:logoBoing .5s ease-in-out}
+.logo.meow span:first-of-type:before{animation:earBoingL .45s ease-in-out 2}
+.logo.meow span:last-of-type:after{animation:earBoingR .45s ease-in-out 2}
+.logo.meow .logo-meow{animation:meowPop 1.1s ease-out}
+@keyframes logoBoing{0%,100%{transform:scale(1)}35%{transform:scale(1.06) translateY(-3px)}70%{transform:scale(.98)}}
+@keyframes earBoingL{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(-34deg) scaleY(1.2)}}
+@keyframes earBoingR{0%,100%{transform:rotate(14deg)}50%{transform:rotate(34deg) scaleY(1.2)}}
+@keyframes meowPop{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1;transform:translateY(-6px) scale(1.15)}70%{opacity:1;transform:translateY(-12px) scale(1)}100%{opacity:0;transform:translateY(-20px) scale(.9)}}
 /* 猫耳异形窗口：双耳 + 粉色内耳 + 漫画硬阴影 */
 .card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:24px 22px 20px;margin:28px 0 32px;box-shadow:5px 5px 0 #0b0c0f,0 0 26px rgba(255,209,0,.08)}
 .card:before,.card:after{content:"";position:absolute;top:-21px;width:36px;height:26px;background:var(--card);border:2px solid var(--ink);border-bottom:0;border-radius:50% 50% 0 0;background-image:radial-gradient(ellipse at 50% 88%,var(--pink) 0 42%,var(--card) 43%)}
@@ -448,7 +458,7 @@ code{color:var(--gold)}
 </div>
 <div id="toast" class="toast"></div>
 <div id="main" class="wrap" style="display:none">
-  <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
+  <div class="head"><div class="logo" id="kxLogo" title="点一下喵~"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span><i class="paw logo-paw"></i><i class="logo-meow">喵~</i></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
     <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
@@ -574,6 +584,7 @@ function doLogin(){
 $('doLogin').onclick=doLogin;
 $('p').onkeydown=e=>{if(e.key==='Enter')doLogin();};
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
+$('kxLogo').onclick=()=>{const el=$('kxLogo');el.classList.remove('meow');void el.offsetWidth;el.classList.add('meow');setTimeout(()=>el.classList.remove('meow'),1200);};
 function activate(id,push=true){
   const t=$(id);
   if(!t || !t.classList.contains('card'))id='overview';
