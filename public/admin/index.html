@@ -65,7 +65,7 @@ a{color:var(--gold);text-decoration:none}
 .acl-search input{border:0;box-shadow:none;background:transparent;padding:6px 0;font-size:12px;border-radius:0;flex:1;min-width:0}
 .acl-search input:focus{border:0;box-shadow:none}
 #blackKwInfo{font-size:12px;white-space:nowrap}
-@media(max-width:720px){.acl-grid{grid-template-columns:1fr}.acl-field{padding:0}.acl-field+.acl-field{border-left:0;border-top:2px dashed rgba(255,209,0,.3)}}
+@media(max-width:720px){.acl-grid{grid-template-columns:1fr}.acl-field{padding:0 12px}.acl-field+.acl-field{border-left:0;border-top:2px dashed rgba(255,209,0,.3)}}
 /* 方块计数显示屏 */
 .count-screen{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;background:repeating-linear-gradient(0deg,#0b0c0f 0 3px,#101115 3px 4px);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;white-space:nowrap}
 .scr-num{display:inline-block;min-width:3.2ch;padding:2px 8px;text-align:center;border-radius:5px;background:#17181e;color:var(--gold);font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;text-shadow:0 0 8px rgba(255,209,0,.45)}
@@ -322,7 +322,9 @@ code{color:var(--gold)}
 /* 响应式：平板与手机 */
 @media(max-width:900px){
   .wrap{padding:16px}
-  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin-bottom:20px}
+  .tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 10px;padding:0;margin-bottom:20px}
+  .tabs a{grid-column:span 3}
+  .tabs a:nth-child(n+5){grid-column:span 4}
   .tabs:before,.tabs a .rope{display:none}
   .tabs a .plank{font-size:12px;padding:8px 4px;gap:4px}
   .tabs a .plank:before,.tabs a .plank:after{width:14px;height:11px;top:-9px}
@@ -349,7 +351,7 @@ code{color:var(--gold)}
   .grid{gap:8px}
   .stat{padding:10px}
   .stat b{font-size:18px}
-  .tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+  .tabs{gap:8px;margin-bottom:16px}
   .tabs a .plank{font-size:11px;padding:8px 2px}
   .btn-row{gap:8px}
   .cat-select{flex:1 1 130px}
@@ -370,6 +372,9 @@ code{color:var(--gold)}
   #accessTable th:nth-child(4),#accessTable td:nth-child(4),
   #syncTable th:nth-child(2),#syncTable td:nth-child(2),#syncTable th:nth-child(6),#syncTable td:nth-child(6){display:none}
   #pTable table,#accessTable table,#syncTable table{width:100%;min-width:0}
+}
+@media(max-width:520px){
+  .quick{display:none}
 }
 @media(max-width:360px){
   th,td{padding:6px 4px;font-size:10px}
