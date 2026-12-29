@@ -102,10 +102,20 @@ jobs:
                       print('面板证书未受信任，已回退忽略证书校验（可配置受信任证书或 BT_TLS_INSECURE=1）', flush=True)
                       return call(method, data, False)
                   raise
-          d = call('start_sync', {'scope': '1', 'force': '0'})
-          if not d.get('status'):
-              raise SystemExit('面板同步失败: ' + str(d.get('msg')))
-          print('已触发面板同步', flush=True)
+          p = call('get_progress', {}).get('progress') or {}
+          recent = p.get('start_ts') and time.time() - float(p['start_ts']) < 24 * 3600
+          if recent and not p.get('running'):
+              s = p.get('stat') or {}
+              print('面板 24 小时内已同步，跳过重复触发（上次上传 {} 跳过 {} 失败 {}）'.format(
+                  s.get('uploaded', 0), s.get('skipped', 0), s.get('failed', 0)), flush=True)
+              raise SystemExit(0)
+          if not p.get('running'):
+              d = call('start_sync', {'scope': '1', 'force': '0'})
+              if not d.get('status'):
+                  raise SystemExit('面板同步失败: ' + str(d.get('msg')))
+              print('已触发面板同步', flush=True)
+          else:
+              print('面板同步进行中，等待完成', flush=True)
           deadline = time.time() + 45 * 60
           while time.time() < deadline:
               time.sleep(10)
