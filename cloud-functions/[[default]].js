@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -128,7 +128,7 @@ const STUBS = {
   },
   get_time: () => text(String(now())),
   get_win_date: () => text(new Date().toISOString().replace('T', ' ').slice(0, 19)),
-  is_pro: () => json({ endtime: true, code: 1 }),
+  is_pro: async () => { const level = await getLicenseLevel(); return json({ endtime: level !== 'free', code: level === 'free' ? 0 : 1 }); },
   get_ip_address: (ctx) => text(ctx.ip),
   setup_count: () => text('ok'),
   get_deplist: () => json([]),
@@ -224,7 +224,11 @@ export async function onRequest(context) {
       return json({ status: true, err_no: 0, msg: '授权获取成功', data: Buffer.from(JSON.stringify({ public_key: pubB64, license: Buffer.from(signData + '.' + sig).toString('base64') })).toString('hex') });
     }
     if (path === '/api/panel/get_plugin_auth' || path === '/panel/get_plugin_auth') {
-      const data = { ip: form.get('address') || '', uid: form.get('uid') || '', username: form.get('username') || '', serverid: form.get('serverid') || '', lasttime: now(), pro: -1, skey: '', ltd: now() + 86400 * 3650, list: Object.fromEntries(productids[0].map(pid => [pid, now() + 86400 * 3650])) };
+      const level = await getLicenseLevel();
+      const expire = now() + 86400 * 3650;
+      const data = { ip: form.get('address') || '', uid: form.get('uid') || '', username: form.get('username') || '', serverid: form.get('serverid') || '', lasttime: now(),
+        pro: level === 'free' ? -1 : 0, skey: '', ltd: level === 'ltd' ? expire : -1,
+        list: level === 'free' ? {} : Object.fromEntries(productids[0].map(pid => [pid, expire])) };
       return text(encryptList(data, data.serverid, data.uid));
     }
     if (path === '/api/bt_cert' || path === '/bt_cert') return json({ status: false, msg: 'CA证书不存在' });

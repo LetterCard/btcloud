@@ -8,6 +8,11 @@ const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
 const ACCESS_KEY = 'admin/access.json';
 const SYNC_KEY = 'admin/sync_log.json';
+const LICENSE_KEY = 'admin/license_level.json';
+export async function getLicenseLevel() {
+  const st = await store().get(LICENSE_KEY, { type: 'json' }).catch(() => null);
+  return ['free', 'pro', 'ltd'].includes(st?.level) ? st.level : 'ltd';
+}
 const stamp = () => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
 const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
@@ -194,6 +199,17 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       stats: { ops: (state.ops || []).length, access: access.length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
   }
+  if (path === '/admin/license') {
+    if (req.method === 'POST') {
+      const level = form.get('level') || '';
+      if (!['free', 'pro', 'ltd'].includes(level)) return json({ code: -1, msg: '授权等级无效' });
+      await store().setJSON(LICENSE_KEY, { level });
+      addOp(state, opIp, '更新授权等级', level);
+      await saveState(state);
+      return json({ code: 0 });
+    }
+    return json({ code: 0, level: await getLicenseLevel() });
+  }
   if (path === '/admin/set' && req.method === 'POST') {
     const s = state.settings;
     const newpwd = form.get('newpwd'), newuser = (form.get('newuser') || '').trim();
@@ -267,14 +283,15 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
 // 客户端插件清单：优先面板 kaixin 实时拉取，补齐授权字段；Blob 缓存 10 分钟，失败兜底最长 7 天
 const CATALOG_KEY = 'admin/plugin_catalog.json';
 const CATALOG_TTL = 600, CATALOG_MAX_STALE = 7 * 86400, CATALOG_FAIL_BACKOFF = 600;
-let liveCache = { t: 0, d: null, fail: 0 };
+let liveCache = { t: 0, d: null, fail: 0, level: '' };
 export async function getLivePluginList() {
-  if (liveCache.d && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
+  const level = await getLicenseLevel();
+  if (liveCache.d && liveCache.level === level && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
   const cached = await store().get(CATALOG_KEY, { type: 'json' }).catch(() => null);
   const age = cached?.t ? now() - Number(cached.t) : Infinity;
-  const fallback = cached?.d && age < CATALOG_MAX_STALE ? cached.d : null;
-  if (cached?.d && age < CATALOG_TTL) {
-    liveCache = { t: Number(cached.t), d: cached.d, fail: 0 };
+  const fallback = cached?.d && cached.level === level && age < CATALOG_MAX_STALE ? cached.d : null;
+  if (cached?.d && cached.level === level && age < CATALOG_TTL) {
+    liveCache = { t: Number(cached.t), d: cached.d, fail: 0, level };
     return cached.d;
   }
   if (liveCache.fail && now() - liveCache.fail < CATALOG_FAIL_BACKOFF) return fallback;
@@ -285,9 +302,18 @@ export async function getLivePluginList() {
   }
   const c = crypto.createCipheriv('aes-128-cbc', Buffer.from('FB8upo8XMgP5by54'), Buffer.from('lOrrq3lNEURZNdK7'));
   d.aln = Buffer.concat([c.update('9999'), c.final()]).toString('base64');
-  Object.assign(d, { ip: '127.0.0.1', serverid: '', beta: 0, uid: 1, skey: '', pro: -1, ltd: now() + 86400 * 3650 });
+  Object.assign(d, { ip: '127.0.0.1', serverid: '', beta: 0, uid: 1, skey: '',
+    pro: level === 'free' ? -1 : 0, ltd: level === 'ltd' ? 0 : -1 });
+  // 与同步 scope 同口径：免费版仅免费、专业版含专业版、企业版全量
+  d.list = d.list.filter(p => {
+    const t = Number(p.type);
+    if (t === 10 || t === 5) return false;
+    if (level === 'free' && (t === 8 || t === 12)) return false;
+    if (level === 'pro' && t === 12) return false;
+    return true;
+  });
   for (const p of d.list) if ('endtime' in p) p.endtime = 0;
-  liveCache = { t: now(), d, fail: 0 };
-  await store().setJSON(CATALOG_KEY, { t: liveCache.t, d }).catch(() => {});
+  liveCache = { t: now(), d, fail: 0, level };
+  await store().setJSON(CATALOG_KEY, { t: liveCache.t, level, d }).catch(() => {});
   return d;
 }

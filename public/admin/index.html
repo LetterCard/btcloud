@@ -415,7 +415,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
+    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <div class="quick"><div class="quick-grp"><a href="/"><i class="paw"></i>安装页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div><div class="quick-grp"><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span><a href="#security">← 设置页<i class="paw"></i></a></div></div>
@@ -451,6 +451,11 @@ code{color:var(--gold)}
   <div class="card" id="ops" style="display:none"><h2>操作日志</h2>
     <div id="opsTable"></div>
     <div class="card-actions"><button id="clearOps" class="danger"><i class="paw"></i>清空操作日志</button></div>
+  </div>
+  <div class="card" id="license" style="display:none"><h2>授权设置</h2>
+    <label>默认授权等级</label><select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select>
+    <p class="note">控制内网服务器可安装的专业版/企业版插件范围；企业版需将「插件同步」页的同步范围一并设为企业版。面板授权有 24 小时缓存，切换后可在目标服务器执行 <code>rm -f /tmp/bmac_*</code> 立即生效。</p>
+    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
@@ -566,6 +571,7 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   }).join('')+'</table>';
   $('accessTable').querySelectorAll('button[data-ip]').forEach(b=>b.onclick=()=>blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip));
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
+  fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level)$('licLevel').value=d.level;}).catch(()=>{});
   loadSync();
   $('curuser').value=d.settings.admin_username;
   $('pwdWarn').style.display=d.must_change_pwd?'flex':'none';
@@ -666,6 +672,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))docume
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
 $('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newuser:$('newuser').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){const changedPwd=!!$('newpwd').value;$('oldpwd').value=$('newuser').value=$('newpwd').value=$('newpwd2').value='';if(changedPwd)sessionStorage.removeItem('kx_pwd_warned');show('已保存，请用新账号/密码重新登录');enter();}else show(d.msg||'失败');});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
+$('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
