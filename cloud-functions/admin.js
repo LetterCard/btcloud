@@ -238,14 +238,30 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     }
     const p = await panelCall('get_progress', {});
     const progress = p && p.status ? p.progress : null;
-    if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
+    const pl = await panelCall('get_sync_log', {}).catch(() => null);
+    const panelLogs = (pl && pl.status && Array.isArray(pl.logs)) ? pl.logs : [];
+    if (panelLogs.length) {
+      // 直接对齐面板日志，避免后台采样漏记中间同步与耗时偏差
+      const key = x => `${x.time}|${x.scope}`;
+      const map = new Map(logs.map(x => [key(x), x]));
+      panelLogs.forEach(x => map.set(key(x), x));
+      const merged = [...map.values()].sort((a, b) => String(a.time).localeCompare(String(b.time))).slice(-50);
+      if (JSON.stringify(merged) !== JSON.stringify(logs)) {
+        await store().setJSON(SYNC_KEY, merged);
+        const last = merged[merged.length - 1];
+        addOp(state, opIp, '同步插件到 COS', `上传${last.uploaded}/跳过${last.skipped}/失败${last.failed}`);
+        await saveState(state);
+      }
+      logs.length = 0; logs.push(...merged);
+    } else if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
       logs.push(progress.stat);
       await store().setJSON(SYNC_KEY, logs.slice(-50));
       addOp(state, opIp, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
       await saveState(state);
     }
-    if (progress && progress.stat) {
-      const uploaded = (progress.stat.details || []).filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name);
+    const stat = progress && progress.stat ? progress.stat : panelLogs[panelLogs.length - 1];
+    if (stat) {
+      const uploaded = (stat.details || []).filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name);
       if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
     }
     return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), progress, logs: logs.slice(-20).reverse() });
