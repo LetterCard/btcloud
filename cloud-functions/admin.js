@@ -18,7 +18,7 @@ const md5 = s => crypto.createHash('md5').update(String(s)).digest('hex');
 const now = () => Math.floor(Date.now() / 1000);
 const hmac = (s, sec) => crypto.createHmac('sha256', sec).update(String(s)).digest('hex');
 const defaults = () => ({
-  settings: { admin_username: 'admin', admin_password: sha256('123456'), session_version: '' },
+  settings: { admin_username: 'admin', admin_password: sha256('admin'), session_version: '' },
   blacklist: '', whitelist: '', ops: [],
 });
 
@@ -63,8 +63,7 @@ export async function getPluginCatalog() {
   catalogCache = { t: now() + 600, d: out };
   return out;
 }
-function addOp(s, req, action, data) {
-  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+function addOp(s, ip, action, data) {
   const line = `${new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19)}\t${action}\t${data}\t${ip}\n`;
   s.ops = [...(s.ops || []), line].slice(-200);
 }
@@ -147,8 +146,9 @@ export async function maybeAutoSync() {
   }
   return false;
 }
-export async function handleAdmin(req, path, form) {
+export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   const state = await getState();
+  const opIp = clientIp || 'unknown';
   let sec = process.env.ADMIN_SECRET || state.secret;
   if (!sec) { // 无环境变量时生成随机密钥并持久化，避免固定密钥被伪造
     sec = crypto.randomBytes(32).toString('hex');
@@ -173,7 +173,7 @@ export async function handleAdmin(req, path, form) {
     const user = form.get('username') || '', pwd = form.get('password') || '';
     const s = state.settings;
     if (user !== s.admin_username || sha256(pwd) !== s.admin_password) return json({ code: -1, msg: '用户名或密码错误' });
-    addOp(state, req, '登录后台', user);
+    addOp(state, opIp, '登录后台', user);
     await saveState(state);
     return json({ code: 0 }, 200, { 'Set-Cookie': setCookie(user, sec, s.session_version || '') });
   }
@@ -186,6 +186,7 @@ export async function handleAdmin(req, path, form) {
     const access = await getAccess();
     return json({
       code: 0,
+      must_change_pwd: ['123456', 'admin'].some(p => sha256(p) === state.settings.admin_password),
       settings: { admin_username: state.settings.admin_username },
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
@@ -202,14 +203,14 @@ export async function handleAdmin(req, path, form) {
     if (newpwd !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
     s.admin_password = sha256(newpwd);
     s.session_version = crypto.randomBytes(8).toString('hex'); // 改密作废所有旧会话 Cookie
-    addOp(state, req, '修改密码', '');
+    addOp(state, opIp, '修改密码', '');
     await saveState(state);
     return json({ code: 0 }, 200, { 'Set-Cookie': 'bt_admin=; Path=/; Max-Age=0' });
   }
   if (path === '/admin/acl' && req.method === 'POST') {
     state.blacklist = form.get('blacklist') || '';
     state.whitelist = form.get('whitelist') || '';
-    addOp(state, req, '更新黑白名单', '');
+    addOp(state, opIp, '更新黑白名单', '');
     await saveState(state);
     return json({ code: 0 });
   }
@@ -235,7 +236,7 @@ export async function handleAdmin(req, path, form) {
     if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
       logs.push(progress.stat);
       await store().setJSON(SYNC_KEY, logs.slice(-50));
-      addOp(state, req, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
+      addOp(state, opIp, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
       await saveState(state);
     }
     return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), progress, logs: logs.slice(-20).reverse() });

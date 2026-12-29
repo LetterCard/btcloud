@@ -518,7 +518,7 @@ const ACT={install:'安装脚本',download_plugin:'下载插件',download_missin
 const SW=300, SS=40, SMAX=SW-SS, STOL=8;
 let slideData={x:0,exp:0,sig:''}, slidePos=0, slideOk=false;
 function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)}).then(r=>r.json());}
-function show(m){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+function show(m,ms=2200){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),ms);}
 function busy(btn,fn){btn.classList.add('busy');const t=btn.innerHTML;btn.textContent='处理中…';return Promise.resolve().then(fn).finally(()=>{btn.classList.remove('busy');btn.innerHTML=t;});}
 let toastTimer=null;
 function setSlidePos(p){slidePos=Math.max(0,Math.min(SMAX,p));$('slideBlock').style.transform=`translateX(${slidePos}px)`;$('slideHandle').style.left=slidePos+'px';$('slideFill').style.width=(slidePos+SS)+'px';}
@@ -597,6 +597,7 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
   loadSync();
   activate(location.hash.slice(1)||'overview',false);
+  if(d.must_change_pwd){show('当前为默认密码，请立即在「安全设置」修改',6000);activate('security',false);}
 });}
 let syncTimer=null;
 function loadSync(){

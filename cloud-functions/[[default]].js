@@ -142,12 +142,12 @@ export async function onRequest(context) {
   const path = url.pathname;
   const method = req.method.toUpperCase();
   const form = new URLSearchParams(await req.text());
-  const ctx = { req, url, form, ip: context.clientIp || req.headers.get('x-forwarded-for') || '127.0.0.1' };
+  const ctx = { req, url, form, ip: context.clientIp || 'unknown' };
   const origin = SITE_ORIGIN || url.origin;
 
   try {
     // 后台管理（状态存 EO Blob，不写 GitHub）
-    if (path.startsWith('/admin/')) return await handleAdmin(req, path, form);
+    if (path.startsWith('/admin/')) return await handleAdmin(req, path, form, ctx.ip);
 
     // 黑白名单（对齐上游 checklist，TXT 存仓库 data/config/）
     const acl = await getAcl();
