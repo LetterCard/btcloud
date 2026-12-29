@@ -81,25 +81,48 @@ jobs:
         env:
           BT_URL: ${{ vars.BT_URL }}
           BT_KEY: ${{ secrets.BT_KEY }}
+          BT_TLS_INSECURE: ${{ vars.BT_TLS_INSECURE }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, time, urllib.parse, urllib.request
+          import hashlib, json, os, ssl, time, urllib.error, urllib.parse, urllib.request
           bt = os.environ['BT_URL'].rstrip('/')
           key = os.environ['BT_KEY']
-          t = str(int(time.time()))
-          token = hashlib.md5((t + hashlib.md5(key.encode()).hexdigest()).encode()).hexdigest()
-          data = urllib.parse.urlencode({'request_token': token, 'request_time': t, 'scope': '1'}).encode()
-          req = urllib.request.Request(bt + '/plugin?action=a&name=kaixin&s=sync_to_cos', data=data)
-          with urllib.request.urlopen(req, timeout=3000) as r:
-              d = json.loads(r.read())
+          insecure = os.environ.get('BT_TLS_INSECURE') == '1'
+          def call(method, data, verify=not insecure):
+              t = str(int(time.time()))
+              token = hashlib.md5((t + hashlib.md5(key.encode()).hexdigest()).encode()).hexdigest()
+              body = urllib.parse.urlencode({'request_token': token, 'request_time': t, **data}).encode()
+              req = urllib.request.Request(bt + '/plugin?action=a&name=kaixin&s=' + method, data=body)
+              ctx = None if verify else ssl._create_unverified_context()
+              try:
+                  with urllib.request.urlopen(req, timeout=60, context=ctx) as r:
+                      return json.loads(r.read())
+              except urllib.error.URLError as e:
+                  if verify and isinstance(e.reason, ssl.SSLCertVerificationError):
+                      print('面板证书未受信任，已回退忽略证书校验（可配置受信任证书或 BT_TLS_INSECURE=1）', flush=True)
+                      return call(method, data, False)
+                  raise
+          d = call('start_sync', {'scope': '1', 'force': '0'})
           if not d.get('status'):
               raise SystemExit('面板同步失败: ' + str(d.get('msg')))
-          s = d['stat']
-          print('同步完成: 检查 {} 上传 {} 跳过 {} 解密 {} 失败 {} 耗时 {}s'.format(
-              s['total'], s['uploaded'], s['skipped'], s['decoded'], s['failed'], s['elapsed']))
-          if s['failed']:
-              for it in s['details']:
-                  if it['status'] == 'fail': print('失败:', it['name'], it.get('msg'))
+          print('已触发面板同步', flush=True)
+          deadline = time.time() + 45 * 60
+          while time.time() < deadline:
+              time.sleep(10)
+              p = call('get_progress', {}).get('progress') or {}
+              print('进度 {}/{} 上传{} 跳过{} 失败{} 解密{} {}s'.format(
+                  p.get('done', 0), p.get('total', 0), p.get('uploaded', 0),
+                  p.get('skipped', 0), p.get('failed', 0), p.get('decoded', 0), p.get('elapsed', 0)), flush=True)
+              if not p.get('running'):
+                  s = p.get('stat')
+                  if not s: raise SystemExit('同步中断: ' + str(p.get('msg', '未知原因')))
+                  print('同步完成: 检查 {} 上传 {} 跳过 {} 解密 {} 失败 {} 耗时 {}s'.format(
+                      s['total'], s['uploaded'], s['skipped'], s['decoded'], s['failed'], s['elapsed']))
+                  for it in s.get('details', []):
+                      if it.get('status') == 'fail': print('失败:', it['name'], it.get('msg'))
+                  break
+          else:
+              raise SystemExit('同步超时（45 分钟）')
           PY
 
   cos:

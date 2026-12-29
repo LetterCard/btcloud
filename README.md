@@ -69,6 +69,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
    | **Variables** | `BT_URL` | 面板地址含端口，如 `https://159.75.230.216:8888` |
    | **Variables** | `COS_BUCKET` / `COS_REGION` | 桶名与地域 |
    | **Variables** | `COS_DOMAIN`（可选） | 303 直链域名，默认桶域名；与 EO 侧保持一致 |
+   | **Variables** | `BT_TLS_INSECURE`（可选） | 面板自签证书时设 `1`；Actions 遇自签证书也会自动回退忽略校验，配置受信任证书更安全 |
 
    判断规则：workflow 中写 `secrets.` 的放 **Secrets**，写 `vars.` 的放 **Variables**；凡密钥、token 一律放 Secrets。
 
