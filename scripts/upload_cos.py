@@ -51,13 +51,6 @@ if '--cos-list' in sys.argv:
     open(out, 'wb').write(data)
     print('已拉取 COS 入库清单', len(json.loads(data)), '个')
     sys.exit(0)
-if '--config-only' in sys.argv:
-    local = os.path.join(root, 'data/config/plugin_list.json')
-    key = 'btcloud/config/plugin_list.json'
-    with open(local, 'rb') as f:
-        client().put_object(Bucket=bucket, Key=key, Body=f.read(), ContentType='application/json; charset=utf-8')
-    print('已上传插件清单到 COS:', key)
-    sys.exit(0)
 files_from = arg_value('--files-from')
 files = []
 if files_from:

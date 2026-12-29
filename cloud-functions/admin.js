@@ -35,22 +35,11 @@ export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
 }
-// 上游插件清单（精简字段，供后台浏览；优先 COS，失败回退 GitHub，实例内缓存 10 分钟）
+// 后台插件清单（直接取面板实时清单，实例内缓存 10 分钟）
 let catalogCache = null;
-async function loadPluginList() {
-  const d = await cosJson('config/plugin_list.json');
-  if (d) return d;
-  const repo = process.env.GITHUB_REPO || GITHUB_REPO;
-  if (!repo) return null;
-  const h = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
-  const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/config/plugin_list.json`, {
-    headers: h, signal: AbortSignal.timeout(15000),
-  });
-  return r.ok ? await r.json() : null;
-}
 export async function getPluginCatalog() {
   if (catalogCache && catalogCache.t > now()) return catalogCache.d;
-  const [d, cos] = await Promise.all([loadPluginList(), cosJson('config/cos_files.json').catch(() => null)]);
+  const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), cosJson('config/cos_files.json').catch(() => null)]);
   if (!d) return catalogCache ? catalogCache.d : { type: [], list: [], cos: [] };
   const out = {
     type: d.type || [],

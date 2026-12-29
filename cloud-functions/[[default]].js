@@ -175,15 +175,12 @@ export async function onRequest(context) {
       return json({ force: false, version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date } });
     }
 
-    // 插件列表（COS 优先）与插件包（COS 303）
+    // 插件清单（面板实时）与插件包（COS 303）
     if (/^\/(api\/)?panel\/(get_soft_list|get_soft_list_test|get_plugin_list)$/.test(path)) {
       maybeAutoSync().catch(() => {});
       const live = await Promise.race([getLivePluginList().catch(() => null), new Promise(r => setTimeout(r, 4000))]);
       if (live) return json(live);
-      const d = await cosJson('config/plugin_list.json');
-      if (d) return json(d);
-      const r = await proxy('data/config/plugin_list.json');
-      return r.status === 200 ? r : json({});
+      return json({ status: false, msg: '面板插件清单暂不可用' });
     }
     if (path === '/down/download_plugin' || path === '/api/panel/download_plugin') {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
