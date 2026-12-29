@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 仅将大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
 # 依赖环境变量：COS_SECRET_ID、COS_SECRET_KEY、COS_BUCKET、COS_REGION
-import glob, hashlib, hmac, json, os, sys, threading, time, urllib.request
+import glob, hashlib, hmac, json, os, signal, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from qcloud_cos import CosConfig, CosS3Client
 
@@ -13,10 +13,16 @@ if not (sid and skey and bucket):
     missing = [n for n, v in [('COS_SECRET_ID', sid), ('COS_SECRET_KEY', skey), ('COS_BUCKET', bucket)] if not v]
     print('缺少 COS 配置，无法上传：' + ', '.join(missing)); sys.exit(1)
 
+def _timeout(signum, frame):
+    print('警告：COS 上传整体超时（240s），本轮跳过，下轮定时自动补传', flush=True)
+    os._exit(0)  # 非守护工作线程可能卡在网络，直接退出避免被 join 拖死
+signal.signal(signal.SIGALRM, _timeout)
+signal.setitimer(signal.ITIMER_REAL, 240)
+
 _tls = threading.local()
 def client():
     if not hasattr(_tls, 'c'):
-        _tls.c = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https'))
+        _tls.c = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https', Timeout=20))
     return _tls.c
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 only_plugins = '--plugins-only' in sys.argv
@@ -97,9 +103,9 @@ def handle(item):
     if same_object(key, local):
         return ('skip', key, '')
     meta = {'md5': md5_file(local)}
-    for attempt in range(5):
+    for attempt in range(3):
         try:
-            if attempt < 4:
+            if attempt < 2:
                 client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=10, MAXThread=1)
             else:
                 # 分片反复失败时降级为单次 put_object，避免 multipart 残留拖垮后续重试
@@ -109,7 +115,7 @@ def handle(item):
         except Exception as e:
             if hasattr(_tls, 'c'):
                 del _tls.c  # 重建连接，避免复用失败的连接
-            if attempt < 4:
+            if attempt < 2:
                 time.sleep(2 ** attempt)
             else:
                 return ('err', key, str(e))
