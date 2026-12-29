@@ -487,10 +487,12 @@ code{color:var(--gold)}
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
-    <label>旧密码</label><input id="oldpwd" type="password">
-    <label>新密码</label><input id="newpwd" type="password">
-    <label>确认新密码</label><input id="newpwd2" type="password">
-    <div class="card-actions"><button id="savePwd"><i class="paw"></i>修改密码</button></div>
+    <label>当前账号</label><input id="curuser" disabled>
+    <label>新管理员账号（留空则不改）</label><input id="newuser" autocomplete="username" placeholder="3-24 位字母/数字/下划线/短横线">
+    <label>当前密码</label><input id="oldpwd" type="password" autocomplete="current-password">
+    <label>新密码（留空则不改）</label><input id="newpwd" type="password" autocomplete="new-password">
+    <label>确认新密码</label><input id="newpwd2" type="password" autocomplete="new-password">
+    <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
   </div>
   <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
     <p class="note" id="syncNote">面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
@@ -598,6 +600,7 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('accessTable').querySelectorAll('button[data-ip]').forEach(b=>b.onclick=()=>blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip));
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
   loadSync();
+  $('curuser').value=d.settings.admin_username;
   $('pwdWarn').style.display=d.must_change_pwd?'flex':'none';
   activate(location.hash.slice(1)||'overview',false);
   if(d.must_change_pwd && !sessionStorage.getItem('kx_pwd_warned')){
@@ -687,7 +690,7 @@ function renderPlugins(){
 $('pTypeBtn').onclick=e=>{e.stopPropagation();if(!$('pTypeMenu').children.length)renderCatMenu();$('pTypeWrap').classList.toggle('open');};
 document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))document.querySelectorAll('.cat-select.open').forEach(x=>x.classList.remove('open'));});
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
-$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){$('oldpwd').value=$('newpwd').value=$('newpwd2').value='';sessionStorage.removeItem('kx_pwd_warned');show('密码已修改，请重新登录');enter();}else show(d.msg||'失败');});
+$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newuser:$('newuser').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){const changedPwd=!!$('newpwd').value;$('oldpwd').value=$('newuser').value=$('newpwd').value=$('newpwd2').value='';if(changedPwd)sessionStorage.removeItem('kx_pwd_warned');show('已保存，请用新账号/密码重新登录');enter();}else show(d.msg||'失败');});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));

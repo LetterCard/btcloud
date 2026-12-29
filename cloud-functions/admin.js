@@ -196,13 +196,19 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   }
   if (path === '/admin/set' && req.method === 'POST') {
     const s = state.settings;
-    const newpwd = form.get('newpwd');
-    if (!newpwd) return json({ code: -1, msg: '仅支持修改密码' });
+    const newpwd = form.get('newpwd'), newuser = (form.get('newuser') || '').trim();
+    if (!newpwd && !newuser) return json({ code: -1, msg: '请填写新账号或新密码' });
     if (sha256(form.get('oldpwd') || '') !== s.admin_password) return json({ code: -1, msg: '旧密码不正确' });
-    if (newpwd !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
-    s.admin_password = sha256(newpwd);
-    s.session_version = crypto.randomBytes(8).toString('hex'); // 改密作废所有旧会话 Cookie
-    addOp(state, opIp, '修改密码', '');
+    if (newuser) {
+      if (!/^[a-zA-Z0-9_-]{3,24}$/.test(newuser)) return json({ code: -1, msg: '账号需 3-24 位字母/数字/下划线/短横线' });
+      s.admin_username = newuser;
+    }
+    if (newpwd) {
+      if (newpwd !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
+      s.admin_password = sha256(newpwd);
+    }
+    s.session_version = crypto.randomBytes(8).toString('hex'); // 账号/密码变更作废所有旧会话 Cookie
+    addOp(state, opIp, '更新管理员账号或密码', '');
     await saveState(state);
     return json({ code: 0 }, 200, { 'Set-Cookie': 'bt_admin=; Path=/; Max-Age=0' });
   }
