@@ -365,6 +365,14 @@ code{color:var(--gold)}
   .acl-search-wrap{flex:0 1 190px}
   .tip-bubble{width:auto;white-space:normal;max-width:calc(100vw - 40px)}
   .toast{max-width:calc(100vw - 32px);text-align:center}
+  th,td{padding:8px 6px;font-size:11px}
+  #pTable th:nth-child(3),#pTable td:nth-child(3),#pTable th:nth-child(5),#pTable td:nth-child(5),
+  #accessTable th:nth-child(4),#accessTable td:nth-child(4),
+  #syncTable th:nth-child(2),#syncTable td:nth-child(2),#syncTable th:nth-child(6),#syncTable td:nth-child(6){display:none}
+  #pTable table,#accessTable table,#syncTable table{width:100%;min-width:0}
+}
+@media(max-width:360px){
+  th,td{padding:6px 4px;font-size:10px}
 }
 </style>
 </head>
