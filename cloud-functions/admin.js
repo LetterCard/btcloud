@@ -37,12 +37,18 @@ export async function getAclFromBlob() {
 const COS_FILES_KEY = 'admin/cos_files.json';
 async function getCosFiles() {
   const list = await store().get(COS_FILES_KEY, { type: 'json' });
-  return Array.isArray(list) ? list : [];
+  if (Array.isArray(list) && list.length) return list;
+  // Blob 为空时从最近同步详情重建（skip=COS 已有、upload=本轮上传），零 COS 请求
+  const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
+  const names = [...new Set((logs.at(-1)?.details || [])
+    .filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name))];
+  if (names.length) await store().setJSON(COS_FILES_KEY, names).catch(() => {});
+  return names;
 }
 // 后台插件清单（直接取面板实时清单，实例内缓存 10 分钟）
 let catalogCache = null;
 export async function getPluginCatalog() {
-  if (catalogCache && catalogCache.t > now()) return catalogCache.d;
+  if (catalogCache && catalogCache.t > now()) return { ...catalogCache.d, cos: await getCosFiles() };
   const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), getCosFiles()]);
   if (!d) return catalogCache ? catalogCache.d : { type: [], list: [], cos: [] };
   const out = {
@@ -229,10 +235,12 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
       logs.push(progress.stat);
       await store().setJSON(SYNC_KEY, logs.slice(-50));
-      const uploaded = (progress.stat.details || []).filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name);
-      if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
       addOp(state, opIp, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
       await saveState(state);
+    }
+    if (progress && progress.stat) {
+      const uploaded = (progress.stat.details || []).filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name);
+      if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
     }
     return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), progress, logs: logs.slice(-20).reverse() });
   }
