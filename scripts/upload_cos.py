@@ -99,7 +99,12 @@ def handle(item):
     meta = {'md5': md5_file(local)}
     for attempt in range(5):
         try:
-            client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=5, MAXThread=2)
+            if attempt < 4:
+                client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=10, MAXThread=1)
+            else:
+                # 分片反复失败时降级为单次 put_object，避免 multipart 残留拖垮后续重试
+                with open(local, 'rb') as f:
+                    client().put_object(Bucket=bucket, Key=key, Body=f, Metadata=meta, ContentLength=os.path.getsize(local))
             return ('put', key, '')
         except Exception as e:
             if hasattr(_tls, 'c'):
@@ -151,8 +156,11 @@ if errors:
     if only_plugins or install_only:
         print(f'分片有 {len(errors)} 个文件未传，将由 cos job 兜底补传', flush=True)
     else:
-        print(f'共有 {len(errors)} 个文件上传失败，请重跑工作流补传', flush=True)
-        sys.exit(1)
+        fatal = [e for e in errors if not e.startswith('btcloud/install/')]
+        if fatal:
+            print(f'共有 {len(fatal)} 个插件文件上传失败，请重跑工作流补传', flush=True)
+            sys.exit(1)
+        print(f'面板包有 {len(errors)} 个上传失败，EO 静态站可直接回退，不阻断工作流', flush=True)
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
 if not (only_plugins or install_only):
