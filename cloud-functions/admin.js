@@ -186,7 +186,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     const access = await getAccess();
     return json({
       code: 0,
-      must_change_pwd: ['123456', 'admin'].some(p => sha256(p) === state.settings.admin_password),
+      must_change_pwd: sha256('admin') === state.settings.admin_password,
       settings: { admin_username: state.settings.admin_username },
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
