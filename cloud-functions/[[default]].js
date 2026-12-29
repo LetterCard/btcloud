@@ -178,7 +178,7 @@ export async function onRequest(context) {
     // 插件清单（面板实时）与插件包（COS 303）
     if (/^\/(api\/)?panel\/(get_soft_list|get_soft_list_test|get_plugin_list)$/.test(path)) {
       maybeAutoSync().catch(() => {});
-      const live = await Promise.race([getLivePluginList().catch(() => null), new Promise(r => setTimeout(r, 4000))]);
+      const live = await getLivePluginList().catch(() => null);
       if (live) return json(live);
       return json({ status: false, msg: '面板插件清单暂不可用' });
     }

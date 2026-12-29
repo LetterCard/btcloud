@@ -234,15 +234,22 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
 }
 
 // 客户端插件清单：优先面板 kaixin 实时拉取，补齐上游 save_plugin_list 的授权字段；失败由调用方回退静态清单
+const CATALOG_KEY = 'admin/plugin_catalog.json';
 let liveCache = { t: 0, d: null };
 export async function getLivePluginList() {
   if (liveCache.d && now() - liveCache.t < 600) return liveCache.d;
-  const d = await panelCall('get_plugin_list', {});
-  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) return null;
+  const cached = await store().get(CATALOG_KEY, { type: 'json' }).catch(() => null);
+  if (cached && cached.d && now() - Number(cached.t || 0) < 600) {
+    liveCache = { t: Number(cached.t), d: cached.d };
+    return cached.d;
+  }
+  const d = await panelCall('get_plugin_list', {}).catch(() => null);
+  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) return cached?.d || null;
   const c = crypto.createCipheriv('aes-128-cbc', Buffer.from('FB8upo8XMgP5by54'), Buffer.from('lOrrq3lNEURZNdK7'));
   d.aln = Buffer.concat([c.update('9999'), c.final()]).toString('base64');
   Object.assign(d, { ip: '127.0.0.1', serverid: '', beta: 0, uid: 1, skey: '', pro: -1, ltd: now() + 86400 * 3650 });
   for (const p of d.list) if ('endtime' in p) p.endtime = 0;
   liveCache = { t: now(), d };
+  await store().setJSON(CATALOG_KEY, { t: liveCache.t, d }).catch(() => {});
   return d;
 }
