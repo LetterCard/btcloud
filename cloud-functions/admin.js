@@ -3,7 +3,6 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import { getStore } from '@edgeone/pages-blob';
 import { CFG as cfg, GITHUB_REPO } from './data.js';
-import { cosJson } from './cos.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
@@ -38,11 +37,7 @@ export async function getAclFromBlob() {
 const COS_FILES_KEY = 'admin/cos_files.json';
 async function getCosFiles() {
   const list = await store().get(COS_FILES_KEY, { type: 'json' });
-  if (Array.isArray(list)) return list;
-  const old = await cosJson('config/cos_files.json').catch(() => null); // 仅首次迁移历史清单
-  if (!Array.isArray(old)) return [];
-  await store().setJSON(COS_FILES_KEY, old).catch(() => {});
-  return old;
+  return Array.isArray(list) ? list : [];
 }
 // 后台插件清单（直接取面板实时清单，实例内缓存 10 分钟）
 let catalogCache = null;
@@ -234,7 +229,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (progress && progress.stat && (!logs.length || logs[logs.length - 1].time !== progress.stat.time)) {
       logs.push(progress.stat);
       await store().setJSON(SYNC_KEY, logs.slice(-50));
-      const uploaded = (progress.stat.details || []).filter(x => x.status === 'upload').map(x => x.name);
+      const uploaded = (progress.stat.details || []).filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name);
       if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
       addOp(state, opIp, '同步插件到 COS', `上传${progress.stat.uploaded}/跳过${progress.stat.skipped}/失败${progress.stat.failed}`);
       await saveState(state);
