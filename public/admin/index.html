@@ -51,7 +51,8 @@ a{color:var(--gold);text-decoration:none}
 .acl-bar label{margin:0;color:var(--gold);font-size:13px;font-weight:800;white-space:nowrap}
 .acl-field textarea{border:0;box-shadow:none;border-radius:0;width:100%;height:260px;min-height:260px;resize:none;padding:12px 0 0;background:transparent}
 .acl-field textarea:focus{border:0;box-shadow:none}
-.acl-search{position:relative;flex:0 0 190px;width:190px;display:flex;align-items:center;padding:0 10px;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);transition:border-color .18s,box-shadow .18s}
+.acl-search-wrap{position:relative;flex:0 0 190px;width:190px}
+.acl-search{position:relative;width:100%;display:flex;align-items:center;padding:0 10px;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);transition:border-color .18s,box-shadow .18s}
 .acl-search:focus-within{border-color:var(--gold);box-shadow:0 0 14px rgba(255,209,0,.25)}
 .acl-search input{border:0;box-shadow:none;background:transparent;padding:6px 0;font-size:12px;border-radius:0;flex:1;min-width:0}
 .acl-search input:focus{border:0;box-shadow:none}
@@ -330,7 +331,7 @@ code{color:var(--gold)}
   .paw-trail{gap:6px}
   .paw-trail .paw{width:11px;height:11px}
   .acl-top{padding-top:16px}
-  .acl-search{flex:0 1 190px}
+  .acl-search-wrap{flex:0 1 190px}
   .tip-bubble{width:auto;white-space:normal;max-width:calc(100vw - 40px)}
   .toast{max-width:calc(100vw - 32px);text-align:center}
   th,td{padding:8px 6px;font-size:11px}
@@ -420,7 +421,7 @@ code{color:var(--gold)}
     <div class="quick"><div class="quick-grp"><a href="/"><i class="paw"></i>安装页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div><div class="quick-grp"><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span><a href="#security">← 设置页<i class="paw"></i></a></div></div>
   </div>
   <div class="card" id="acl" style="display:none"><div class="acl-top"><h2>IP 黑白名单 <span class="tip" tabindex="0">?<span class="tip-bubble">保存后最长 5 分钟内在所有云函数实例生效。</span></span></h2>
-    <div class="acl-tools"><div class="acl-search"><input id="blackKw" placeholder="搜索黑名单 IP"></div></div><span id="blackKwInfo"></span></div>
+    <div class="acl-tools"><div class="acl-search-wrap"><div class="acl-search"><input id="blackKw" placeholder="搜索黑名单 IP"></div></div><span id="blackKwInfo"></span></div>
     </div>
     <div class="acl-grid">
       <div class="acl-field"><div class="acl-bar"><label for="white">白名单（非空时仅允许名单内 IP）</label></div><textarea id="white"></textarea></div>
