@@ -233,23 +233,30 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }
 
-// 客户端插件清单：优先面板 kaixin 实时拉取，补齐上游 save_plugin_list 的授权字段；失败由调用方回退静态清单
+// 客户端插件清单：优先面板 kaixin 实时拉取，补齐授权字段；Blob 缓存 10 分钟，失败兜底最长 7 天
 const CATALOG_KEY = 'admin/plugin_catalog.json';
-let liveCache = { t: 0, d: null };
+const CATALOG_TTL = 600, CATALOG_MAX_STALE = 7 * 86400, CATALOG_FAIL_BACKOFF = 600;
+let liveCache = { t: 0, d: null, fail: 0 };
 export async function getLivePluginList() {
-  if (liveCache.d && now() - liveCache.t < 600) return liveCache.d;
+  if (liveCache.d && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
   const cached = await store().get(CATALOG_KEY, { type: 'json' }).catch(() => null);
-  if (cached && cached.d && now() - Number(cached.t || 0) < 600) {
-    liveCache = { t: Number(cached.t), d: cached.d };
+  const age = cached?.t ? now() - Number(cached.t) : Infinity;
+  const fallback = cached?.d && age < CATALOG_MAX_STALE ? cached.d : null;
+  if (cached?.d && age < CATALOG_TTL) {
+    liveCache = { t: Number(cached.t), d: cached.d, fail: 0 };
     return cached.d;
   }
+  if (liveCache.fail && now() - liveCache.fail < CATALOG_FAIL_BACKOFF) return fallback;
   const d = await panelCall('get_plugin_list', {}).catch(() => null);
-  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) return cached?.d || null;
+  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) {
+    liveCache.fail = now();
+    return fallback;
+  }
   const c = crypto.createCipheriv('aes-128-cbc', Buffer.from('FB8upo8XMgP5by54'), Buffer.from('lOrrq3lNEURZNdK7'));
   d.aln = Buffer.concat([c.update('9999'), c.final()]).toString('base64');
   Object.assign(d, { ip: '127.0.0.1', serverid: '', beta: 0, uid: 1, skey: '', pro: -1, ltd: now() + 86400 * 3650 });
   for (const p of d.list) if ('endtime' in p) p.endtime = 0;
-  liveCache = { t: now(), d };
+  liveCache = { t: now(), d, fail: 0 };
   await store().setJSON(CATALOG_KEY, { t: liveCache.t, d }).catch(() => {});
   return d;
 }
