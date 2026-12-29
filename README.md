@@ -76,7 +76,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
    - 环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选，默认桶域名，自定义域名需指向同一桶）、`ADMIN_SECRET`（可选，后台登录签名密钥，不填则自动生成随机密钥存 EO Blob）、`BT_URL` / `BT_KEY`（可选，用于后台「插件同步」页直连面板触发同步）；
      - Actions 负责同步面板包与清单，EO 云函数负责生成 303 预签名直链，缺任一侧都会导致大包下载 403；
      - 面板使用自签证书时，`BT_URL` 必须保持 `https://`（8888 是 HTTPS 端口，发 `http://` 会被直接 `ECONNRESET`），另加 Variables `BT_TLS_INSECURE=1` 让云函数跳过证书校验（仅自签场景开启，存在中间人风险；更推荐给面板配置受信任证书）；
-     - 同步分工：Actions 只同步上游面板包与插件清单；插件包解密直传 COS 全部由 EO 链路完成（访问插件列表 6 小时节流自动触发、后台手动触发），工作流不再连面板、不回传插件包；
+     - 同步分工：Actions 同步上游面板包（回传 COS 供 303 直链）与插件清单；插件包解密直传 COS 全部由 EO 链路完成（访问插件列表 6 小时节流自动触发、后台手动触发），工作流不再连面板、不回传插件包；
    - 「设置 → Git 管理」关联 `LetterCard/btcloud`；
    - 「构建部署配置」：根目录 `.`、输出目录 `.edgeone-dist`、编译命令 `npm run build`；
    - 绑定 `baota.1000.run`。
