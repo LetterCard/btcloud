@@ -158,9 +158,11 @@ th{color:var(--gold);font-weight:900}
 .toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-12px);background:#202127;border:1px solid var(--gold);color:var(--gold);padding:12px 20px;border-radius:999px;box-shadow:0 0 24px rgba(255,209,0,.25);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .note{color:#9a9a9a;font-size:12px;margin:12px 0 0}
-#licLevel{width:240px;max-width:100%;appearance:none;-webkit-appearance:none;background:#101115 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23FFD100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;border-radius:10px;color:var(--gold);font-weight:800;padding-right:36px;cursor:pointer}
+.lic-row{display:inline-flex;align-items:center;max-width:100%;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;overflow:hidden}
+.lic-row label{margin:0;padding:0 14px;background:#1a1b21;border-right:2px dashed rgba(255,209,0,.3);color:var(--gold);font-size:13px;font-weight:800;line-height:42px;white-space:nowrap}
+#licLevel{width:170px;height:42px;appearance:none;-webkit-appearance:none;background:#101115 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23FFD100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;box-shadow:none;border-radius:0;color:var(--gold);font-weight:800;font-size:13px;padding:0 34px 0 14px;cursor:pointer;outline:none}
 #licLevel option{background:#1a1b21;color:var(--txt)}
-#licLevel:focus{border-color:var(--gold);box-shadow:0 0 14px rgba(255,209,0,.25)}
+.lic-row:focus-within{box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
 .lic-note{margin:14px 0 0;padding:10px 14px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-left:3px solid var(--gold);border-radius:8px;color:#bbb;font-size:12px;line-height:1.8}
 .lic-note p{margin:0 0 6px}
 .lic-note p:last-child{margin:0}
@@ -460,7 +462,7 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="clearOps" class="danger"><i class="paw"></i>清空操作日志</button></div>
   </div>
   <div class="card" id="license" style="display:none"><h2>授权设置</h2>
-    <label>默认授权等级</label><select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select>
+    <div class="lic-row"><label for="licLevel">默认授权等级</label><select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select></div>
     <div class="lic-note">
       <p>控制内网服务器可安装的专业版 / 企业版插件范围；同步范围与授权等级各自独立。</p>
       <p>设为企业版时，请一并把「插件同步」页的同步范围设为企业版，否则企业版插件包尚未入库 COS。</p>
