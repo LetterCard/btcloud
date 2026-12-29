@@ -471,7 +471,7 @@ code{color:var(--gold)}
       </div>
       <input id="p_kw" placeholder="搜索名称或标识" style="flex:1">
       <span id="p_count" class="count-screen" title="当前显示 / 清单总数"></span>
-      <span id="pDetail" style="color:#bbb;white-space:nowrap;font-size:12px"></span>
+      <span id="pDetail" class="count-screen" title="已入库 / 应同步版本包"></span>
       <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
     </div>
     <div id="pTable"></div>
@@ -680,10 +680,13 @@ function renderPlugins(){
   $('pTotalWrap').style.display=filtered?'inline-flex':'none';
   setScreen($('pShown'),rows.length);
   if(filtered)setScreen($('pTotal'),(catalog.list||[]).length);
+  const detail=$('pDetail');
+  if(!detail.children.length)detail.innerHTML='<span class="scr-num" id="pStored"></span><span class="scr-sep">/</span><span class="scr-num" id="pVersions"></span><span class="scr-unit">版本包</span>';
   const syncable=rows.filter(p=>![5,10,12].includes(Number(p.type)));
   const versions=syncable.reduce((n,p)=>n+(p.versions||[]).length,0);
-  const stored=syncable.reduce((n,p)=>n+(p.versions||[]).filter(v=>cosSet.has(`${p.name}-${v.m_version}.${v.version}.zip`)).length,0);
-  $('pDetail').textContent=`${stored}/${versions} 版本包`;
+  const stored=syncable.reduce((n,p)=>n+(p.versions||[]).filter(v=>cosSet.has(`${p.name}-${v}.zip`)).length,0);
+  setScreen($('pStored'),stored);
+  setScreen($('pVersions'),versions);
   $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th><th>COS 入库</th></tr>'+rows.slice((pPage-1)*30,pPage*30).map(p=>{
     const ver=(p.versions||[])[0]||'-';
     const ok=cosSet.has(`${p.name}-${ver}.zip`);
