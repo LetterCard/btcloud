@@ -268,7 +268,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       logs.length = 0; logs.push(...fresh);
     }
     // 面板不可访问时只保留 EO 已有缓存，不采样写入，避免旧日志复活或耗时偏差
-    const p = await panelCall('get_progress', {});
+    const p = panelOk ? await panelCall('get_progress', {}) : null;
     const progress = p && p.status ? p.progress : null;
     const stat = panelOk ? logs[logs.length - 1] : (progress && progress.stat);
     if (stat) {
