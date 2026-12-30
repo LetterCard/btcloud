@@ -159,8 +159,10 @@ export async function onRequest(context) {
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
-    // 授权版本号：客户端面板定时比对，rev 变化时自动清 /tmp/bmac_* 缓存
-    if (path === '/api/panel/license_version') return json(await getLicenseState());
+    // 授权版本号：客户端低频比对，rev 变化时自动清 /tmp/bmac_* 缓存；边缘缓存 5 分钟合并大规模请求
+    if (path === '/api/panel/license_version') return new Response(JSON.stringify(await getLicenseState()), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+    });
 
     // 面板安装/更新脚本与大包：小脚本由静态站直出，大 zip 走 COS 303 预签名直链
     if (/^\/install\//.test(path)) {
