@@ -10,7 +10,7 @@
 
 ```
 专业版宝塔面板（默认上游，仅一台，装 kaixin）
-   │  官方加密包 → 本地 AES 解密去暗桩 → 直传 COS
+   │  官方插件包 → 本地适配处理 → 直传 COS
    ▼
 COS 私有桶（面板包 / 插件包，仅接受 EO 预签名访问）
    ▲
@@ -24,7 +24,7 @@ EdgeOne Makers（https://<你的域名>）
 
 - **客户端零感知上游**：安装、升级、插件清单、授权校验、插件下载全部指向 `https://<你的域名>`；大包由 EO 303 到 COS，客户端不接触专业版面板或任何第三方云端。
 - **上游插件源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
-- **维护边界**：上游 `flucont/btcloud` 发布新版时 GitHub Actions 自动同步面板包、替换域名并回传 COS；`kaixin` 的解密顺序、密钥派生与 25 条去暗桩替换均与上游 `BtPlugins.php` 逐行对齐，平时无需改动。
+- **维护边界**：上游 `flucont/btcloud` 发布新版时 GitHub Actions 自动同步面板包、替换域名并回传 COS；`kaixin` 的插件包处理流程与上游 `BtPlugins.php` 保持一致，平时无需改动。
 
 ## 一键部署（3 步）
 
@@ -51,7 +51,7 @@ EdgeOne Makers（https://<你的域名>）
 
 ### 3. 主面板与客户端
 
-主面板安装 `public/file/kaixin.zip` → `bt restart` → 插件设置页填写与上面同一套 COS 参数 → 「测试连接」→「立即同步」，将插件解密去暗桩后直传 COS。
+主面板安装 `public/file/kaixin.zip` → `bt restart` → 插件设置页填写与上面同一套 COS 参数 → 「测试连接」→「立即同步」，将插件包适配处理后直传 COS。
 
 客户端服务器一键安装 / 升级：
 
@@ -61,7 +61,7 @@ curl -sSO https://<你的域名>/install/install_panel.sh && bash install_panel.
 curl https://<你的域名>/install/update6.sh|bash
 ```
 
-首次登录后台访问 `https://<你的域名>/admin/`，默认 `admin / admin`（Cookie 24 小时、单会话、连续 5 次密码错误锁 5 分钟），首次登录强提醒修改账号与密码。授权设置页可切换授权等级、插件源并执行解密/去暗桩核验。
+首次登录后台访问 `https://<你的域名>/admin/`，默认 `admin / admin`（Cookie 24 小时、单会话、连续 5 次密码错误锁 5 分钟），首次登录强提醒修改账号与密码。授权设置页可切换授权等级、插件源并执行插件包核验。
 
 ## 目录结构
 
@@ -75,7 +75,7 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── [[default]].js            # 面板 API + COS 303 重定向
 │   ├── admin.js                  # 后台 API（Blob 状态层）
 │   ├── cos.js                    # COS v5 签名
-│   ├── third_check.js            # 插件源解密/去暗桩核验
+│   ├── third_check.js            # 插件源包体核验
 │   ├── config.json               # 站点与版本配置
 │   └── data.js                   # 自动生成的内联路由与授权数据
 ├── scripts/
@@ -94,12 +94,12 @@ curl https://<你的域名>/install/update6.sh|bash
 
 | 模式 | `bt_type` | 清单来源 | 插件包来源 | 面板同步 |
 |---|---|---|---|---|
-| 自建面板源（默认） | 0 | `BT_URL` / `BT_KEY` 指向的主面板 `kaixin.get_plugin_list` | 面板解密去暗桩后直传本云端 COS，EO 303 分发 | 支持后台手动、访问 6 小时节流自动触发 |
+| 自建面板源（默认） | 0 | `BT_URL` / `BT_KEY` 指向的主面板 `kaixin.get_plugin_list` | 面板适配处理后直传本云端 COS，EO 303 分发 | 支持后台手动、访问 6 小时节流自动触发 |
 | 第三方云端源 | 1 | `${bt_surl}api/panel/get_soft_list` | EO 303 转发至 `${bt_surl}down/download_plugin` | 不触发本机面板同步 |
 
 - 面板安装包与 `.pl` 校验始终由本云端分发，不受插件源切换影响。
 - 授权等级过滤、`get_plugin_auth`、客户端缓存逻辑在两种模式下通用；缓存按源隔离，切换后即时重新拉取。
-- 「核验解密与去暗桩」按当前源只读体检：自建面板源核验 COS 已入库的付费插件包，第三方云端源核验其在线包，不切换源。
+- 「插件包核验」按当前源只读体检：自建面板源核验 COS 已入库的付费插件包，第三方云端源核验其在线包，不切换源。
 - 若要求客户端**绝不直连第三方云端**，请勿启用 `bt_type=1`；需要时可将 EO 改为代理回传或转存 COS。
 
 ## 后台功能
@@ -116,3 +116,8 @@ curl https://<你的域名>/install/update6.sh|bash
 - 授权等级切换后，客户端面板缓存约 1 小时到期自动重拉，无需定时任务。
 - 插件源核验每次抽样 1 个付费插件，不穷举全部插件包。
 - 仅支持自用，请遵守上游项目声明。
+
+## 声明
+
+1. 本项目参考上游 `flucont/btcloud` 的第三方云端架构，仅以自用为目的，不得侵犯堡塔公司及其他第三方的知识产权和其他合法权利。
+2. 搭建与使用本项目需具备一定的编程与 Linux 运维基础。

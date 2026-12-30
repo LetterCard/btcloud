@@ -500,7 +500,7 @@ code{color:var(--gold)}
       <div id="btThirdTip" class="lic-tip" style="display:none">清单与插件包均从该云端获取，首页 URL 必须以 <code>/</code> 结尾；本机不再触发面板同步。</div>
     </div>
     <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
-    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权等级</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button><button id="saveThird"><i class="paw"></i>保存插件源</button></div>
+    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权等级</button><button id="checkThird"><i class="paw"></i>插件包核验</button><button id="saveThird"><i class="paw"></i>保存插件源</button></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
@@ -512,7 +512,7 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
   </div>
   <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
-    <p class="note" id="syncNote">面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
+    <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
     <div class="btn-row" style="margin-top:12px">
       <label style="margin:0;color:var(--gold)">同步范围</label>
       <div class="cat-select sync-select" id="scopeWrap">
@@ -634,17 +634,17 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
 let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
-    if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板解密同步；切换源请到「授权设置」。';
+    if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板同步；切换源请到「授权设置」。';
     else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
-    else $('syncNote').textContent='面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。';
+    else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
-    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
-    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
+    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
+    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
       $('syncBar').style.display='block';$('syncBarIn').style.width=pct+'%';
-      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 下架${p.unavailable||0} 解密${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
+      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 下架${p.unavailable||0} 适配${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
     }else{$('syncBar').style.display='none';$('syncProgress').textContent='';}
     $('doSync').classList.toggle('busy',running);
     if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
@@ -750,7 +750,7 @@ $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
 })).then(d=>show(d.code===0?($('btType').value==='1'?'插件源已保存：第三方云端':'插件源已保存：自建面板'):(d.msg||'失败')));
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
-  if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · <code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'已解密为明文':'仍为密文'}（${d.lines||0} 行）；去暗桩：${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}（对照 ${d.hookTotal||24} 条）</p>`;
+  if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · <code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>包体：${d.decoded?'已适配':'待适配'}（${d.lines||0} 行）；接口检查：${d.noauth?'通过':'发现 '+esc((d.hooks||[]).join('、'))}（对照 ${d.hookTotal||24} 条）</p>`;
   else el.innerHTML=`<p>${esc(d.msg||'核验失败')}</p>`;
 });
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));

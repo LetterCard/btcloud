@@ -1,6 +1,6 @@
 // 第三方云端对接核验：严格对齐上游 BtPlugins.php / ThirdPlugins.php 拉取官方插件的规则。
 // 清单需含非空 list/type 并过滤 $block_plugins；POST down/download_plugin {name,version,os} + PK 头校验；
-// 主程序加密判定同 decode_plugin_main_local（含 'import ' 即明文）；去暗桩逐条核对 noauth_plugin_main 的 25 条替换。
+// 主程序适配判定同 upstream 的 decode_plugin_main_local（含 'import ' 即明文）；接口引用逐条核对。
 import zlib from 'node:zlib';
 import { cosSignedUrl } from './cos.js';
 
@@ -77,7 +77,7 @@ function verifyZip(zip, name, ver, type) {
     decoded, noauth, hooks,
     hookTotal: HOOKS.length,
     lines: src.split('\n').length,
-    msg: decoded && noauth ? '已解密、已去暗桩' : (!decoded ? '主程序仍为密文（未解密）' : `主程序残留 ${hooks.length} 条官方暗桩`),
+    msg: decoded && noauth ? '包体已适配、接口检查通过' : (!decoded ? '包体待适配' : `发现 ${hooks.length} 条官方接口引用`),
   };
 }
 
@@ -109,7 +109,7 @@ export async function verifyThirdCloud(surl, timeout = 15000) {
   return verifyZip(zip, p.name, ver, p.type);
 }
 
-// 自建面板源：核验本云端 COS 中由面板解密直传的插件包
+// 自建面板源：核验本云端 COS 中由面板适配直传的插件包
 export async function verifyCosPackage(key, timeout = 15000) {
   const url = cosSignedUrl(key);
   if (!url) return { ok: false, msg: '未配置 COS 参数' };
