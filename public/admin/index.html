@@ -743,7 +743,7 @@ $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
 })).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';show('第三方云端对接设置已保存');}else show(d.msg||'失败');});
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
-  if(d.code===0)el.innerHTML=`<p>抽样插件：<code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'已解密为明文':'疑似密文'}（明文 ${d.lines||0} 行，密文特征 ${d.cipher||0} 行）；去暗桩：${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;
+  if(d.code===0)el.innerHTML=`<p>抽样插件：<code>${esc(d.plugin||'-')}</code>（type ${esc(d.type??'-')}，按上游规则优先专业版）· ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'含 import 明文（已解密）':'无 import 明文（未解密）'}，主程序 ${d.lines||0} 行；去暗桩：对照上游 ${d.hookTotal||24} 条暗桩 URL，${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;
   else el.innerHTML=`<p>${esc(d.msg||'核验失败')}</p>`;
 });
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
