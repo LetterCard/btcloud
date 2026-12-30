@@ -1,6 +1,6 @@
 # BTCloud（EdgeOne 无服务器版）
 
-宝塔面板第三方云端：用**一台**专业版面板作为上游插件源，借助 EdgeOne Makers + 腾讯云 COS 把授权、插件清单与安装包分发给内部多台服务器。无 MySQL、无 PHP 服务端、无分片，日常零维护。
+宝塔面板第三方云端：默认以**一台**专业版面板作为上游插件源（也可在后台切换为第三方云端源），借助 EdgeOne Makers + 腾讯云 COS 把授权、插件清单与安装包分发给内部多台服务器。无 MySQL、无 PHP 服务端、无分片，日常零维护。
 
 [![使用 EdgeOne Makers 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://edgeone.ai/makers/new?repository-url=YOUR_REPO_URL&build-command=npm%20run%20build&install-command=npm%20install&output-directory=.edgeone-dist&env=SITE_URL,COS_SECRET_ID,COS_SECRET_KEY,COS_BUCKET,COS_REGION,GITHUB_TOKEN,GITHUB_REPO,BT_URL,BT_KEY,BT_TLS_INSECURE)
 
@@ -9,7 +9,7 @@
 ## 架构与隔离边界
 
 ```
-专业版宝塔面板（仅一台，装 kaixin）
+专业版宝塔面板（默认上游，仅一台，装 kaixin）
    │  官方加密包 → 本地 AES 解密去暗桩 → 直传 COS
    ▼
 COS 私有桶（面板包 / 插件包，仅接受 EO 预签名访问）
