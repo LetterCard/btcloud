@@ -95,14 +95,14 @@ button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 button.busy{opacity:.6;pointer-events:none}
 .btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btn-row button{margin-top:0}
-#p_kw{flex:1 1 220px;min-width:180px}
-.filter-select{flex:0 0 145px}
+#p_kw{flex:1 1 200px;min-width:160px}
+.filter-select{flex:0 0 110px}
 input[type=checkbox]{appearance:none;width:18px;height:18px;flex:0 0 18px;padding:0;border:2px solid var(--ink);border-radius:5px;background:#101115;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35);display:inline-grid;place-content:center;cursor:pointer}
 input[type=checkbox]:checked{background:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 input[type=checkbox]:checked:before{content:"";width:9px;height:5px;border-left:2px solid #121317;border-bottom:2px solid #121317;transform:rotate(-45deg) translate(1px,-1px)}
-.sync-select{flex:0 0 210px}
+#scopeWrap{flex:0 0 210px}
 /* 猫耳自定义分类下拉 */
-.cat-select{position:relative;flex:0 0 200px}
+.cat-select{position:relative;flex:0 0 140px}
 .cat-trigger{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;border-radius:12px;color:var(--gold);font-size:13px;font-weight:800;cursor:pointer;margin:0;text-align:left}
 .cat-trigger:hover{transform:none;box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 var(--ink)}
 .cat-trigger .paw{width:14px;height:14px}
@@ -449,22 +449,20 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="saveAcl"><i class="paw"></i>保存名单</button><button id="clearBlack" class="danger"><i class="paw"></i>清空黑名单</button></div>
   </div>
   <div class="card" id="plugins" style="display:none"><h2>插件清单与 COS 状态</h2>
-    <div class="btn-row" style="margin-bottom:10px">
+    <div class="btn-row" style="margin-bottom:12px">
       <div class="cat-select" id="pTypeWrap">
         <button type="button" class="cat-trigger" id="pTypeBtn"><i class="paw"></i><span id="pTypeText">全部分类</span><i class="cat-arrow"></i></button>
         <div class="cat-menu" id="pTypeMenu"></div>
       </div>
       <input id="p_kw" placeholder="搜索名称或标识">
       <div class="cat-select filter-select" id="pFilterWrap">
-        <button type="button" class="cat-trigger" id="pFilterBtn"><i class="paw"></i><span id="pFilterText">仅已入库</span><i class="cat-arrow"></i></button>
+        <button type="button" class="cat-trigger" id="pFilterBtn"><i class="paw"></i><span id="pFilterText">全部</span><i class="cat-arrow"></i></button>
         <div class="cat-menu" id="pFilterMenu">
-          <button type="button" data-f="cos" class="on"><i class="paw"></i>仅已入库</button>
-          <button type="button" data-f="all"><i class="paw"></i>全部插件</button>
+          <button type="button" data-f="all" class="on"><i class="paw"></i>全部</button>
+          <button type="button" data-f="cos"><i class="paw"></i>已入库</button>
           <button type="button" data-f="miss"><i class="paw"></i>仅缺失</button>
         </div>
       </div>
-    </div>
-    <div class="btn-row" style="margin-bottom:12px">
       <span id="p_count" class="count-screen" title="当前显示 / 清单总数"></span>
       <span id="pDetail" class="count-screen" title="已入库 / 应同步版本包"></span>
       <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
@@ -682,7 +680,7 @@ function saveAcl(black,white,msg){return post('/admin/acl',{blacklist:black,whit
 function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名单');return;}$('black').value=[...l,ip].join('\n');saveAcl($('black').value,$('white').value,`已拉黑 ${ip}`);}
 function unblockIp(ip){$('black').value=blackList().filter(x=>x!==ip).join('\n');saveAcl($('black').value,$('white').value,`已移出 ${ip}`);}
 function clearLogs(type){return post('/admin/clear_logs',{type}).then(d=>{show(d.code===0?'已清空':(d.msg||'失败'));if(d.code===0)enter();});}
-let catalog={type:[],list:[],cos:[]}, pType=0, pFilter='cos', pPage=1, pTimer=null;
+let catalog={type:[],list:[],cos:[]}, pType=0, pFilter='all', pPage=1, pTimer=null;
 function loadPlugins(force){
   if(!force && catalog.list.length)return renderPlugins();
   $('pTable').innerHTML='<div style="color:#bbb;padding:14px">正在加载插件清单…</div>';
@@ -715,7 +713,7 @@ function renderPlugins(){
   const pages=Math.max(1,Math.ceil(rows.length/30));pPage=Math.min(pPage,pages);
   const cnt=$('p_count');
   if(!cnt.children.length)cnt.innerHTML='<span class="scr-num" id="pShown"></span><span id="pTotalWrap" style="display:none"><span class="scr-sep">/</span><span class="scr-num" id="pTotal"></span></span><span class="scr-unit">个插件</span>';
-  const filtered=!!(kw||tid||pFilter!=='cos');
+  const filtered=!!(kw||tid||pFilter!=='all');
   $('pTotalWrap').style.display=filtered?'inline-flex':'none';
   setScreen($('pShown'),rows.length);
   if(filtered)setScreen($('pTotal'),baseRows.length);
