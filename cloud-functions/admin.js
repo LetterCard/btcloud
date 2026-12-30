@@ -94,7 +94,7 @@ async function authed(req, state, sec) {
   const [user, exp, ver] = payload.split('\t');
   return user === state.settings.admin_username && Number(exp) > now() && (ver || '') === (state.settings.session_version || '');
 }
-const COOKIE_TTL = 12 * 3600; // 后台自用：12 小时绝对有效期，缩短泄露窗口
+const COOKIE_TTL = 24 * 3600; // 后台自用：24 小时绝对有效期，缩短泄露窗口
 function setCookie(user, sec, ver = '') {
   const exp = now() + COOKIE_TTL, payload = `${user}\t${exp}\t${ver}`;
   return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_TTL}`;
@@ -163,6 +163,33 @@ export async function maybeAutoSync() {
   }
   return false;
 }
+function entryCookie(entry, sec) {
+  const ttl = 24 * 3600, exp = now() + ttl, payload = `${entry}\t${exp}`;
+  return `bt_entry=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ttl}`;
+}
+// 后台安全入口门禁：未设置时放行；设置后必须先访问 /<entry> 换取 bt_entry Cookie 才能进 /admin
+export async function handleEntry(req, path, clientIp = 'unknown') {
+  const s = await getState();
+  const entry = (s.settings.entry || '').trim();
+  if (!/^[a-zA-Z0-9_-]{3,32}$/.test(entry)) return null;
+  let sec = process.env.ADMIN_SECRET || s.secret;
+  if (!sec) { sec = crypto.randomBytes(32).toString('hex'); s.secret = sec; await saveState(s); }
+  if (path === '/' + entry || path === '/' + entry + '/') {
+    return new Response(null, { status: 302, headers: {
+      Location: '/admin/', 'Set-Cookie': entryCookie(entry, sec), 'Cache-Control': 'no-store',
+    } });
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    const token = parseCookie(req, 'bt_entry');
+    const [payload, sig] = token.split('.');
+    const parts = payload ? payload.split('\t') : [];
+    if (!sig || sig !== hmac(payload, sec) || parts[0] !== entry || Number(parts[1] || 0) <= now()) {
+      return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
+  }
+  return null;
+}
+
 export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   const state = await getState();
   const opIp = clientIp || 'unknown';
@@ -215,13 +242,25 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     return json({
       code: 0,
       must_change_pwd: verifyPwd('admin', state.settings),
-      settings: { admin_username: state.settings.admin_username },
+      settings: { admin_username: state.settings.admin_username, entry: state.settings.entry || '' },
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
       access: access.slice(-100).reverse(),
       release: { version: cfg.new_version, update_msg: cfg.update_msg, update_date: cfg.update_date },
       stats: { ops: (state.ops || []).length, access: access.length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
+  }
+  if (path === '/admin/entry') {
+    if (req.method === 'POST') {
+      const entry = (form.get('entry') || '').trim();
+      if (entry && !/^[a-zA-Z0-9_-]{3,32}$/.test(entry)) return json({ code: -1, msg: '入口需 3-32 位字母/数字/下划线/短横线' });
+      if (['admin', 'api', 'install', 'down', 'panel', 'auth', 'bt_cert'].includes(entry.toLowerCase())) return json({ code: -1, msg: '该入口已被占用' });
+      state.settings.entry = entry;
+      addOp(state, opIp, '更新后台安全入口', entry || '已关闭');
+      await saveState(state);
+      return json({ code: 0, entry }, 200, entry ? { 'Set-Cookie': entryCookie(entry, sec) } : {});
+    }
+    return json({ code: 0, entry: state.settings.entry || '' });
   }
   if (path === '/admin/license') {
     if (req.method === 'POST') {

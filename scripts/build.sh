@@ -5,7 +5,7 @@ OUT=.edgeone-dist
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp -r public/* "$OUT/"
-rm -rf "$OUT/file"
+rm -rf "$OUT/file" "$OUT/admin"
 rm -f "$OUT"/install/src/panel6.zip "$OUT"/install/update/LinuxPanel-*.zip
 cp -r cloud-functions package.json "$OUT/"
 echo "已生成 $OUT"
