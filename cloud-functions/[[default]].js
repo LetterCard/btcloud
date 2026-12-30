@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getLicenseState } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -158,11 +158,6 @@ export async function onRequest(context) {
     // 黑白名单（对齐上游 checklist，存在 EO Blob）
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
-
-    // 授权版本号：客户端低频比对，rev 变化时自动清 /tmp/bmac_* 缓存；边缘缓存 5 分钟合并大规模请求
-    if (path === '/api/panel/license_version') return new Response(JSON.stringify(await getLicenseState()), {
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
-    });
 
     // 面板安装/更新脚本与大包：小脚本由静态站直出，大 zip 走 COS 303 预签名直链
     if (/^\/install\//.test(path)) {
