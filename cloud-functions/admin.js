@@ -15,7 +15,7 @@ export async function getLicenseLevel() {
 }
 const stamp = () => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
 const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), {
-  status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
+  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
 });
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const md5 = s => crypto.createHash('md5').update(String(s)).digest('hex');
@@ -84,7 +84,7 @@ async function authed(req, state, sec) {
 }
 function setCookie(user, sec, ver = '') {
   const exp = now() + 7 * 86400, payload = `${user}\t${exp}\t${ver}`;
-  return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}`;
+  return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${7 * 86400}`;
 }
 
 const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
@@ -261,14 +261,14 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
         await store().setJSON(SYNC_KEY, fresh);
         if (fresh.length) {
           const last = fresh[fresh.length - 1];
-          addOp(state, opIp, '同步插件到 COS', `上传${last.uploaded}/跳过${last.skipped}/失败${last.failed}`);
+          addOp(state, opIp, '同步插件到 COS', `上传${last.uploaded}/跳过${last.skipped}/失败${last.failed}/下架${last.unavailable || 0}`);
           await saveState(state);
         }
       }
       logs.length = 0; logs.push(...fresh);
     }
     // 面板不可访问时只保留 EO 已有缓存，不采样写入，避免旧日志复活或耗时偏差
-    const p = panelOk ? null : await panelCall('get_progress', {});
+    const p = await panelCall('get_progress', {});
     const progress = p && p.status ? p.progress : null;
     const stat = panelOk ? logs[logs.length - 1] : (progress && progress.stat);
     if (stat) {

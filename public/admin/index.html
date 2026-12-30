@@ -80,6 +80,7 @@ a{color:var(--gold);text-decoration:none}
 .card h2{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:17px;font-weight:900;color:var(--gold)}
 .card h2:before{content:"";width:16px;height:16px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+#syncStats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 .stat{position:relative;background:#101115;border:2px solid var(--ink);border-radius:12px;padding:14px;box-shadow:3px 3px 0 #0b0c0f;overflow:hidden}
 .stat b{display:block;font-size:22px;color:var(--gold)}
 .stat:after{content:"";position:absolute;right:8px;bottom:8px;width:26px;height:26px;background:rgba(255,209,0,.16);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
@@ -346,7 +347,7 @@ code{color:var(--gold)}
   th,td{padding:8px 6px;font-size:11px}
   #pTable th:nth-child(3),#pTable td:nth-child(3),#pTable th:nth-child(5),#pTable td:nth-child(5),
   #accessTable th:nth-child(4),#accessTable td:nth-child(4),
-  #syncTable th:nth-child(2),#syncTable td:nth-child(2),#syncTable th:nth-child(6),#syncTable td:nth-child(6){display:none}
+  #syncTable th:nth-child(2),#syncTable td:nth-child(2),#syncTable th:nth-child(7),#syncTable td:nth-child(7){display:none}
   #pTable table,#accessTable table,#syncTable table{width:100%;min-width:0}
 }
 @media(max-width:520px){
@@ -599,13 +600,13 @@ function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
-    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
-    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
+    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
+    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
       $('syncBar').style.display='block';$('syncBarIn').style.width=pct+'%';
-      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 解密${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
+      $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 下架${p.unavailable||0} 解密${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
     }else{$('syncBar').style.display='none';$('syncProgress').textContent='';}
     $('doSync').classList.toggle('busy',running);
     if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
@@ -667,7 +668,7 @@ function renderPlugins(){
   if(filtered)setScreen($('pTotal'),(catalog.list||[]).length);
   const detail=$('pDetail');
   if(!detail.children.length)detail.innerHTML='<span class="scr-num" id="pStored"></span><span class="scr-sep">/</span><span class="scr-num" id="pVersions"></span><span class="scr-unit">版本包</span>';
-  const syncable=rows.filter(p=>![5,10,12].includes(Number(p.type)));
+  const syncable=rows.filter(p=>![5,10].includes(Number(p.type)));
   const versions=syncable.reduce((n,p)=>n+(p.versions||[]).length,0);
   const stored=syncable.reduce((n,p)=>n+(p.versions||[]).filter(v=>cosSet.has(`${p.name}-${v}.zip`)).length,0);
   setScreen($('pStored'),stored);
