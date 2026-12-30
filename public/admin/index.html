@@ -109,13 +109,9 @@ input[type=checkbox]:checked:before{content:"";width:9px;height:5px;border-left:
 .cat-select.open .cat-arrow{transform:rotate(180deg)}
 .cat-menu{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:100%;max-height:300px;overflow:auto;background:#1a1b21;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),5px 5px 0 #0b0c0f;border-radius:12px;padding:6px}
 .cat-select.open .cat-menu{display:block}
-.cat-menu button{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--txt);font-size:13px;font-weight:600;box-shadow:none;justify-content:flex-start;text-align:left}
+.cat-menu button{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--txt);font-size:13px;font-weight:600;box-shadow:none;justify-content:center;text-align:center}
 .cat-menu button:hover{background:rgba(255,209,0,.14);transform:none;box-shadow:none}
 .cat-menu button.on{background:var(--gold);color:#121317;font-weight:900}
-.cat-menu button .paw{width:12px;height:12px;opacity:0}
-.cat-menu button.on .paw{opacity:1}
-.cat-menu .cat-num{margin-left:auto;color:#9a9a9a;font-size:11px;font-weight:700}
-.cat-menu button.on .cat-num{color:#121317;opacity:.7}
 /* COS 状态猫爪标记 */
 .cos-ok{display:inline-flex;align-items:center;gap:5px;color:var(--gold);font-weight:800;white-space:nowrap}
 .cos-ok .paw{filter:drop-shadow(0 0 5px rgba(255,209,0,.5))}
@@ -678,15 +674,18 @@ let catalog={type:[],list:[],cos:[]}, pType=0, pPage=1, pTimer=null;
 function loadPlugins(force){
   if(!force && catalog.list.length)return renderPlugins();
   $('pTable').innerHTML='<div style="color:#bbb;padding:14px">正在加载插件清单…</div>';
-  return fetch('/admin/plugins'+(force?'?force=1':'')).then(r=>r.json()).then(d=>{catalog=d;renderCatMenu();renderPlugins();}).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请点击刷新重试</div>';});
+  return fetch('/admin/plugins'+(force?'?force=1':'')).then(r=>r.json()).then(d=>{
+    (d.type||[]).forEach(t=>{if(t.title==='Docker应用')t.title='Docker';else if(t.title==='专业版应用')t.title='专业版';});
+    catalog=d;renderCatMenu();renderPlugins();
+  }).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请点击刷新重试</div>';});
 }
 $('pRefresh').onclick=e=>busy(e.currentTarget,()=>{catalog={type:[],list:[],cos:[]};pType=0;pPage=1;$('pTypeText').textContent='全部分类';return loadPlugins(true);});
 function renderCatMenu(){
   const counts={};
   (catalog.list||[]).forEach(p=>{const k=Number(p.type);counts[k]=(counts[k]||0)+1;});
-  const items=[{id:0,title:'全部分类',n:(catalog.list||[]).length},...(catalog.type||[]).filter(t=>counts[Number(t.id)]>0).map(t=>({...t,n:counts[Number(t.id)]}))];
+  const items=[{id:0,title:'全部分类'},...(catalog.type||[]).filter(t=>counts[Number(t.id)]>0)];
   if(!items.some(t=>Number(t.id)===Number(pType))){pType=0;$('pTypeText').textContent='全部分类';}
-  $('pTypeMenu').innerHTML=items.map(t=>`<button type="button" data-tid="${t.id}" class="${Number(pType)===Number(t.id)?'on':''}"><i class="paw"></i>${esc(t.title)}<span class="cat-num">${t.n}</span></button>`).join('');
+  $('pTypeMenu').innerHTML=items.map(t=>`<button type="button" data-tid="${t.id}" class="${Number(pType)===Number(t.id)?'on':''}">${esc(t.title)}</button>`).join('');
   $('pTypeMenu').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     pType=Number(b.dataset.tid);
     $('pTypeText').textContent=items.find(t=>Number(t.id)===pType).title;
