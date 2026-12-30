@@ -265,7 +265,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       } else if (tc.bt_type === 1 && tc.bt_surl) {
         r = await verifyThirdCloud(tc.bt_surl); source = 'third';
       } else {
-        // 自建面板源：从面板清单与 COS 入库清单交集抽一个付费插件包，核验面板解密去暗桩结果
+        // 自建面板源：从面板清单与 COS 入库清单交集抽一个付费插件包，核验面板适配结果
         const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), getCosFiles()]);
         const cosSet = new Set(cos || []);
         const items = (d?.list || []).filter(p => ![5, 10].includes(Number(p.type)) && p.versions?.length);
@@ -334,7 +334,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     const tc = await getThirdCloud();
     if (tc.bt_type === 1) {
       return json(req.method === 'POST'
-        ? { code: -1, msg: '当前使用第三方云端源，无需本机触发解密同步；插件包由该云端提供' }
+        ? { code: -1, msg: '当前使用第三方云端源，无需本机触发面板同步；插件包由该云端提供' }
         : { code: 0, configured: !!tc.bt_surl, source: 'third', progress: null, logs: [] });
     }
     const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
