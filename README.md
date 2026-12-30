@@ -75,7 +75,6 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── [[default]].js            # 面板 API + COS 303 重定向
 │   ├── admin.js                  # 后台 API（Blob 状态层）
 │   ├── cos.js                    # COS v5 签名
-│   ├── third_check.js            # 插件源包体核验
 │   ├── config.json               # 站点与版本配置
 │   └── data.js                   # 自动生成的内联路由与授权数据
 ├── scripts/

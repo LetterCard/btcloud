@@ -31,7 +31,7 @@ const repo = () => process.env.GITHUB_REPO || GITHUB_REPO;
 const authHeaders = () => process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
 
 // 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，兜底用）
-async function proxy(repoPath, filename = '') {
+async function proxy(repoPath) {
   if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
   const url = `https://raw.githubusercontent.com/${repo()}/main/${repoPath.replace(/^\/+/, '')}`;
   const up = await fetch(url, { headers: authHeaders(), signal: AbortSignal.timeout(60000) });
@@ -40,7 +40,6 @@ async function proxy(repoPath, filename = '') {
   for (const k of ['content-type', 'content-length', 'etag', 'last-modified']) {
     const v = up.headers.get(k); if (v) h.set(k, v);
   }
-  if (filename) h.set('Content-Disposition', `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`);
   return new Response(up.body, { status: 200, headers: h });
 }
 
