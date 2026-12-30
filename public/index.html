@@ -833,6 +833,9 @@
   </div>
   <script>
   (function(){
+    var origin=location.origin;
+    document.getElementById('cmd1').textContent='curl -sSO '+origin+'/install/install_panel.sh && bash install_panel.sh';
+    document.getElementById('cmd2').textContent='curl '+origin+'/install/update6.sh|bash';
     var m=document.getElementById('modal');
     var bs=document.querySelectorAll('.cmd-copy');
     function play(b, cls){
