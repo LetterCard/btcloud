@@ -631,12 +631,12 @@ function blockIp(ip){const l=blackList();if(l.includes(ip)){show('已在黑名�
 function unblockIp(ip){$('black').value=blackList().filter(x=>x!==ip).join('\n');saveAcl($('black').value,$('white').value,`已移出 ${ip}`);}
 function clearLogs(type){return post('/admin/clear_logs',{type}).then(d=>{show(d.code===0?'已清空':(d.msg||'失败'));if(d.code===0)enter();});}
 let catalog={type:[],list:[],cos:[]}, pType=0, pPage=1, pTimer=null;
-function loadPlugins(){
-  if(catalog.list.length)return renderPlugins();
+function loadPlugins(force){
+  if(!force && catalog.list.length)return renderPlugins();
   $('pTable').innerHTML='<div style="color:#bbb;padding:14px">正在加载插件清单…</div>';
-  return fetch('/admin/plugins').then(r=>r.json()).then(d=>{catalog=d;renderCatMenu();renderPlugins();}).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请点击刷新重试</div>';});
+  return fetch('/admin/plugins'+(force?'?force=1':'')).then(r=>r.json()).then(d=>{catalog=d;renderCatMenu();renderPlugins();}).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请点击刷新重试</div>';});
 }
-$('pRefresh').onclick=e=>busy(e.currentTarget,()=>{catalog={type:[],list:[],cos:[]};pType=0;pPage=1;$('pTypeText').textContent='全部分类';return loadPlugins();});
+$('pRefresh').onclick=e=>busy(e.currentTarget,()=>{catalog={type:[],list:[],cos:[]};pType=0;pPage=1;$('pTypeText').textContent='全部分类';return loadPlugins(true);});
 function renderCatMenu(){
   const items=[{id:0,title:'全部分类'},...(catalog.type||[])];
   $('pTypeMenu').innerHTML=items.map(t=>`<button type="button" data-tid="${t.id}" class="${Number(pType)===Number(t.id)?'on':''}"><i class="paw"></i>${esc(t.title)}</button>`).join('');

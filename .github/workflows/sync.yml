@@ -88,6 +88,5 @@ jobs:
           | 上游 Release | \`$TAG\` |
           | 国内 Linux 面板版本 | \`$VER\` |
           | 更新包 SHA256 | \`$HASH\` |
-          | 插件下载范围 | 1 · 专业版 |
           | 同步时间 | $(date '+%Y-%m-%d %H:%M:%S %Z') |
           EOF

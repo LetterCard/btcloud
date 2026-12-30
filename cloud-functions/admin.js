@@ -52,9 +52,9 @@ async function getCosFiles() {
 }
 // 后台插件清单（直接取面板实时清单，实例内缓存 10 分钟）
 let catalogCache = null;
-export async function getPluginCatalog() {
-  if (catalogCache && catalogCache.t > now()) return { ...catalogCache.d, cos: await getCosFiles() };
-  const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), getCosFiles()]);
+export async function getPluginCatalog(force = false) {
+  if (!force && catalogCache && catalogCache.t > now()) return { ...catalogCache.d, cos: await getCosFiles() };
+  const [d, cos] = await Promise.all([getLivePluginList(force).catch(() => null), getCosFiles()]);
   if (!d) return catalogCache ? catalogCache.d : { type: [], list: [], cos: [] };
   const out = {
     type: d.type || [],
@@ -243,7 +243,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   }
   if (path === '/admin/plugins') {
     maybeAutoSync().catch(() => {});
-    return json(await getPluginCatalog());
+    return json(await getPluginCatalog(new URL(req.url).searchParams.has('force')));
   }
   if (path === '/admin/sync') {
     const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
@@ -284,17 +284,17 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
 const CATALOG_KEY = 'admin/plugin_catalog.json';
 const CATALOG_TTL = 600, CATALOG_MAX_STALE = 7 * 86400, CATALOG_FAIL_BACKOFF = 600;
 let liveCache = { t: 0, d: null, fail: 0, level: '' };
-export async function getLivePluginList() {
+export async function getLivePluginList(force = false) {
   const level = await getLicenseLevel();
-  if (liveCache.d && liveCache.level === level && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
+  if (!force && liveCache.d && liveCache.level === level && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
   const cached = await store().get(CATALOG_KEY, { type: 'json' }).catch(() => null);
   const age = cached?.t ? now() - Number(cached.t) : Infinity;
   const fallback = cached?.d && cached.level === level && age < CATALOG_MAX_STALE ? cached.d : null;
-  if (cached?.d && cached.level === level && age < CATALOG_TTL) {
+  if (!force && cached?.d && cached.level === level && age < CATALOG_TTL) {
     liveCache = { t: Number(cached.t), d: cached.d, fail: 0, level };
     return cached.d;
   }
-  if (liveCache.fail && now() - liveCache.fail < CATALOG_FAIL_BACKOFF) return fallback;
+  if (!force && liveCache.fail && now() - liveCache.fail < CATALOG_FAIL_BACKOFF) return fallback;
   const d = await panelCall('get_plugin_list', {}).catch(() => null);
   if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) {
     liveCache.fail = now();
