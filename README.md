@@ -79,7 +79,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
 
 ## 后台
 
-访问 `https://baota.1000.run/admin/`，默认 `admin / admin`（会话 Cookie 24 小时、单会话，新登录作废旧 Cookie），首次登录会自动跳转「安全设置」提醒改密（改密后作废旧会话）。后台包含概览、插件列表（默认全部，可按已入库/仅缺失筛选）、插件同步、黑白名单（搜索 IP、一键拉黑/解除）、使用记录、操作日志、授权设置（含对齐上游的国内 Linux 第三方云端对接，不含 Windows / aaPanel 版）、安全设置。访问记录与同步统计写入独立 EO Blob，不写 GitHub；IP 仅取 EO 平台 `clientIp`，不信任 `X-Forwarded-For`。
+访问 `https://baota.1000.run/admin/`，默认 `admin / admin`（会话 Cookie 24 小时、单会话，新登录作废旧 Cookie），首次登录会自动跳转「安全设置」提醒改密（改密后作废旧会话）。后台包含概览、插件列表（默认全部，可按已入库/仅缺失筛选）、插件同步、黑白名单（搜索 IP、一键拉黑/解除）、使用记录、操作日志、授权设置（含对齐上游的国内 Linux 第三方云端对接与 EO 端解密/去暗桩核验，不含 Windows / aaPanel 版）、安全设置。访问记录与同步统计写入独立 EO Blob，不写 GitHub；IP 仅取 EO 平台 `clientIp`，不信任 `X-Forwarded-For`。
 
 ## 面板 kaixin 插件
 

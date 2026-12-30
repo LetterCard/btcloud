@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import { getStore } from '@edgeone/pages-blob';
 import { CFG as cfg, GITHUB_REPO } from './data.js';
+import { verifyThirdCloud } from './third_check.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
@@ -263,6 +264,19 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     }
     const d = await getThirdCloud();
     return json({ code: 0, ...d, bt_key: d.bt_key ? '***' : '' });
+  }
+  if (path === '/admin/third_cloud_check' && req.method === 'POST') {
+    const tc = await getThirdCloud();
+    const surl = (form.get('bt_surl') || tc.bt_surl || '').trim();
+    if (!/^https?:\/\/.+\/$/.test(surl)) return json({ code: -1, msg: '请先填写以 / 结尾的第三方云端首页 URL' });
+    try {
+      const r = await verifyThirdCloud(surl);
+      addOp(state, opIp, '核验第三方云端', `${r.plugin || '-'} ${r.msg || ''}`);
+      await saveState(state);
+      return json({ code: 0, ...r });
+    } catch (e) {
+      return json({ code: -1, msg: '核验失败：' + (e.message || '连接异常') });
+    }
   }
   if (path === '/admin/license') {
     if (req.method === 'POST') {

@@ -502,7 +502,8 @@ code{color:var(--gold)}
       <p>选「对接面板接口」时，此处 URL / 密钥优先于 EO 环境变量，留空则沿用环境变量；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。</p>
       <p>选「对接其他第三方云端」时按上游规则填写首页 URL（必须以 <code>/</code> 结尾）；插件包仍由本云端 COS 分发。</p>
     </div>
-    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button></div>
+    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button></div>
+    <div class="lic-note" id="thirdCheckResult" style="display:none"></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
@@ -740,6 +741,11 @@ $('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{leve
 $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
   bt_type:$('btType').value,bt_url:$('btUrl').value.trim(),bt_key:$('btKey').value.trim(),bt_surl:$('btSurl').value.trim()
 })).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';show('第三方云端对接设置已保存');}else show(d.msg||'失败');});
+$('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
+  const el=$('thirdCheckResult');el.style.display='block';
+  if(d.code===0)el.innerHTML=`<p>抽样插件：<code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'已解密为明文':'疑似密文'}（明文 ${d.lines||0} 行，密文特征 ${d.cipher||0} 行）；去暗桩：${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;
+  else el.innerHTML=`<p>${esc(d.msg||'核验失败')}</p>`;
+});
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
