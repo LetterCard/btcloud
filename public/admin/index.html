@@ -467,7 +467,7 @@ code{color:var(--gold)}
     <div class="lic-note">
       <p>控制内网服务器可安装的专业版 / 企业版插件范围；同步范围与授权等级各自独立。</p>
       <p>设为企业版时，请一并把「插件同步」页的同步范围设为企业版，否则企业版插件包尚未入库 COS。</p>
-      <p>面板授权缓存 24 小时，切换后可在目标服务器执行 <code>rm -f /tmp/bmac_*</code> 立即生效。</p>
+      <p>目标服务器每 2 分钟自动核对授权版本，切换后无需手动清理缓存；新装或重装 kaixin 插件后自动生效。</p>
     </div>
     <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button></div>
   </div>

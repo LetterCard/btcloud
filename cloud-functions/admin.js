@@ -9,10 +9,15 @@ const KEY = 'admin/state.json';
 const ACCESS_KEY = 'admin/access.json';
 const SYNC_KEY = 'admin/sync_log.json';
 const LICENSE_KEY = 'admin/license_level.json';
-export async function getLicenseLevel() {
+export async function getLicenseState() {
   const st = await store().get(LICENSE_KEY, { type: 'json' }).catch(() => null);
-  return ['free', 'pro', 'ltd'].includes(st?.level) ? st.level : 'ltd';
+  return {
+    level: ['free', 'pro', 'ltd'].includes(st?.level) ? st.level : 'ltd',
+    rev: Number(st?.rev || 1),
+    ts: Number(st?.ts || 0),
+  };
 }
+export async function getLicenseLevel() { return (await getLicenseState()).level; }
 const stamp = () => new Date(Date.now() + 8 * 3600_000).toISOString().replace('T', ' ').slice(0, 19);
 const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
@@ -203,7 +208,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (req.method === 'POST') {
       const level = form.get('level') || '';
       if (!['free', 'pro', 'ltd'].includes(level)) return json({ code: -1, msg: '授权等级无效' });
-      await store().setJSON(LICENSE_KEY, { level });
+      await store().setJSON(LICENSE_KEY, { level, rev: (await getLicenseState()).rev + 1, ts: now() });
       addOp(state, opIp, '更新授权等级', level);
       await saveState(state);
       return json({ code: 0 });

@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getLicenseState } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -134,6 +134,12 @@ const STUBS = {
   get_deplist: () => json([]),
   get_ip_info: () => json({}),
   check_cnip: () => text('False'),
+  // WAF 情报接口对齐上游返回结构；自用脱离官方，不下发官方情报数据
+  btwaf_getspiders: () => json({ status: true, data: [] }),
+  get_spider: () => json([]),
+  btwaf_getmalicious: () => json({ success: true, res: [] }),
+  get_malicious_ip_list: () => json({ status: true, msg: '', data: Buffer.from('[]').toString('hex') }),
+  download_plugin_main: () => json({ status: false, msg: '云端不存在该插件主文件' }),
 };
 
 export async function onRequest(context) {
@@ -152,6 +158,9 @@ export async function onRequest(context) {
     // 黑白名单（对齐上游 checklist，存在 EO Blob）
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
+
+    // 授权版本号：客户端面板定时比对，rev 变化时自动清 /tmp/bmac_* 缓存
+    if (path === '/api/panel/license_version') return json(await getLicenseState());
 
     // 面板安装/更新脚本与大包：小脚本由静态站直出，大 zip 走 COS 303 预签名直链
     if (/^\/install\//.test(path)) {
@@ -199,7 +208,7 @@ export async function onRequest(context) {
     }
 
     // 授权（hex post.data）
-    if (path === '/api/Auth/GetAuthToken' || path === '/Auth/GetAuthToken') {
+    if (path === '/api/Auth/GetAuthToken' || path === '/api/Auth/GetCloudToken' || path === '/Auth/GetAuthToken') {
       const arr = parseHex(form.get('data')); if (!arr) return json({ status: false, msg: '参数不能为空' });
       return json({ status: true, msg: '登录成功！', data: Buffer.from(JSON.stringify({ uid: 1, username: 'Administrator', address: '127.0.0.1', serverid: arr.serverid || '', access_key: rand(48), secret_key: rand(48), ukey: md5(String(now())), state: 1 })).toString('hex') });
     }
