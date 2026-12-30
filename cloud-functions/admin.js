@@ -1,4 +1,4 @@
-// 后台管理 API：全部状态合并存单个 Blob key，一次读写（不写 GitHub，避免触发 EO 构建）。
+// 后台管理 API：账号/ACL/日志/授权等级等状态存 EO Blob 多个 key（不写 GitHub，避免触发 EO 构建）。
 import crypto from 'node:crypto';
 import https from 'node:https';
 import { getStore } from '@edgeone/pages-blob';

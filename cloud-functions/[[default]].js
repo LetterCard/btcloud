@@ -149,16 +149,16 @@ export async function onRequest(context) {
     // 后台管理（状态存 EO Blob，不写 GitHub）
     if (path.startsWith('/admin/')) return await handleAdmin(req, path, form, ctx.ip);
 
-    // 黑白名单（对齐上游 checklist，TXT 存仓库 data/config/）
+    // 黑白名单（对齐上游 checklist，存在 EO Blob）
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
-    // 面板安装/更新脚本与大包：小脚本由静态站直出，仅大 zip 走 COS 303，未配 COS 时回退 GitHub
+    // 面板安装/更新脚本与大包：小脚本由静态站直出，大 zip 优先 COS 303，缺对象时回退 GitHub 仓库
     if (/^\/install\//.test(path)) {
       await logAccess(ctx.ip, 'install', path);
       const local = `public${path}`;
       return path.toLowerCase().endsWith('.zip')
-        ? (cosRedirect(path.slice(1)) || await proxy(local))
+        ? (await cosRedirect(path.slice(1)) || await proxy(local))
         : await proxy(local);
     }
 
@@ -186,7 +186,7 @@ export async function onRequest(context) {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
-      const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
+      const r = await cosRedirect(`plugins/package/${name}-${version}.zip`)
         || await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
       if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
@@ -194,7 +194,7 @@ export async function onRequest(context) {
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download' || path.toLowerCase() === '/api/plugin/download') {
       const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || form.get('fname') || form.get('filename') || '').replace(/\\/g, '/');
       if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
-      return cosRedirect(`plugins/other/${fname}`)
+      return await cosRedirect(`plugins/other/${fname}`)
         || await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());
     }
 

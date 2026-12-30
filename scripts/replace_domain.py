@@ -3,7 +3,7 @@
 import hashlib, json, os, sys, time, zipfile
 
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = (sys.argv[2] if len(sys.argv) > 2 else os.environ.get('SITE_URL', 'https://btcloud-kvkupz95.edgeone.run')).rstrip('/')
+SITE = (sys.argv[2] if len(sys.argv) > 2 else os.environ.get('SITE_URL', 'https://baota.1000.run')).rstrip('/')
 cfg = json.load(open(os.path.join(ROOT, 'cloud-functions/config.json')))
 V = cfg['new_version']
 ESC = SITE.replace('/', r'\/')

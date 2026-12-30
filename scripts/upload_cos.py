@@ -116,7 +116,7 @@ if errors:
         if fatal:
             print(f'共有 {len(fatal)} 个插件文件上传失败，请重跑工作流补传', flush=True)
             sys.exit(1)
-        print(f'面板包有 {len(errors)} 个上传失败，EO 静态站可直接回退，不阻断工作流', flush=True)
+        print(f'面板包有 {len(errors)} 个上传失败，EO 303 将回退 GitHub 仓库，不阻断工作流', flush=True)
 
 # 清理历史遗留的小脚本对象（静态站已直出，避免白占 COS 存储与上传配额）
 if not (only_plugins or install_only):
