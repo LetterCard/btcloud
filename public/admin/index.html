@@ -181,13 +181,9 @@ th{color:var(--gold);font-weight:900}
 .third-form div{display:flex;flex-direction:column;gap:5px}
 .third-form label{margin:0;color:#bbb;font-size:12px;font-weight:700}
 .third-form input{margin:0;width:100%}
-.lic-tip{margin:12px 0 0;color:#9a9a9a;font-size:12px;line-height:1.7;border-left:3px solid var(--gold);padding:6px 12px;background:rgba(255,209,0,.05);border-radius:0 8px 8px 0}
+.lic-tip{margin:12px 0 0;color:#9a9a9a;font-size:12px;line-height:1.7;padding:6px 12px;background:rgba(255,209,0,.05);border-radius:8px}
 .lic-tip code{color:var(--gold)}
 #licLevel,#btType{display:none}
-.lic-verify{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 4px}
-.lic-verify>button{min-width:220px;margin:0;padding:10px 22px;border-radius:12px;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;color:var(--gold);font-size:13px;font-weight:900}
-.lic-verify>button:hover{filter:none;transform:none;box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
-.lic-verify .lic-tip{width:100%;margin:0}
 .msg{color:var(--gold);font-size:13px;min-height:20px;margin-top:8px}
 code{color:var(--gold)}
 
@@ -344,7 +340,6 @@ code{color:var(--gold)}
   .card:before{left:14px}
   .card:after{right:14px}
   .card-actions{margin:16px -14px -16px}
-  .lic-verify>button{width:100%}
   .card h2{font-size:16px}
   .grid{gap:8px}
   .stat{padding:10px}
@@ -503,7 +498,6 @@ code{color:var(--gold)}
         <button type="button" class="lic-tier" data-v="pro"><b>专业版</b><small>含专业版插件</small></button>
         <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>全量企业版插件</small></button>
       </div>
-      <p class="lic-tip">切换后约 1 小时自动生效；设为企业版时，请同步把「插件同步」范围设为企业版。</p>
     </div>
     <div class="lic-sec">
       <h3 class="lic-sec-title">插件源<span class="lic-badge">二选一</span></h3>
@@ -518,11 +512,8 @@ code{color:var(--gold)}
       </div>
       <div id="btThirdTip" class="lic-tip" style="display:none">清单与插件包均从该云端获取，首页 URL 必须以 <code>/</code> 结尾；本机不再触发面板同步。</div>
     </div>
-    <div class="lic-verify">
-      <button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button>
-      <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
-    </div>
-    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权等级</button><button id="saveThird"><i class="paw"></i>保存插件源</button></div>
+    <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
+    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权等级</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button><button id="saveThird"><i class="paw"></i>保存插件源</button></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
