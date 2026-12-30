@@ -108,13 +108,13 @@ curl https://<你的域名>/install/update6.sh|bash
 
 以下预览均为虚构示例数据：
 
-| 概览 | 插件列表 |
+| 后台登录 | 概览 |
 |---|---|
-| ![概览](docs/preview-overview.png) | ![插件列表](docs/preview-plugins.png) |
+| ![后台登录](docs/preview-login.png) | ![概览](docs/preview-overview.png) |
 
-| 授权设置 | 插件同步 |
+| 黑白名单 | 安全设置 |
 |---|---|
-| ![授权设置](docs/preview-license.png) | ![插件同步](docs/preview-sync.png) |
+| ![黑白名单](docs/preview-acl.png) | ![安全设置](docs/preview-security.png) |
 
 ## 恢复默认
 
