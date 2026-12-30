@@ -19,6 +19,7 @@ jobs:
       - name: 同步上游面板包
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          GITHUB_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "::group::同步面板包与脚本"

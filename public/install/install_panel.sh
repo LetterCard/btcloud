@@ -16,7 +16,7 @@ if [ -f "$INSTALL_LOGFILE" ];then
 fi
 exec > >(tee -a "$INSTALL_LOGFILE") 2>&1 
 
-Btapi_Url='https://baota.1000.run'
+Btapi_Url='http://www.example.com'
 Check_Api=$(curl -Ss --connect-timeout 5 -m 2 $Btapi_Url/api/SetupCount)
 if [ "$Check_Api" != 'ok' ];then
 	Red_Error "此宝塔第三方云端无法连接，因此安装过程已中止！";
@@ -2385,7 +2385,7 @@ Get_Ip_Address(){
 		fi
 	fi
 
-	CN_CHECK=$(curl -sS --connect-timeout 10 -m 10 https://baota.1000.run/api/isCN)
+	CN_CHECK=$(curl -sS --connect-timeout 10 -m 10 http://www.example.com/api/isCN)
 	if [ "${CN_CHECK}" == "True" ];then
         echo "True" > /www/server/panel/data/domestic_ip.pl
 	else

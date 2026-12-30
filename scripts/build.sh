@@ -13,14 +13,16 @@ if [ -n "$SITE_URL" ]; then
   SITE_URL="$SITE_URL" node -e '
 const fs=require("fs"),path=require("path");
 const site=process.env.SITE_URL.replace(/\/+$/,"");
-for(const f of ["index.html","install/install_panel.sh","install/public.sh","install/update6.sh","install/update_panel.sh","cloud-functions/data.js"]){
+for(const f of ["index.html","install/install_panel.sh","install/public.sh","install/update6.sh","install/update_panel.sh"]){
   const p=path.join(".edgeone-dist",f);
   if(!fs.existsSync(p))continue;
   let s=fs.readFileSync(p,"utf8");
-  s=s.replace(/https:\/\/baota\.1000\.run/g,site).replace(/https:\\\/\\\/baota\.1000\.run/g,site.replace(/\//g,"\\/"));
+  s=s.replace(/http:\/\/www\.example\.com/g,site).replace(/http:\\\/\\\/www\.example\.com/g,site.replace(/\//g,"\\/"));
   fs.writeFileSync(p,s);
 }
 console.log("已按 SITE_URL 替换域名:",site);
 '
+else
+  echo "提示：未设置 SITE_URL，产物保留占位域名 http://www.example.com（EO 部署需配置 SITE_URL）"
 fi
 echo "已生成 $OUT"

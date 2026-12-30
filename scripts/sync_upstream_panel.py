@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_URL', '')
 if not SITE and '--local' not in sys.argv:
     print('缺少 SITE_URL（请在 GitHub Variables 配置）'); sys.exit(1)
-SITE = SITE.rstrip('/') or 'https://baota.1000.run'
+SITE = SITE.rstrip('/') or 'http://www.example.com'
 VER_FILE = os.path.join(ROOT, 'cloud-functions/upstream_version.json')
 
 def get(url, tries=3):

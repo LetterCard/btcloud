@@ -34,7 +34,7 @@ EdgeOne Makers（https://<你的域名>）
 
 | 环境变量 | 说明 |
 |---|---|
-| `SITE_URL` | 必填，`https://<你的域名>`；构建时自动替换脚本与云函数中的域名，无需改源码 |
+| `SITE_URL` | 必填，`https://<你的域名>`；源码统一使用上游占位 `http://www.example.com`，构建与同步时自动替换，无需改源码 |
 | `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与面板 `kaixin`、Actions 三处保持一致 |
 | `COS_BUCKET` / `COS_REGION` | 必填，COS 私有桶名与地域（桶策略允许 `btcloud/` 前缀的 Put/Head/Get/List） |
 | `GITHUB_TOKEN` | 必填，Contents 只读 PAT，供 EO 读取安装脚本与云函数代码 |

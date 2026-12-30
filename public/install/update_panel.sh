@@ -20,7 +20,7 @@ if [ "${Centos6Check}" ];then
 	exit 1
 fi 
 
-Btapi_Url='https://baota.1000.run'
+Btapi_Url='http://www.example.com'
 
 up_plugin=0
 
