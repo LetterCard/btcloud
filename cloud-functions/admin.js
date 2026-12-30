@@ -18,15 +18,27 @@ const json = (d, status = 200, headers = {}) => new Response(JSON.stringify(d), 
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
 });
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+const hashPwd = (pwd, salt) => crypto.scryptSync(String(pwd), salt, 32).toString('hex');
+const verifyPwd = (pwd, s) => !!(s.admin_salt && s.admin_password === hashPwd(pwd, s.admin_salt)
+  || s.legacy_sha256 && sha256(pwd) === s.legacy_sha256);
 const md5 = s => crypto.createHash('md5').update(String(s)).digest('hex');
 const now = () => Math.floor(Date.now() / 1000);
 const hmac = (s, sec) => crypto.createHmac('sha256', sec).update(String(s)).digest('hex');
-const defaults = () => ({
-  settings: { admin_username: 'admin', admin_password: sha256('admin'), session_version: '' },
-  blacklist: '', whitelist: '', ops: [],
-});
+const defaults = () => {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return { settings: { admin_username: 'admin', admin_password: hashPwd('admin', salt), admin_salt: salt, session_version: '', login_fail: 0, login_fail_ts: 0 },
+    blacklist: '', whitelist: '', ops: [] };
+};
 
-async function getState() { return (await store().get(KEY, { type: 'json' })) || defaults(); }
+async function getState() {
+  const s = (await store().get(KEY, { type: 'json' })) || defaults();
+  if (!s.settings.admin_salt) { // 旧无盐 sha256 数据：补随机盐并保留旧哈希，首次登录成功自动升级
+    s.settings.admin_salt = crypto.randomBytes(16).toString('hex');
+    s.settings.legacy_sha256 = s.settings.admin_password;
+    await saveState(s);
+  }
+  return s;
+}
 async function saveState(s) { await store().setJSON(KEY, s); }
 async function getAccess() { return (await store().get(ACCESS_KEY, { type: 'json' })) || []; }
 export async function appendAccess(ip, action, detail) {
@@ -176,7 +188,17 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (!slideOk) return json({ code: -1, msg: '滑动验证未通过' });
     const user = form.get('username') || '', pwd = form.get('password') || '';
     const s = state.settings;
-    if (user !== s.admin_username || sha256(pwd) !== s.admin_password) return json({ code: -1, msg: '用户名或密码错误' });
+    if (Number(s.login_fail || 0) >= 5 && now() - Number(s.login_fail_ts || 0) < 300) {
+      return json({ code: -1, msg: '密码错误次数过多，请 5 分钟后再试' });
+    }
+    if (user !== s.admin_username || !verifyPwd(pwd, s)) {
+      s.login_fail = Number(s.login_fail || 0) + 1;
+      s.login_fail_ts = now();
+      await saveState(state);
+      return json({ code: -1, msg: '用户名或密码错误' });
+    }
+    s.login_fail = 0; s.login_fail_ts = 0;
+    if (s.legacy_sha256) { s.admin_password = hashPwd(pwd, s.admin_salt); delete s.legacy_sha256; }
     addOp(state, opIp, '登录后台', user);
     await saveState(state);
     return json({ code: 0 }, 200, { 'Set-Cookie': setCookie(user, sec, s.session_version || '') });
@@ -190,7 +212,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     const access = await getAccess();
     return json({
       code: 0,
-      must_change_pwd: sha256('admin') === state.settings.admin_password,
+      must_change_pwd: verifyPwd('admin', state.settings),
       settings: { admin_username: state.settings.admin_username },
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
@@ -214,14 +236,16 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     const s = state.settings;
     const newpwd = form.get('newpwd'), newuser = (form.get('newuser') || '').trim();
     if (!newpwd && !newuser) return json({ code: -1, msg: '请填写新账号或新密码' });
-    if (sha256(form.get('oldpwd') || '') !== s.admin_password) return json({ code: -1, msg: '旧密码不正确' });
+    if (!verifyPwd(form.get('oldpwd') || '', s)) return json({ code: -1, msg: '旧密码不正确' });
     if (newuser) {
       if (!/^[a-zA-Z0-9_-]{3,24}$/.test(newuser)) return json({ code: -1, msg: '账号需 3-24 位字母/数字/下划线/短横线' });
       s.admin_username = newuser;
     }
     if (newpwd) {
       if (newpwd !== form.get('newpwd2')) return json({ code: -1, msg: '两次新密码不一致' });
-      s.admin_password = sha256(newpwd);
+      s.admin_salt = crypto.randomBytes(16).toString('hex');
+      s.admin_password = hashPwd(newpwd, s.admin_salt);
+      delete s.legacy_sha256;
     }
     s.session_version = crypto.randomBytes(8).toString('hex'); // 账号/密码变更作废所有旧会话 Cookie
     addOp(state, opIp, '更新管理员账号或密码', '');
