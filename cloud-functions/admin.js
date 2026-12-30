@@ -9,6 +9,18 @@ const KEY = 'admin/state.json';
 const ACCESS_KEY = 'admin/access.json';
 const SYNC_KEY = 'admin/sync_log.json';
 const LICENSE_KEY = 'admin/license_level.json';
+const THIRD_KEY = 'admin/third_cloud.json';
+const thirdDefault = { bt_type: 0, bt_url: '', bt_key: '', bt_surl: '', enbt_type: 0, enbt_url: '', enbt_key: '', enbt_surl: '' };
+let thirdMem = { t: 0, d: null };
+export async function getThirdCloud() {
+  if (thirdMem.d && now() - thirdMem.t < 60) return thirdMem.d;
+  thirdMem = { t: now(), d: { ...thirdDefault, ...(await store().get(THIRD_KEY, { type: 'json' }).catch(() => null) || {}) } };
+  return thirdMem.d;
+}
+async function getPanelCreds() {
+  const tc = await getThirdCloud();
+  return { url: (tc.bt_url || process.env.BT_URL || '').replace(/\/+$/, ''), key: tc.bt_key || process.env.BT_KEY || '' };
+}
 export async function getLicenseLevel() {
   const st = await store().get(LICENSE_KEY, { type: 'json' }).catch(() => null);
   return ['free', 'pro', 'ltd'].includes(st?.level) ? st.level : 'ltd';
@@ -104,8 +116,8 @@ const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
 const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
 
 async function panelCall(method, data = {}) {
-  const btUrl = (process.env.BT_URL || '').replace(/\/+$/, ''), btKey = process.env.BT_KEY || '';
-  if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
+  const { url: btUrl, key: btKey } = await getPanelCreds();
+  if (!btUrl || !btKey) return { status: false, msg: '请在第三方云端对接或 EO 环境变量配置 BT_URL / BT_KEY' };
   const t = now();
   const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), ...data });
   const u = `${btUrl}/plugin?action=a&name=kaixin&s=${method}`;
@@ -151,7 +163,8 @@ async function panelCall(method, data = {}) {
 const AUTO_KEY = 'admin/auto_sync.json';
 let autoMem = 0;
 export async function maybeAutoSync() {
-  if (!process.env.BT_URL || !process.env.BT_KEY) return false;
+  const { url, key } = await getPanelCreds();
+  if (!url || !key) return false;
   if (now() - autoMem < 300) return false; // 实例内 5 分钟最多检查一次
   autoMem = now();
   const st = (await store().get(AUTO_KEY, { type: 'json' })) || {};
@@ -222,6 +235,34 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       release: { version: cfg.new_version, update_msg: cfg.update_msg, update_date: cfg.update_date },
       stats: { ops: (state.ops || []).length, access: access.length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
+  }
+  if (path === '/admin/third_cloud') {
+    if (req.method === 'POST') {
+      const d = await getThirdCloud();
+      const out = { ...d };
+      for (const k of ['bt_type', 'enbt_type']) {
+        const v = Number(form.get(k));
+        if (![0, 1].includes(v)) return json({ code: -1, msg: '对接方式无效' });
+        out[k] = v;
+      }
+      for (const k of ['bt_url', 'enbt_url', 'bt_surl', 'enbt_surl']) {
+        const v = (form.get(k) || '').trim();
+        if (v && !/^https?:\/\//.test(v)) return json({ code: -1, msg: `${k} 需以 http:// 或 https:// 开头` });
+        if (k.endsWith('surl') && v && !v.endsWith('/')) return json({ code: -1, msg: '第三方云端首页 URL 必须以 / 结尾' });
+        out[k] = v;
+      }
+      for (const k of ['bt_key', 'enbt_key']) {
+        const v = (form.get(k) || '').trim();
+        if (v && v !== '***') out[k] = v;
+      }
+      await store().setJSON(THIRD_KEY, out);
+      thirdMem = { t: now(), d: out };
+      addOp(state, opIp, '更新第三方云端对接', `Linux:${out.bt_type ? out.bt_surl : '面板'} / aaPanel:${out.enbt_type ? out.enbt_surl : '面板'}`);
+      await saveState(state);
+      return json({ code: 0 });
+    }
+    const d = await getThirdCloud();
+    return json({ code: 0, ...d, bt_key: d.bt_key ? '***' : '', enbt_key: d.enbt_key ? '***' : '' });
   }
   if (path === '/admin/license') {
     if (req.method === 'POST') {
@@ -301,7 +342,8 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       const uploaded = (stat.details || []).filter(x => x.status === 'upload' || x.status === 'skip').map(x => x.name);
       if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
     }
-    return json({ code: 0, configured: !!(process.env.BT_URL && process.env.BT_KEY), progress, logs: logs.slice(-20).reverse() });
+    const { url, key } = await getPanelCreds();
+    return json({ code: 0, configured: !!(url && key), progress, logs: logs.slice(-20).reverse() });
   }
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }
