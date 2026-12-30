@@ -511,7 +511,7 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
   </div>
   <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
-    <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
+    <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板通讯插件设置页配置。</p>
     <div class="btn-row" style="margin-top:12px">
       <label style="margin:0;color:var(--gold)">同步范围</label>
       <div class="cat-select sync-select" id="scopeWrap">
@@ -634,8 +634,8 @@ let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板同步；切换源请到「授权设置」。';
-    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
-    else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。';
+    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板通讯插件设置页配置。';
+    else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板通讯插件设置页配置。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
     $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
