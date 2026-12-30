@@ -165,8 +165,7 @@ th{color:var(--gold);font-weight:900}
 .lic-sec{margin:0 0 18px;padding:16px 18px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-radius:12px}
 .lic-sec-title{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:14px;font-weight:900;color:var(--gold)}
 .lic-sec-title:before{content:"";width:14px;height:14px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
-.lic-badge{margin-left:auto;font-size:11px;font-weight:700;color:#9a9a9a;border:1px dashed rgba(255,209,0,.3);border-radius:999px;padding:3px 10px}
-.lic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lic-badge{margin-left:auto;font-size:11px;font-weight:700;color:#9a9a9a;border:1px dashed rgba(255,209,0,.3);border-radius:999px;padding:3px 10px}.lic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .lic-tier{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;background:#15161c;border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.22),2px 2px 0 #0b0c0f;color:var(--txt);cursor:pointer;text-align:left;margin:0;transition:.15s}
 .lic-tier:hover{transform:none;box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
 .lic-tier.on{background:linear-gradient(160deg,#FFE45C,#FFD100 60%,#E5A800);color:#121317;box-shadow:0 0 20px rgba(255,209,0,.3),3px 3px 0 #0b0c0f}
@@ -185,9 +184,10 @@ th{color:var(--gold);font-weight:900}
 .lic-tip{margin:12px 0 0;color:#9a9a9a;font-size:12px;line-height:1.7;border-left:3px solid var(--gold);padding:6px 12px;background:rgba(255,209,0,.05);border-radius:0 8px 8px 0}
 .lic-tip code{color:var(--gold)}
 #licLevel,#btType{display:none}
-.lic-check-row{display:flex;justify-content:center;margin:16px -22px 0;border-top:2px dashed rgba(255,209,0,.3);background:rgba(16,17,21,.6)}
-.lic-check-row button{width:100%;margin:0;padding:12px 16px;border:0;border-radius:0;background:transparent;color:var(--gold);box-shadow:none;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px}
-.lic-check-row button:hover{background:rgba(255,209,0,.14);filter:none;transform:none;box-shadow:none}
+.lic-verify{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 4px}
+.lic-verify>button{min-width:220px;margin:0;padding:10px 22px;border-radius:12px;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;color:var(--gold);font-size:13px;font-weight:900}
+.lic-verify>button:hover{filter:none;transform:none;box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
+.lic-verify .lic-tip{width:100%;margin:0}
 .msg{color:var(--gold);font-size:13px;min-height:20px;margin-top:8px}
 code{color:var(--gold)}
 
@@ -344,7 +344,7 @@ code{color:var(--gold)}
   .card:before{left:14px}
   .card:after{right:14px}
   .card-actions{margin:16px -14px -16px}
-  .lic-check-row{margin:16px -14px 0}
+  .lic-verify>button{width:100%}
   .card h2{font-size:16px}
   .grid{gap:8px}
   .stat{padding:10px}
@@ -496,31 +496,33 @@ code{color:var(--gold)}
   </div>
   <div class="card" id="license" style="display:none"><h2>授权设置</h2>
     <div class="lic-sec">
-      <h3 class="lic-sec-title">默认授权等级<span class="lic-badge">决定客户端可安装范围</span></h3>
+      <h3 class="lic-sec-title">授权等级<span class="lic-badge">客户端可安装范围</span></h3>
       <select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select>
       <div class="lic-grid" id="licTiers">
         <button type="button" class="lic-tier" data-v="free"><b>免费版</b><small>仅免费插件</small></button>
         <button type="button" class="lic-tier" data-v="pro"><b>专业版</b><small>含专业版插件</small></button>
         <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>全量企业版插件</small></button>
       </div>
-      <p class="lic-tip">切换后约 1 小时自动生效；设为企业版时请同步把「插件同步」范围设为企业版，否则企业版插件包尚未入库 COS。</p>
+      <p class="lic-tip">切换后约 1 小时自动生效；设为企业版时，请同步把「插件同步」范围设为企业版。</p>
     </div>
     <div class="lic-sec">
-      <h3 class="lic-sec-title">第三方云端对接<span class="lic-badge">对齐上游 · 仅 Linux</span></h3>
-      <select id="btType"><option value="0">对接宝塔面板接口</option><option value="1">对接其他第三方云端</option></select>
+      <h3 class="lic-sec-title">插件源<span class="lic-badge">二选一</span></h3>
+      <select id="btType"><option value="0">自建面板</option><option value="1">第三方云端</option></select>
       <div class="mode-grid" id="btModes">
-        <button type="button" class="mode-btn on" data-v="0">对接宝塔面板接口</button>
-        <button type="button" class="mode-btn" data-v="1">对接其他第三方云端</button>
+        <button type="button" class="mode-btn on" data-v="0">自建面板</button>
+        <button type="button" class="mode-btn" data-v="1">第三方云端</button>
       </div>
-      <div id="btEnvTip" class="lic-tip">面板 URL / 密钥由 EO 环境变量 <code>BT_URL</code> / <code>BT_KEY</code> 设置；面板自签证书时另设 <code>BT_TLS_INSECURE=1</code>。</div>
+      <div id="btEnvTip" class="lic-tip">面板 URL / 密钥由 EO 环境变量 <code>BT_URL</code> / <code>BT_KEY</code> 提供；自签证书另设 <code>BT_TLS_INSECURE=1</code>。</div>
       <div id="btThirdFields" class="third-form" style="display:none">
-        <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾"></div>
+        <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/（以 / 结尾）"></div>
       </div>
-      <p class="lic-tip">插件源二选一：对接面板时清单与同步由本机专业版面板提供、插件包入本云端 COS；对接第三方云端时清单与插件包均从该云端获取，本机不再触发面板同步。「核验解密与去暗桩」按当前源只读体检（自建面板核验 COS 已入库包，第三方云端核验其在线包），不切换源。</p>
+      <div id="btThirdTip" class="lic-tip" style="display:none">清单与插件包均从该云端获取，首页 URL 必须以 <code>/</code> 结尾；本机不再触发面板同步。</div>
     </div>
-    <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
-    <div class="lic-check-row"><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button></div>
-    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button></div>
+    <div class="lic-verify">
+      <button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button>
+      <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
+    </div>
+    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权等级</button><button id="saveThird"><i class="paw"></i>保存插件源</button></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
@@ -759,16 +761,17 @@ function toggleThirdFields(){
   $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $('btEnvTip').style.display=v==='0'?'block':'none';
   $('btThirdFields').style.display=v==='1'?'grid':'none';
+  $('btThirdTip').style.display=v==='1'?'block':'none';
 }
 $('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.onclick=()=>{$('licLevel').value=b.dataset.v;syncLicTiers();});
 $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{$('btType').value=b.dataset.v;toggleThirdFields();});
-$('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
+$('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权等级已保存':(d.msg||'失败')));
 $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
   bt_type:$('btType').value,bt_surl:$('btSurl').value.trim()
-})).then(d=>show(d.code===0?($('btType').value==='1'?'已切换为第三方云端源':'已切换为自建面板源（EO 变量）'):(d.msg||'失败')));
+})).then(d=>show(d.code===0?($('btType').value==='1'?'插件源已保存：第三方云端':'插件源已保存：自建面板'):(d.msg||'失败')));
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
-  if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · 抽样插件：<code>${esc(d.plugin||'-')}</code>${d.type!=='' && d.type!=null?`（type ${esc(d.type)}）`:''} · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'含 import 明文（已解密）':'无 import 明文（未解密）'}，主程序 ${d.lines||0} 行；去暗桩：对照上游 ${d.hookTotal||24} 条暗桩 URL，${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;
+  if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · <code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'已解密为明文':'仍为密文'}（${d.lines||0} 行）；去暗桩：${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}（对照 ${d.hookTotal||24} 条）</p>`;
   else el.innerHTML=`<p>${esc(d.msg||'核验失败')}</p>`;
 });
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
