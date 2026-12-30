@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getThirdCloud } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -142,6 +142,10 @@ const STUBS = {
   download_plugin_main: () => json({ status: false, msg: '云端不存在该插件主文件' }),
 };
 
+const thirdRedirect = (tc, tail) => tc?.bt_type === 1 && /^https?:\/\/.+\/$/.test(tc.bt_surl || '')
+  ? new Response(null, { status: 303, headers: { Location: tc.bt_surl.replace(/\/+$/, '') + '/' + tail, 'Cache-Control': 'public, max-age=300' } })
+  : null;
+
 export async function onRequest(context) {
   const req = context.request;
   const url = new URL(req.url);
@@ -186,12 +190,14 @@ export async function onRequest(context) {
       maybeAutoSync().catch(() => {});
       const live = await getLivePluginList().catch(() => null);
       if (live) return json(live);
-      return json({ status: false, msg: '面板插件清单暂不可用' });
+      return json({ status: false, msg: '插件清单暂不可用' });
     }
     if (path === '/down/download_plugin' || path === '/api/panel/download_plugin') {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
+      const tr = thirdRedirect(await getThirdCloud(), `down/download_plugin?name=${name}&version=${version}`);
+      if (tr) return tr;
       const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
         || await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
       if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
@@ -200,6 +206,8 @@ export async function onRequest(context) {
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download' || path.toLowerCase() === '/api/plugin/download') {
       const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || form.get('fname') || form.get('filename') || '').replace(/\\/g, '/');
       if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
+      const tr = thirdRedirect(await getThirdCloud(), `api/Pluginother/get_file?fname=${encodeURIComponent(fname)}`);
+      if (tr) return tr;
       return cosRedirect(`plugins/other/${fname}`)
         || await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());
     }

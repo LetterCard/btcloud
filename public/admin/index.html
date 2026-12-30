@@ -515,7 +515,7 @@ code{color:var(--gold)}
       <div id="btThirdFields" class="third-form" style="display:none">
         <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾"></div>
       </div>
-      <p class="lic-tip">此处 URL / 密钥优先于 EO 环境变量，留空则沿用；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。第三方云端首页 URL 必须以 <code>/</code> 结尾，插件包仍由本云端 COS 分发。</p>
+      <p class="lic-tip">插件源二选一：对接面板时清单与同步由本机专业版面板提供、插件包入本云端 COS；对接第三方云端时清单与插件包均从该云端获取，本机不再触发面板同步。URL / 密钥优先于 EO 环境变量，留空则沿用；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。「核验解密与去暗桩」仅做只读体检，不切换源。</p>
     </div>
     <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button></div>
     <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
@@ -652,7 +652,9 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
 let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
-    if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
+    if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板解密同步；切换源请到「授权设置」。';
+    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在「授权设置」填写宝塔面板 URL / 密钥，或在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
+    else $('syncNote').textContent='面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
     $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>解密</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
@@ -761,7 +763,7 @@ $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{$('btType')
 $('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
 $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
   bt_type:$('btType').value,bt_url:$('btUrl').value.trim(),bt_key:$('btKey').value.trim(),bt_surl:$('btSurl').value.trim()
-})).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';show('第三方云端对接设置已保存');}else show(d.msg||'失败');});
+})).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';show($('btType').value==='1'?'已切换为第三方云端源':'已切换为自建面板源');}else show(d.msg||'失败');});
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
   if(d.code===0)el.innerHTML=`<p>抽样插件：<code>${esc(d.plugin||'-')}</code>（type ${esc(d.type??'-')}，按上游规则优先专业版）· ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'含 import 明文（已解密）':'无 import 明文（未解密）'}，主程序 ${d.lines||0} 行；去暗桩：对照上游 ${d.hookTotal||24} 条暗桩 URL，${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;

@@ -164,6 +164,8 @@ async function panelCall(method, data = {}) {
 const AUTO_KEY = 'admin/auto_sync.json';
 let autoMem = 0;
 export async function maybeAutoSync() {
+  const tc = await getThirdCloud();
+  if (tc.bt_type === 1) return false; // 第三方云端源不由本机触发面板同步
   const { url, key } = await getPanelCreds();
   if (!url || !key) return false;
   if (now() - autoMem < 300) return false; // 实例内 5 分钟最多检查一次
@@ -327,6 +329,12 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     return json(await getPluginCatalog(new URL(req.url).searchParams.has('force')));
   }
   if (path === '/admin/sync') {
+    const tc = await getThirdCloud();
+    if (tc.bt_type === 1) {
+      return json(req.method === 'POST'
+        ? { code: -1, msg: '当前使用第三方云端源，无需本机触发解密同步；插件包由该云端提供' }
+        : { code: 0, configured: !!tc.bt_surl, source: 'third', progress: null, logs: [] });
+    }
     const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
     if (req.method === 'POST') {
       const d = await panelCall('start_sync', { scope: form.get('scope') || '1', force: form.get('force') || '0' });
@@ -357,7 +365,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       if (uploaded.length) await store().setJSON(COS_FILES_KEY, [...new Set([...await getCosFiles(), ...uploaded])]);
     }
     const { url, key } = await getPanelCreds();
-    return json({ code: 0, configured: !!(url && key), progress, logs: logs.slice(-20).reverse() });
+    return json({ code: 0, configured: !!(url && key), source: 'panel', progress, logs: logs.slice(-20).reverse() });
   }
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }
@@ -365,20 +373,31 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
 // 客户端插件清单：优先面板 kaixin 实时拉取，补齐授权字段；Blob 缓存 10 分钟，失败兜底最长 7 天
 const CATALOG_KEY = 'admin/plugin_catalog.json';
 const CATALOG_TTL = 600, CATALOG_MAX_STALE = 7 * 86400, CATALOG_FAIL_BACKOFF = 600;
-let liveCache = { t: 0, d: null, fail: 0, level: '' };
+let liveCache = { t: 0, d: null, fail: 0, level: '', src: '' };
 export async function getLivePluginList(force = false) {
   const level = await getLicenseLevel();
-  if (!force && liveCache.d && liveCache.level === level && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
+  const tc = await getThirdCloud();
+  const src = tc.bt_type === 1 ? `third:${tc.bt_surl || ''}` : 'panel';
+  if (!force && liveCache.d && liveCache.src === src && liveCache.level === level && now() - liveCache.t < CATALOG_TTL) return liveCache.d;
   const cached = await store().get(CATALOG_KEY, { type: 'json' }).catch(() => null);
   const age = cached?.t ? now() - Number(cached.t) : Infinity;
-  const fallback = cached?.d && cached.level === level && age < CATALOG_MAX_STALE ? cached.d : null;
-  if (!force && cached?.d && cached.level === level && age < CATALOG_TTL) {
-    liveCache = { t: Number(cached.t), d: cached.d, fail: 0, level };
+  const fallback = cached?.d && cached.src === src && cached.level === level && age < CATALOG_MAX_STALE ? cached.d : null;
+  if (!force && cached?.d && cached.src === src && cached.level === level && age < CATALOG_TTL) {
+    liveCache = { t: Number(cached.t), d: cached.d, fail: 0, level, src };
     return cached.d;
   }
   if (!force && liveCache.fail && now() - liveCache.fail < CATALOG_FAIL_BACKOFF) return fallback;
-  const d = await panelCall('get_plugin_list', {}).catch(() => null);
-  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) {
+  // 二选一：bt_type=1 走第三方云端清单（对齐 ThirdPlugins::get_plugin_list），否则走自建专业版面板
+  let d = null;
+  if (tc.bt_type === 1) {
+    if (/^https?:\/\/.+\/$/.test(tc.bt_surl)) {
+      d = await fetch(tc.bt_surl + 'api/panel/get_soft_list', { signal: AbortSignal.timeout(12000) })
+        .then(r => r.ok ? r.json() : null).catch(() => null);
+    }
+  } else {
+    d = await panelCall('get_plugin_list', {}).catch(() => null);
+  }
+  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type) || !d.list.length) {
     liveCache.fail = now();
     return fallback;
   }
@@ -395,7 +414,7 @@ export async function getLivePluginList(force = false) {
     return true;
   });
   for (const p of d.list) if ('endtime' in p) p.endtime = 0;
-  liveCache = { t: now(), d, fail: 0, level };
-  await store().setJSON(CATALOG_KEY, { t: liveCache.t, level, d }).catch(() => {});
+  liveCache = { t: now(), d, fail: 0, level, src };
+  await store().setJSON(CATALOG_KEY, { t: liveCache.t, level, src, d }).catch(() => {});
   return d;
 }
