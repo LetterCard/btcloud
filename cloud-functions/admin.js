@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import { getStore } from '@edgeone/pages-blob';
 import { CFG as cfg, GITHUB_REPO } from './data.js';
-import { verifyThirdCloud } from './third_check.js';
+import { verifyThirdCloud, verifyCosPackage } from './third_check.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
 const KEY = 'admin/state.json';
@@ -256,13 +256,28 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   }
   if (path === '/admin/third_cloud_check' && req.method === 'POST') {
     const tc = await getThirdCloud();
-    const surl = (form.get('bt_surl') || tc.bt_surl || '').trim();
-    if (!/^https?:\/\/.+\/$/.test(surl)) return json({ code: -1, msg: '请先填写以 / 结尾的第三方云端首页 URL' });
+    const input = (form.get('bt_surl') || '').trim();
+    let r, source;
     try {
-      const r = await verifyThirdCloud(surl);
-      addOp(state, opIp, '核验第三方云端', `${r.plugin || '-'} ${r.msg || ''}`);
+      if (input) {
+        if (!/^https?:\/\/.+\/$/.test(input)) return json({ code: -1, msg: '第三方云端首页 URL 需以 http(s):// 开头且以 / 结尾' });
+        r = await verifyThirdCloud(input); source = 'third';
+      } else if (tc.bt_type === 1 && tc.bt_surl) {
+        r = await verifyThirdCloud(tc.bt_surl); source = 'third';
+      } else {
+        // 自建面板源：从面板清单与 COS 入库清单交集抽一个付费插件包，核验面板解密去暗桩结果
+        const [d, cos] = await Promise.all([getLivePluginList().catch(() => null), getCosFiles()]);
+        const cosSet = new Set(cos || []);
+        const items = (d?.list || []).filter(p => ![5, 10].includes(Number(p.type)) && p.versions?.length);
+        const zipOf = p => `${p.name}-${p.versions[0].m_version}.${p.versions[0].version}.zip`;
+        const pick = items.find(p => [8, 12].includes(Number(p.type)) && cosSet.has(zipOf(p)))
+          || items.find(p => cosSet.has(zipOf(p)));
+        if (!pick) return json({ code: -1, msg: 'COS 入库清单中暂无可核验的插件包，请先执行插件同步' });
+        r = await verifyCosPackage('plugins/package/' + zipOf(pick)); source = 'panel';
+      }
+      addOp(state, opIp, '核验插件源', `${source} ${r.plugin || '-'} ${r.msg || ''}`);
       await saveState(state);
-      return json({ code: 0, ...r });
+      return json({ code: 0, source, ...r });
     } catch (e) {
       return json({ code: -1, msg: '核验失败：' + (e.message || '连接异常') });
     }

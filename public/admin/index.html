@@ -512,7 +512,7 @@ code{color:var(--gold)}
       <div id="btThirdFields" class="third-form" style="display:none">
         <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾"></div>
       </div>
-      <p class="lic-tip">插件源二选一：对接面板时清单与同步由本机专业版面板提供、插件包入本云端 COS；对接第三方云端时清单与插件包均从该云端获取，本机不再触发面板同步。「核验解密与去暗桩」仅做只读体检，不切换源。</p>
+      <p class="lic-tip">插件源二选一：对接面板时清单与同步由本机专业版面板提供、插件包入本云端 COS；对接第三方云端时清单与插件包均从该云端获取，本机不再触发面板同步。「核验解密与去暗桩」按当前源只读体检（自建面板核验 COS 已入库包，第三方云端核验其在线包），不切换源。</p>
     </div>
     <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button></div>
     <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
@@ -763,7 +763,7 @@ $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
 })).then(d=>show(d.code===0?($('btType').value==='1'?'已切换为第三方云端源':'已切换为自建面板源（EO 变量）'):(d.msg||'失败')));
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
-  if(d.code===0)el.innerHTML=`<p>抽样插件：<code>${esc(d.plugin||'-')}</code>（type ${esc(d.type??'-')}，按上游规则优先专业版）· ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'含 import 明文（已解密）':'无 import 明文（未解密）'}，主程序 ${d.lines||0} 行；去暗桩：对照上游 ${d.hookTotal||24} 条暗桩 URL，${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;
+  if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · 抽样插件：<code>${esc(d.plugin||'-')}</code>${d.type!=='' && d.type!=null?`（type ${esc(d.type)}）`:''} · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'含 import 明文（已解密）':'无 import 明文（未解密）'}，主程序 ${d.lines||0} 行；去暗桩：对照上游 ${d.hookTotal||24} 条暗桩 URL，${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;
   else el.innerHTML=`<p>${esc(d.msg||'核验失败')}</p>`;
 });
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));

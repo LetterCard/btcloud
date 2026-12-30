@@ -2,6 +2,7 @@
 // 清单需含非空 list/type 并过滤 $block_plugins；POST down/download_plugin {name,version,os} + PK 头校验；
 // 主程序加密判定同 decode_plugin_main_local（含 'import ' 即明文）；去暗桩逐条核对 noauth_plugin_main 的 25 条替换。
 import zlib from 'node:zlib';
+import { cosSignedUrl } from './cos.js';
 
 const BLOCK = ['dns', 'bt_boce', 'ssl_verify', 'firewall', 'KylinOperatingSystem',
   'KingdeeApusicDistributedCache', 'BorlandCacheServer', 'GBase8s',
@@ -60,6 +61,26 @@ function zipRead(buf, target) {
   return null;
 }
 
+function verifyZip(zip, name, ver, type) {
+  if (zip.subarray(0, 4).toString('hex') !== '504b0304') return { ok: false, msg: '下载内容不是有效 ZIP（PK 头 504b0304 校验失败）' };
+  // 对齐上游解压路径 {name}/{name}_main.py
+  const src = zipRead(zip, `${name}/${name}_main.py`);
+  if (!src) return { ok: false, msg: `压缩包内未找到 ${name}/${name}_main.py` };
+  // 对齐 BtPlugins::download_plugin_package 与 decode_plugin_main_local：>10 字节且含 'import ' 即明文
+  const decoded = src.length > 10 && src.includes('import ');
+  const hooks = HOOKS.filter(h => src.includes(h));
+  const noauth = !hooks.length;
+  return {
+    ok: decoded && noauth,
+    plugin: `${name}-${ver}`,
+    type,
+    decoded, noauth, hooks,
+    hookTotal: HOOKS.length,
+    lines: src.split('\n').length,
+    msg: decoded && noauth ? '已解密、已去暗桩' : (!decoded ? '主程序仍为密文（未解密）' : `主程序残留 ${hooks.length} 条官方暗桩`),
+  };
+}
+
 export async function verifyThirdCloud(surl, timeout = 15000) {
   const base = String(surl).replace(/\/+$/, '') + '/';
   const sig = AbortSignal.timeout(timeout);
@@ -85,21 +106,16 @@ export async function verifyThirdCloud(surl, timeout = 15000) {
   });
   if (!dr.ok) return { ok: false, msg: `插件包接口 HTTP ${dr.status}` };
   const zip = Buffer.from(await dr.arrayBuffer());
-  if (zip.subarray(0, 4).toString('hex') !== '504b0304') return { ok: false, msg: '下载内容不是有效 ZIP（PK 头 504b0304 校验失败）' };
-  // 对齐上游解压路径 {name}/{name}_main.py
-  const src = zipRead(zip, `${p.name}/${p.name}_main.py`);
-  if (!src) return { ok: false, msg: `压缩包内未找到 ${p.name}/${p.name}_main.py` };
-  // 对齐 BtPlugins::download_plugin_package 与 decode_plugin_main_local：>10 字节且含 'import ' 即明文
-  const decoded = src.length > 10 && src.includes('import ');
-  const hooks = HOOKS.filter(h => src.includes(h));
-  const noauth = !hooks.length;
-  return {
-    ok: decoded && noauth,
-    plugin: `${p.name}-${ver}`,
-    type: p.type,
-    decoded, noauth, hooks,
-    hookTotal: HOOKS.length,
-    lines: src.split('\n').length,
-    msg: decoded && noauth ? '已解密、已去暗桩' : (!decoded ? '主程序仍为密文（未解密）' : `主程序残留 ${hooks.length} 条官方暗桩`),
-  };
+  return verifyZip(zip, p.name, ver, p.type);
+}
+
+// 自建面板源：核验本云端 COS 中由面板解密直传的插件包
+export async function verifyCosPackage(key, timeout = 15000) {
+  const url = cosSignedUrl(key);
+  if (!url) return { ok: false, msg: '未配置 COS 参数' };
+  const r = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+  if (!r.ok) return { ok: false, msg: `COS 插件包 HTTP ${r.status}` };
+  const m = key.match(/plugins\/package\/(.+)-([0-9.]+)\.zip$/);
+  if (!m) return { ok: false, msg: '插件包路径格式不正确' };
+  return verifyZip(Buffer.from(await r.arrayBuffer()), m[1], m[2], '');
 }
