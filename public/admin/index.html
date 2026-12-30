@@ -161,22 +161,30 @@ th{color:var(--gold);font-weight:900}
 .toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-12px);background:#202127;border:1px solid var(--gold);color:var(--gold);padding:12px 20px;border-radius:999px;box-shadow:0 0 24px rgba(255,209,0,.25);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .note{color:#9a9a9a;font-size:12px;margin:12px 0 0}
-.lic-row{display:inline-flex;align-items:center;max-width:100%;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;overflow:hidden}
-.lic-row label{margin:0;padding:0 14px;background:#1a1b21;border-right:2px dashed rgba(255,209,0,.3);color:var(--gold);font-size:13px;font-weight:800;line-height:42px;white-space:nowrap}
-#licLevel,#btType{width:210px;height:42px;appearance:none;-webkit-appearance:none;background:#101115 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23FFD100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;box-shadow:none;border-radius:0;color:var(--gold);font-weight:800;font-size:13px;padding:0 34px 0 14px;cursor:pointer;outline:none}
-#licLevel option,#btType option{background:#1a1b21;color:var(--txt)}
-#licLevel{width:170px}
-.lic-row:focus-within{box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
-.third-box{margin-top:16px;padding:14px 16px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-radius:10px}
-.third-box h3{margin:0 0 12px;font-size:14px;color:var(--gold);font-weight:900;display:flex;align-items:center;gap:8px}
-.third-box h3:before{content:"";width:14px;height:14px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
-.third-box label{display:block;margin:10px 0 4px;color:#bbb;font-size:12px;font-weight:700}
-.third-box input{margin:0}
-.third-fields{margin-top:10px}
-.lic-note{margin:14px 0 0;padding:10px 14px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-left:3px solid var(--gold);border-radius:8px;color:#bbb;font-size:12px;line-height:1.8}
-.lic-note p{margin:0 0 6px}
-.lic-note p:last-child{margin:0}
-.lic-note code{color:var(--gold);background:rgba(255,209,0,.1);padding:1px 5px;border-radius:4px}
+/* 授权设置：满宽等级卡 + 对接表单 */
+.lic-sec{margin:0 0 18px;padding:16px 18px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-radius:12px}
+.lic-sec-title{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:14px;font-weight:900;color:var(--gold)}
+.lic-sec-title:before{content:"";width:14px;height:14px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
+.lic-badge{margin-left:auto;font-size:11px;font-weight:700;color:#9a9a9a;border:1px dashed rgba(255,209,0,.3);border-radius:999px;padding:3px 10px}
+.lic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lic-tier{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;background:#15161c;border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.22),2px 2px 0 #0b0c0f;color:var(--txt);cursor:pointer;text-align:left;margin:0;transition:.15s}
+.lic-tier:hover{transform:none;box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
+.lic-tier.on{background:linear-gradient(160deg,#FFE45C,#FFD100 60%,#E5A800);color:#121317;box-shadow:0 0 20px rgba(255,209,0,.3),3px 3px 0 #0b0c0f}
+.lic-tier b{font-size:16px;font-weight:900;display:flex;align-items:center;gap:6px}
+.lic-tier b:before{content:"";width:12px;height:12px;background:currentColor;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat;opacity:.65}
+.lic-tier small{font-size:11px;opacity:.75;line-height:1.4}
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mode-btn{padding:11px 14px;background:#15161c;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.22);color:var(--txt);font-size:13px;font-weight:800;cursor:pointer;margin:0;transition:.15s}
+.mode-btn:hover{transform:none;box-shadow:inset 0 0 0 1px var(--gold)}
+.mode-btn.on{background:var(--gold);color:#121317;box-shadow:0 0 16px rgba(255,209,0,.25)}
+.third-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:14px}
+.third-form .full{grid-column:1/-1}
+.third-form div{display:flex;flex-direction:column;gap:5px}
+.third-form label{margin:0;color:#bbb;font-size:12px;font-weight:700}
+.third-form input{margin:0;width:100%}
+.lic-tip{margin:12px 0 0;color:#9a9a9a;font-size:12px;line-height:1.7;border-left:3px solid var(--gold);padding:6px 12px;background:rgba(255,209,0,.05);border-radius:0 8px 8px 0}
+.lic-tip code{color:var(--gold)}
+#licLevel,#btType{display:none}
 .msg{color:var(--gold);font-size:13px;min-height:20px;margin-top:8px}
 code{color:var(--gold)}
 
@@ -340,6 +348,9 @@ code{color:var(--gold)}
   .tabs{gap:8px;margin-bottom:16px}
   .tabs a .plank{font-size:11px;padding:8px 2px}
   .btn-row{gap:8px}
+  .lic-grid,.mode-grid,.third-form{grid-template-columns:1fr}
+  .lic-sec{padding:14px}
+  .lic-badge{display:none}
   .cat-select{flex:1 1 130px}
   .cat-trigger{padding:8px 10px;font-size:12px}
   #p_kw{padding:8px 10px;min-width:100px}
@@ -480,30 +491,34 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="clearOps" class="danger"><i class="paw"></i>清空操作日志</button></div>
   </div>
   <div class="card" id="license" style="display:none"><h2>授权设置</h2>
-    <div class="lic-row"><label for="licLevel">默认授权等级</label><select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select></div>
-    <div class="lic-note">
-      <p>控制内网服务器可安装的专业版 / 企业版插件范围；同步范围与授权等级各自独立。</p>
-      <p>设为企业版时，请一并把「插件同步」页的同步范围设为企业版，否则企业版插件包尚未入库 COS。</p>
-      <p>面板授权缓存约 1 小时，切换后下次刷新插件列表即自动生效，无定时任务与额外轮询。</p>
-    </div>
-    <div class="third-box">
-      <h3>宝塔 Linux 面板接口设置</h3>
-      <div class="lic-row"><label for="btType">对接方式</label><select id="btType"><option value="0">对接宝塔面板接口</option><option value="1">对接其他第三方云端</option></select></div>
-      <div id="btPanelFields" class="third-fields">
-        <label>宝塔面板 URL</label><input id="btUrl" placeholder="https://159.75.230.216:8888">
-        <label>宝塔面板接口密钥</label><input id="btKey" type="password" placeholder="留空或 *** 表示不修改">
+    <div class="lic-sec">
+      <h3 class="lic-sec-title">默认授权等级<span class="lic-badge">决定客户端可安装范围</span></h3>
+      <select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select>
+      <div class="lic-grid" id="licTiers">
+        <button type="button" class="lic-tier" data-v="free"><b>免费版</b><small>仅免费插件</small></button>
+        <button type="button" class="lic-tier" data-v="pro"><b>专业版</b><small>含专业版插件</small></button>
+        <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>全量企业版插件</small></button>
       </div>
-      <div id="btThirdFields" class="third-fields" style="display:none">
-        <label>第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾">
-      </div>
+      <p class="lic-tip">切换后约 1 小时自动生效；设为企业版时请同步把「插件同步」范围设为企业版，否则企业版插件包尚未入库 COS。</p>
     </div>
-    <div class="lic-note">
-      <p>对齐上游「系统基本设置」的国内 Linux 面板第三方云端对接（不含 Windows / aaPanel 版）。</p>
-      <p>选「对接面板接口」时，此处 URL / 密钥优先于 EO 环境变量，留空则沿用环境变量；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。</p>
-      <p>选「对接其他第三方云端」时按上游规则填写首页 URL（必须以 <code>/</code> 结尾）；插件包仍由本云端 COS 分发。</p>
+    <div class="lic-sec">
+      <h3 class="lic-sec-title">第三方云端对接<span class="lic-badge">对齐上游 · 仅 Linux</span></h3>
+      <select id="btType"><option value="0">对接宝塔面板接口</option><option value="1">对接其他第三方云端</option></select>
+      <div class="mode-grid" id="btModes">
+        <button type="button" class="mode-btn on" data-v="0">对接宝塔面板接口</button>
+        <button type="button" class="mode-btn" data-v="1">对接其他第三方云端</button>
+      </div>
+      <div id="btPanelFields" class="third-form">
+        <div><label for="btUrl">宝塔面板 URL</label><input id="btUrl" placeholder="https://159.75.230.216:8888"></div>
+        <div><label for="btKey">宝塔面板接口密钥</label><input id="btKey" type="password" placeholder="留空或 *** 表示不修改"></div>
+      </div>
+      <div id="btThirdFields" class="third-form" style="display:none">
+        <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾"></div>
+      </div>
+      <p class="lic-tip">此处 URL / 密钥优先于 EO 环境变量，留空则沿用；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。第三方云端首页 URL 必须以 <code>/</code> 结尾，插件包仍由本云端 COS 分发。</p>
     </div>
     <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button></div>
-    <div class="lic-note" id="thirdCheckResult" style="display:none"></div>
+    <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
@@ -619,7 +634,7 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   }).join('')+'</table>';
   $('accessTable').querySelectorAll('button[data-ip]').forEach(b=>b.onclick=()=>blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip));
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
-  fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level)$('licLevel').value=d.level;}).catch(()=>{});
+  fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level){$('licLevel').value=d.level;syncLicTiers();}}).catch(()=>{});
   fetch('/admin/third_cloud').then(r=>r.json()).then(d=>{if(!d)return;
     $('btType').value=d.bt_type||0;
     $('btUrl').value=d.bt_url||'';$('btKey').value=d.bt_key||'';$('btSurl').value=d.bt_surl||'';
@@ -732,11 +747,17 @@ document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))docume
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
 $('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newuser:$('newuser').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){const changedPwd=!!$('newpwd').value;$('oldpwd').value=$('newuser').value=$('newpwd').value=$('newpwd2').value='';if(changedPwd)sessionStorage.removeItem('kx_pwd_warned');show('已保存，请用新账号/密码重新登录');enter();}else show(d.msg||'失败');});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
-function toggleThirdFields(){
-  $('btPanelFields').style.display=$('btType').value==='0'?'block':'none';
-  $('btThirdFields').style.display=$('btType').value==='1'?'block':'none';
+function syncLicTiers(){
+  $('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.classList.toggle('on',b.dataset.v===$('licLevel').value));
 }
-$('btType').onchange=toggleThirdFields;
+function toggleThirdFields(){
+  const v=$('btType').value;
+  $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('btPanelFields').style.display=v==='0'?'grid':'none';
+  $('btThirdFields').style.display=v==='1'?'grid':'none';
+}
+$('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.onclick=()=>{$('licLevel').value=b.dataset.v;syncLicTiers();});
+$('btModes').querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{$('btType').value=b.dataset.v;toggleThirdFields();});
 $('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
 $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
   bt_type:$('btType').value,bt_url:$('btUrl').value.trim(),bt_key:$('btKey').value.trim(),bt_surl:$('btSurl').value.trim()
