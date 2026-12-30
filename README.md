@@ -2,6 +2,10 @@
 
 宝塔面板第三方云端：用**一台**专业版面板作为上游插件源，借助 EdgeOne Makers + 腾讯云 COS 把授权、插件清单与安装包分发给内部多台服务器。无 MySQL、无 PHP 服务端、无分片，日常零维护。
 
+[![使用 EdgeOne Makers 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://edgeone.ai/makers/new?repository-url=YOUR_REPO_URL&build-command=npm%20run%20build&install-command=npm%20install&output-directory=.edgeone-dist&env=SITE_URL,COS_SECRET_ID,COS_SECRET_KEY,COS_BUCKET,COS_REGION,GITHUB_TOKEN,GITHUB_REPO,BT_URL,BT_KEY,BT_TLS_INSECURE)
+
+> 把按钮链接里的 `YOUR_REPO_URL` 换成你 Fork 后的仓库地址（URL 编码后）。构建配置已写在 `edgeone.json`，点击按钮即自动预填仓库、构建参数与环境变量列表。
+
 ## 架构与隔离边界
 
 ```
@@ -22,48 +26,30 @@ EdgeOne Makers（https://<你的域名>）
 - **上游插件源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
 - **维护边界**：上游 `flucont/btcloud` 发布新版时 GitHub Actions 自动同步面板包、替换域名并回传 COS；`kaixin` 的解密顺序、密钥派生与 25 条去暗桩替换均与上游 `BtPlugins.php` 逐行对齐，平时无需改动。
 
-## 一键部署
+## 一键部署（3 步）
 
-### 1. 准备
+### 1. 点上方按钮创建项目
 
-- EdgeOne Makers 项目与自定义域名；腾讯云 COS 私有桶（桶策略允许 `btcloud/` 前缀的 `PutObject`、`HeadObject`、`GetObject`、`ListBucket`）及 CAM 密钥。
-- 一台已绑定宝塔专业版账号且公网可达的面板（自签证书需另设 `BT_TLS_INSECURE=1`）。
-- 一个 GitHub 仓库，用于 EO 关联源码与 Actions 同步面板包。
+创建页会预填仓库与构建配置，只需填环境变量：
 
-### 2. 替换域名
-
-仓库中以下文件含实际部署域名与仓库标识，Fork 后替换为你自己的值（或将 `SITE_URL` 配到 Actions Variables，由同步脚本自动替换面板包与脚本）：
-
-| 文件 | 需要替换的内容 |
+| 环境变量 | 说明 |
 |---|---|
-| `scripts/replace_domain.py`、`scripts/sync_upstream_panel.py` | 默认 `SITE_URL` |
-| `cloud-functions/config.json`、`cloud-functions/data.js` | `github_repo`、`SITE_ORIGIN`、`GITHUB_REPO` |
-| `public/install/*.sh`、`public/index.html` | 脚本内的 `Btapi_Url` 与安装命令 |
+| `SITE_URL` | 必填，`https://<你的域名>`；构建时自动替换脚本与云函数中的域名，无需改源码 |
+| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与面板 `kaixin`、Actions 三处保持一致 |
+| `COS_BUCKET` / `COS_REGION` | 必填，COS 私有桶名与地域（桶策略允许 `btcloud/` 前缀的 Put/Head/Get/List） |
+| `GITHUB_TOKEN` | 必填，Contents 只读 PAT，供 EO 读取安装脚本与云函数代码 |
+| `GITHUB_REPO` | 必填，你的仓库 `owner/repo` |
+| `BT_URL` / `BT_KEY` | 自建面板源凭据：`https://<主面板地址>:8888` 与面板 `bt_key` |
+| `BT_TLS_INSECURE` | 可选，面板自签证书时填 `1`（存在中间人风险，更推荐受信任证书） |
+| `COS_DOMAIN` / `ADMIN_SECRET` | 可选，303 自定义域名 / 后台登录签名密钥（不填自动生成随机密钥存 Blob） |
 
-改完后执行 `npm run build` 生成 `.edgeone-dist`。
+点击「立即创建」，平台自动安装依赖、构建并上线。
 
-### 3. 配置 GitHub Actions
+### 2. 回传面板包到 COS
 
-仓库 → Settings → Secrets and variables → Actions：
+在 GitHub 仓库 Settings → Secrets and variables → Actions 填入 `COS_SECRET_ID` / `COS_SECRET_KEY`（Secrets）与 `SITE_URL` / `COS_BUCKET` / `COS_REGION` / `COS_DOMAIN`（Variables），手动 Run workflow 一次把面板包回传 COS。之后每天 03:17（UTC）自动检查上游 Release，仅在新版时产生一次提交。
 
-| 类型 | 名称 | 值 |
-|---|---|---|
-| Secrets | `COS_SECRET_ID` / `COS_SECRET_KEY` | CAM 密钥（与面板 `kaixin`、EO 三处必须一致） |
-| Variables | `SITE_URL` | `https://<你的域名>` |
-| Variables | `COS_BUCKET` / `COS_REGION` | 桶名与地域 |
-| Variables | `COS_DOMAIN`（可选） | 303 直链域名，默认桶域名 |
-
-手动 Run workflow 一次，把面板包回传 COS。之后每天 03:17（UTC）自动检查上游 Release，仅在新版时产生一次 git 提交。
-
-### 4. 配置 EdgeOne Makers
-
-环境变量：`GITHUB_TOKEN`（Contents 只读 PAT）、`COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION`、`COS_DOMAIN`（可选）、`ADMIN_SECRET`（可选，不填则自动生成随机密钥存 Blob）、`BT_URL` / `BT_KEY`（自建面板源凭据）、`BT_TLS_INSECURE=1`（仅面板自签证书时开启，存在中间人风险，更推荐受信任证书）。
-
-- 「设置 → Git 管理」关联你的仓库；
-- 「构建部署配置」：根目录 `.`、输出目录 `.edgeone-dist`、编译命令 `npm run build`；
-- 绑定你的域名并开启 HTTPS。
-
-### 5. 主面板与客户端
+### 3. 主面板与客户端
 
 主面板安装 `public/file/kaixin.zip` → `bt restart` → 插件设置页填写与上面同一套 COS 参数 → 「测试连接」→「立即同步」，将插件解密去暗桩后直传 COS。
 
@@ -75,9 +61,7 @@ curl -sSO https://<你的域名>/install/install_panel.sh && bash install_panel.
 curl https://<你的域名>/install/update6.sh|bash
 ```
 
-### 6. 首次登录后台
-
-访问 `https://<你的域名>/admin/`，默认 `admin / admin`（Cookie 24 小时、单会话、连续 5 次密码错误锁 5 分钟），首次登录强提醒修改账号与密码。授权设置页可切换授权等级、插件源并执行解密/去暗桩核验。
+首次登录后台访问 `https://<你的域名>/admin/`，默认 `admin / admin`（Cookie 24 小时、单会话、连续 5 次密码错误锁 5 分钟），首次登录强提醒修改账号与密码。授权设置页可切换授权等级、插件源并执行解密/去暗桩核验。
 
 ## 目录结构
 
@@ -100,7 +84,8 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── build_function_data.js    # 生成 data.js
 │   ├── upload_cos.py             # 上传面板包到 COS
 │   └── build.sh                  # 生成 .edgeone-dist
-└── .github/workflows/sync.yml    # 每日同步 + 摘要
+├── .github/workflows/sync.yml    # 每日同步 + 摘要
+└── edgeone.json                  # EO 一键部署构建配置
 ```
 
 ## 插件源（二选一）
