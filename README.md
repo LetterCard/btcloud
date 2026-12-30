@@ -106,6 +106,16 @@ curl https://<你的域名>/install/update6.sh|bash
 
 概览、插件列表（分类仅显示有数据项、支持搜索）、插件同步、黑白名单（搜索 IP、一键拉黑/解除）、使用记录、操作日志、授权设置、安全设置。访问记录与同步统计写入独立 EO Blob，不写 GitHub；IP 仅取 EO 平台 `clientIp`，不信任 `X-Forwarded-For`。
 
+以下预览均为虚构示例数据：
+
+| 概览 | 插件列表 |
+|---|---|
+| ![概览](docs/preview-overview.png) | ![插件列表](docs/preview-plugins.png) |
+
+| 授权设置 | 插件同步 |
+|---|---|
+| ![授权设置](docs/preview-license.png) | ![插件同步](docs/preview-sync.png) |
+
 ## 恢复默认
 
 删除 EO Blob 命名空间 `btcloud` 即恢复出厂设置：账号密码回到 `admin / admin`、授权等级回到企业版、插件源回到自建面板，历史日志与黑白名单清空，旧 Cookie 失效。COS 上的面板包与插件包不受影响，下次访问自动重建命名空间与清单缓存。
