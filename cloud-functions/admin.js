@@ -94,9 +94,10 @@ async function authed(req, state, sec) {
   const [user, exp, ver] = payload.split('\t');
   return user === state.settings.admin_username && Number(exp) > now() && (ver || '') === (state.settings.session_version || '');
 }
+const COOKIE_TTL = 12 * 3600; // 后台自用：12 小时绝对有效期，缩短泄露窗口
 function setCookie(user, sec, ver = '') {
-  const exp = now() + 7 * 86400, payload = `${user}\t${exp}\t${ver}`;
-  return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${7 * 86400}`;
+  const exp = now() + COOKIE_TTL, payload = `${user}\t${exp}\t${ver}`;
+  return `bt_admin=${encodeURIComponent(`${payload}.${hmac(payload, sec)}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_TTL}`;
 }
 
 const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
@@ -198,6 +199,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       return json({ code: -1, msg: '用户名或密码错误' });
     }
     s.login_fail = 0; s.login_fail_ts = 0;
+    s.session_version = crypto.randomBytes(8).toString('hex'); // 单会话：新登录立即作废旧 Cookie
     if (s.legacy_sha256) { s.admin_password = hashPwd(pwd, s.admin_salt); delete s.legacy_sha256; }
     addOp(state, opIp, '登录后台', user);
     await saveState(state);
