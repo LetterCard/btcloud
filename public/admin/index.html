@@ -508,14 +508,11 @@ code{color:var(--gold)}
         <button type="button" class="mode-btn on" data-v="0">对接宝塔面板接口</button>
         <button type="button" class="mode-btn" data-v="1">对接其他第三方云端</button>
       </div>
-      <div id="btPanelFields" class="third-form">
-        <div><label for="btUrl">宝塔面板 URL</label><input id="btUrl" placeholder="https://159.75.230.216:8888"></div>
-        <div><label for="btKey">宝塔面板接口密钥</label><input id="btKey" type="password" placeholder="留空或 *** 表示不修改"></div>
-      </div>
+      <div id="btEnvTip" class="lic-tip">面板 URL / 密钥由 EO 环境变量 <code>BT_URL</code> / <code>BT_KEY</code> 设置；面板自签证书时另设 <code>BT_TLS_INSECURE=1</code>。</div>
       <div id="btThirdFields" class="third-form" style="display:none">
         <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾"></div>
       </div>
-      <p class="lic-tip">插件源二选一：对接面板时清单与同步由本机专业版面板提供、插件包入本云端 COS；对接第三方云端时清单与插件包均从该云端获取，本机不再触发面板同步。URL / 密钥优先于 EO 环境变量，留空则沿用；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。「核验解密与去暗桩」仅做只读体检，不切换源。</p>
+      <p class="lic-tip">插件源二选一：对接面板时清单与同步由本机专业版面板提供、插件包入本云端 COS；对接第三方云端时清单与插件包均从该云端获取，本机不再触发面板同步。「核验解密与去暗桩」仅做只读体检，不切换源。</p>
     </div>
     <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权设置</button><button id="saveThird"><i class="paw"></i>保存对接设置</button><button id="checkThird"><i class="paw"></i>核验解密与去暗桩</button></div>
     <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
@@ -637,7 +634,7 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level){$('licLevel').value=d.level;syncLicTiers();}}).catch(()=>{});
   fetch('/admin/third_cloud').then(r=>r.json()).then(d=>{if(!d)return;
     $('btType').value=d.bt_type||0;
-    $('btUrl').value=d.bt_url||'';$('btKey').value=d.bt_key||'';$('btSurl').value=d.bt_surl||'';
+    $('btSurl').value=d.bt_surl||'';
     toggleThirdFields();
   }).catch(()=>{});
   loadSync();
@@ -653,7 +650,7 @@ let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板解密同步；切换源请到「授权设置」。';
-    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在「授权设置」填写宝塔面板 URL / 密钥，或在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
+    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板 kaixin 插件设置页配置。';
     else $('syncNote').textContent='面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>解密去暗桩</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
@@ -755,15 +752,15 @@ function syncLicTiers(){
 function toggleThirdFields(){
   const v=$('btType').value;
   $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  $('btPanelFields').style.display=v==='0'?'grid':'none';
+  $('btEnvTip').style.display=v==='0'?'block':'none';
   $('btThirdFields').style.display=v==='1'?'grid':'none';
 }
 $('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.onclick=()=>{$('licLevel').value=b.dataset.v;syncLicTiers();});
 $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{$('btType').value=b.dataset.v;toggleThirdFields();});
 $('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
 $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
-  bt_type:$('btType').value,bt_url:$('btUrl').value.trim(),bt_key:$('btKey').value.trim(),bt_surl:$('btSurl').value.trim()
-})).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';show($('btType').value==='1'?'已切换为第三方云端源':'已切换为自建面板源');}else show(d.msg||'失败');});
+  bt_type:$('btType').value,bt_surl:$('btSurl').value.trim()
+})).then(d=>show(d.code===0?($('btType').value==='1'?'已切换为第三方云端源':'已切换为自建面板源（EO 变量）'):(d.msg||'失败')));
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
   if(d.code===0)el.innerHTML=`<p>抽样插件：<code>${esc(d.plugin||'-')}</code>（type ${esc(d.type??'-')}，按上游规则优先专业版）· ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>解密：${d.decoded?'含 import 明文（已解密）':'无 import 明文（未解密）'}，主程序 ${d.lines||0} 行；去暗桩：对照上游 ${d.hookTotal||24} 条暗桩 URL，${d.noauth?'无残留':'残留 '+esc((d.hooks||[]).join('、'))}</p>`;

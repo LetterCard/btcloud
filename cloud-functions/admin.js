@@ -11,16 +11,16 @@ const ACCESS_KEY = 'admin/access.json';
 const SYNC_KEY = 'admin/sync_log.json';
 const LICENSE_KEY = 'admin/license_level.json';
 const THIRD_KEY = 'admin/third_cloud.json';
-const thirdDefault = { bt_type: 0, bt_url: '', bt_key: '', bt_surl: '' };
+const thirdDefault = { bt_type: 0, bt_surl: '' };
 let thirdMem = { t: 0, d: null };
 export async function getThirdCloud() {
   if (thirdMem.d && now() - thirdMem.t < 60) return thirdMem.d;
-  thirdMem = { t: now(), d: { ...thirdDefault, ...(await store().get(THIRD_KEY, { type: 'json' }).catch(() => null) || {}) } };
+  const st = await store().get(THIRD_KEY, { type: 'json' }).catch(() => null) || {};
+  thirdMem = { t: now(), d: { bt_type: Number(st.bt_type) === 1 ? 1 : 0, bt_surl: String(st.bt_surl || '') } };
   return thirdMem.d;
 }
 async function getPanelCreds() {
-  const tc = await getThirdCloud();
-  return { url: (tc.bt_url || process.env.BT_URL || '').replace(/\/+$/, ''), key: tc.bt_key || process.env.BT_KEY || '' };
+  return { url: (process.env.BT_URL || '').replace(/\/+$/, ''), key: process.env.BT_KEY || '' };
 }
 export async function getLicenseLevel() {
   const st = await store().get(LICENSE_KEY, { type: 'json' }).catch(() => null);
@@ -118,7 +118,7 @@ const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
 
 async function panelCall(method, data = {}) {
   const { url: btUrl, key: btKey } = await getPanelCreds();
-  if (!btUrl || !btKey) return { status: false, msg: '请在第三方云端对接或 EO 环境变量配置 BT_URL / BT_KEY' };
+  if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
   const t = now();
   const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), ...data });
   const u = `${btUrl}/plugin?action=a&name=kaixin&s=${method}`;
@@ -241,31 +241,18 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   }
   if (path === '/admin/third_cloud') {
     if (req.method === 'POST') {
-      const d = await getThirdCloud();
-      const out = { ...d };
-      for (const k of ['bt_type']) {
-        const v = Number(form.get(k));
-        if (![0, 1].includes(v)) return json({ code: -1, msg: '对接方式无效' });
-        out[k] = v;
-      }
-      for (const k of ['bt_url', 'bt_surl']) {
-        const v = (form.get(k) || '').trim();
-        if (v && !/^https?:\/\//.test(v)) return json({ code: -1, msg: `${k} 需以 http:// 或 https:// 开头` });
-        if (k === 'bt_surl' && v && !v.endsWith('/')) return json({ code: -1, msg: '第三方云端首页 URL 必须以 / 结尾' });
-        out[k] = v;
-      }
-      for (const k of ['bt_key']) {
-        const v = (form.get(k) || '').trim();
-        if (v && v !== '***') out[k] = v;
-      }
+      const btType = Number(form.get('bt_type'));
+      if (![0, 1].includes(btType)) return json({ code: -1, msg: '对接方式无效' });
+      const btSurl = (form.get('bt_surl') || '').trim();
+      if (btSurl && !/^https?:\/\/.+\/$/.test(btSurl)) return json({ code: -1, msg: '第三方云端首页 URL 需以 http(s):// 开头且以 / 结尾' });
+      const out = { bt_type: btType, bt_surl: btSurl };
       await store().setJSON(THIRD_KEY, out);
       thirdMem = { t: now(), d: out };
-      addOp(state, opIp, '更新第三方云端对接', out.bt_type ? out.bt_surl : '面板');
+      addOp(state, opIp, '更新第三方云端对接', btType ? btSurl : '自建面板(EO 变量)');
       await saveState(state);
       return json({ code: 0 });
     }
-    const d = await getThirdCloud();
-    return json({ code: 0, ...d, bt_key: d.bt_key ? '***' : '' });
+    return json({ code: 0, ...await getThirdCloud() });
   }
   if (path === '/admin/third_cloud_check' && req.method === 'POST') {
     const tc = await getThirdCloud();
