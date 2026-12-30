@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
 import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getThirdCloud } from './admin.js';
-import { cosJson, cosRedirect } from './cos.js';
+import { cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const text = (s, status = 200) => new Response(s, { status });
@@ -42,24 +42,6 @@ async function proxy(repoPath, filename = '') {
   }
   if (filename) h.set('Content-Disposition', `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`);
   return new Response(up.body, { status: 200, headers: h });
-}
-
-// 插件文件下载：补齐上游 output_file() 的 File-size 与 Content-md5 响应头
-async function sendDownload(repoPath, filename) {
-  if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
-  const up = await fetch(`https://raw.githubusercontent.com/${repo()}/main/${repoPath}`, {
-    headers: authHeaders(), signal: AbortSignal.timeout(60000),
-  });
-  if (!up.ok) return json({ status: false, msg: '云端不存在该插件文件' }, 404);
-  const buf = Buffer.from(await up.arrayBuffer());
-  return new Response(buf, { headers: {
-    'Content-Type': 'application/octet-stream',
-    'Content-Disposition': `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`,
-    'Content-Length': String(buf.length),
-    'File-size': String(buf.length),
-    'Content-md5': crypto.createHash('md5').update(buf).digest('hex'),
-    'Cache-Control': 'public, max-age=300',
-  }});
 }
 
 // 访问日志同时写 EO 日志服务与独立 Blob（不写 GitHub，避免触发自动构建）
@@ -199,7 +181,7 @@ export async function onRequest(context) {
       const tr = thirdRedirect(await getThirdCloud(), `down/download_plugin?name=${name}&version=${version}`);
       if (tr) return tr;
       const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
-        || await sendDownload(`data/plugins/package/${name}-${version}.zip`, `${name}.zip`);
+        || json({ status: false, msg: '云端插件包暂不可用' }, 404);
       if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
@@ -209,7 +191,7 @@ export async function onRequest(context) {
       const tr = thirdRedirect(await getThirdCloud(), `api/Pluginother/get_file?fname=${encodeURIComponent(fname)}`);
       if (tr) return tr;
       return cosRedirect(`plugins/other/${fname}`)
-        || await sendDownload(`data/plugins/other/${fname}`, fname.split('/').pop());
+        || json({ status: false, msg: '云端文件暂不可用' }, 404);
     }
 
     // 授权（hex post.data）

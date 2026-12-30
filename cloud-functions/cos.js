@@ -23,10 +23,3 @@ export function cosRedirect(key) {
     headers: { Location: url, 'Cache-Control': 'public, max-age=300' },
   });
 }
-
-export async function cosJson(key) {
-  const url = cosSignedUrl(key);
-  if (!url) return null;
-  const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  return r.ok ? await r.json() : null;
-}

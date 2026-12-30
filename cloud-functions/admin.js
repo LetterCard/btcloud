@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import https from 'node:https';
 import { getStore } from '@edgeone/pages-blob';
-import { CFG as cfg, GITHUB_REPO } from './data.js';
+import { CFG as cfg } from './data.js';
 import { verifyThirdCloud, verifyCosPackage } from './third_check.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
