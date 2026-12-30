@@ -488,9 +488,6 @@ code{color:var(--gold)}
     <label>新密码（留空则不改）</label><input id="newpwd" type="password" autocomplete="new-password">
     <label>确认新密码</label><input id="newpwd2" type="password" autocomplete="new-password">
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
-    <label>后台安全入口（留空关闭）</label><input id="entryPath" placeholder="3-32 位字母/数字/下划线/短横线，例如 btcloud">
-    <p class="note" id="entryHint"></p>
-    <div class="card-actions"><button id="saveEntry"><i class="paw"></i>保存入口</button></div>
   </div>
   <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
     <p class="note" id="syncNote">面板从官方获取插件包后解密、去暗桩，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板 kaixin 插件设置页配置。</p>
@@ -600,8 +597,6 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level)$('licLevel').value=d.level;}).catch(()=>{});
   loadSync();
   $('curuser').value=d.settings.admin_username;
-  $('entryPath').value=d.settings.entry||'';
-  $('entryHint').textContent=d.settings.entry?`已启用：访问 ${location.origin}/${d.settings.entry} 进入后台；直接访问 /admin 返回 404`:'未设置时可直接访问 /admin/；设置后须先访问入口路径';
   $('pwdWarn').style.display=d.must_change_pwd?'flex':'none';
   activate(location.hash.slice(1)||'overview',false);
   if(d.must_change_pwd && !sessionStorage.getItem('kx_pwd_warned')){
@@ -706,10 +701,6 @@ $('pFilterMenu').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))document.querySelectorAll('.cat-select.open').forEach(x=>x.classList.remove('open'));});
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
 $('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newuser:$('newuser').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){const changedPwd=!!$('newpwd').value;$('oldpwd').value=$('newuser').value=$('newpwd').value=$('newpwd2').value='';if(changedPwd)sessionStorage.removeItem('kx_pwd_warned');show('已保存，请用新账号/密码重新登录');enter();}else show(d.msg||'失败');});
-$('saveEntry').onclick=e=>busy(e.currentTarget,()=>post('/admin/entry',{entry:$('entryPath').value.trim()})).then(d=>{
-  if(d.code===0){const ep=d.entry||'';$('entryHint').textContent=ep?`已启用：访问 ${location.origin}/${ep} 进入后台；直接访问 /admin 返回 404`:'未设置时可直接访问 /admin/；设置后须先访问入口路径';show(ep?'安全入口已保存':'已关闭安全入口');}
-  else show(d.msg||'失败');
-});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
 $('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));

@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, handleEntry, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel } from './admin.js';
 import { cosJson, cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -152,10 +152,7 @@ export async function onRequest(context) {
   const origin = SITE_ORIGIN || url.origin;
 
   try {
-    // 后台安全入口门禁（未设置时放行），后台 HTML 经门禁后由云函数返回，避免静态站绕过
-    const gate = await handleEntry(req, path, ctx.ip);
-    if (gate) return gate;
-    if ((path === '/admin' || path === '/admin/' || path === '/admin/index.html') && method === 'GET') return await proxy('public/admin/index.html');
+    // 后台管理（状态存 EO Blob，不写 GitHub）
     if (path.startsWith('/admin/')) return await handleAdmin(req, path, form, ctx.ip);
 
     // 黑白名单（对齐上游 checklist，存在 EO Blob）
