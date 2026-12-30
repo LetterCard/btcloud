@@ -17,7 +17,7 @@ COS 私有桶（面板包与插件包）
 
 EdgeOne Makers（云函数 + 静态站 + EO Blob）
    ├─ /、/admin/          静态安装页与后台管理 SPA（含 install/*.sh 与 .pl 小文件）
-   ├─ /install/**/*.zip、/down/* → COS HEAD 探测 + 303 预签名直链，缺对象回退 GitHub 仓库
+   ├─ /install/**/*.zip、/down/* → COS 303 预签名直链（桶保持私有）
    ├─ /api/*、/Auth/*     版本、授权、插件清单（直连面板实时获取）、常量桩（125 条路由）
    ├─ /admin/*           后台 API（登录、改密、ACL、操作日志、授权等级、插件同步、插件列表）
    └─ EO Blob            后台账号、黑白名单、操作日志、同步统计、授权等级、插件清单缓存、COS 入库清单
@@ -55,7 +55,7 @@ EdgeOne Makers（云函数 + 静态站 + EO Blob）
    - 到腾讯云 CAM「访问密钥 → API 密钥管理」创建密钥，得到 `SecretId`（`COS_SECRET_ID`）与 `SecretKey`（`COS_SECRET_KEY`）；
    - 密钥权限至少覆盖该桶 `btcloud/` 前缀的 `PutObject`、`HeadObject`、`GetObject`、`ListBucket`、`DeleteObject`（重建桶后需重新确认策略）；
    - 桶域名默认是 `${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com`；若使用自定义加速域名，填到 `COS_DOMAIN`（带不带 `https://` 均可，末尾 `/` 会自动去除）。COS v5 签名只签路径 `/btcloud/...`、不签 host，换域名不影响签名，但域名必须指向同一桶；
-   - **EO 环境变量、GitHub Actions、面板 kaixin 插件设置页三处的 COS 凭据必须指向同一桶同一账号**，否则 EO 303 探测会判定对象不存在并回退 GitHub 仓库。
+   - **EO 环境变量、GitHub Actions、面板 kaixin 插件设置页三处的 COS 凭据必须指向同一桶同一账号**，否则 EO 303 直链会返回 `NoSuchKey`，客户端下载失败；
 
 3. **GitHub Actions**（仓库 → Settings → Secrets and variables → Actions，分两个标签页填）：
 
