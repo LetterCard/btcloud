@@ -10,7 +10,7 @@ const ACCESS_KEY = 'admin/access.json';
 const SYNC_KEY = 'admin/sync_log.json';
 const LICENSE_KEY = 'admin/license_level.json';
 const THIRD_KEY = 'admin/third_cloud.json';
-const thirdDefault = { bt_type: 0, bt_url: '', bt_key: '', bt_surl: '', enbt_type: 0, enbt_url: '', enbt_key: '', enbt_surl: '' };
+const thirdDefault = { bt_type: 0, bt_url: '', bt_key: '', bt_surl: '' };
 let thirdMem = { t: 0, d: null };
 export async function getThirdCloud() {
   if (thirdMem.d && now() - thirdMem.t < 60) return thirdMem.d;
@@ -240,29 +240,29 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (req.method === 'POST') {
       const d = await getThirdCloud();
       const out = { ...d };
-      for (const k of ['bt_type', 'enbt_type']) {
+      for (const k of ['bt_type']) {
         const v = Number(form.get(k));
         if (![0, 1].includes(v)) return json({ code: -1, msg: '对接方式无效' });
         out[k] = v;
       }
-      for (const k of ['bt_url', 'enbt_url', 'bt_surl', 'enbt_surl']) {
+      for (const k of ['bt_url', 'bt_surl']) {
         const v = (form.get(k) || '').trim();
         if (v && !/^https?:\/\//.test(v)) return json({ code: -1, msg: `${k} 需以 http:// 或 https:// 开头` });
-        if (k.endsWith('surl') && v && !v.endsWith('/')) return json({ code: -1, msg: '第三方云端首页 URL 必须以 / 结尾' });
+        if (k === 'bt_surl' && v && !v.endsWith('/')) return json({ code: -1, msg: '第三方云端首页 URL 必须以 / 结尾' });
         out[k] = v;
       }
-      for (const k of ['bt_key', 'enbt_key']) {
+      for (const k of ['bt_key']) {
         const v = (form.get(k) || '').trim();
         if (v && v !== '***') out[k] = v;
       }
       await store().setJSON(THIRD_KEY, out);
       thirdMem = { t: now(), d: out };
-      addOp(state, opIp, '更新第三方云端对接', `Linux:${out.bt_type ? out.bt_surl : '面板'} / aaPanel:${out.enbt_type ? out.enbt_surl : '面板'}`);
+      addOp(state, opIp, '更新第三方云端对接', out.bt_type ? out.bt_surl : '面板');
       await saveState(state);
       return json({ code: 0 });
     }
     const d = await getThirdCloud();
-    return json({ code: 0, ...d, bt_key: d.bt_key ? '***' : '', enbt_key: d.enbt_key ? '***' : '' });
+    return json({ code: 0, ...d, bt_key: d.bt_key ? '***' : '' });
   }
   if (path === '/admin/license') {
     if (req.method === 'POST') {

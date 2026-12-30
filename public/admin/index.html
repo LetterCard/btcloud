@@ -163,8 +163,8 @@ th{color:var(--gold);font-weight:900}
 .note{color:#9a9a9a;font-size:12px;margin:12px 0 0}
 .lic-row{display:inline-flex;align-items:center;max-width:100%;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35),2px 2px 0 #0b0c0f;overflow:hidden}
 .lic-row label{margin:0;padding:0 14px;background:#1a1b21;border-right:2px dashed rgba(255,209,0,.3);color:var(--gold);font-size:13px;font-weight:800;line-height:42px;white-space:nowrap}
-#licLevel,#btType,#enbtType{width:210px;height:42px;appearance:none;-webkit-appearance:none;background:#101115 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23FFD100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;box-shadow:none;border-radius:0;color:var(--gold);font-weight:800;font-size:13px;padding:0 34px 0 14px;cursor:pointer;outline:none}
-#licLevel option,#btType option,#enbtType option{background:#1a1b21;color:var(--txt)}
+#licLevel,#btType{width:210px;height:42px;appearance:none;-webkit-appearance:none;background:#101115 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23FFD100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;box-shadow:none;border-radius:0;color:var(--gold);font-weight:800;font-size:13px;padding:0 34px 0 14px;cursor:pointer;outline:none}
+#licLevel option,#btType option{background:#1a1b21;color:var(--txt)}
 #licLevel{width:170px}
 .lic-row:focus-within{box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 #0b0c0f}
 .third-box{margin-top:16px;padding:14px 16px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-radius:10px}
@@ -497,19 +497,8 @@ code{color:var(--gold)}
         <label>第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/，必须以 / 结尾">
       </div>
     </div>
-    <div class="third-box">
-      <h3>aaPanel 面板接口设置</h3>
-      <div class="lic-row"><label for="enbtType">对接方式</label><select id="enbtType"><option value="0">对接 aaPanel 面板接口</option><option value="1">对接其他第三方云端</option></select></div>
-      <div id="enbtPanelFields" class="third-fields">
-        <label>aaPanel 面板 URL</label><input id="enbtUrl" placeholder="https://...">
-        <label>aaPanel 面板接口密钥</label><input id="enbtKey" type="password" placeholder="留空或 *** 表示不修改">
-      </div>
-      <div id="enbtThirdFields" class="third-fields" style="display:none">
-        <label>第三方云端首页 URL</label><input id="enbtSurl" placeholder="https://example.com/，必须以 / 结尾">
-      </div>
-    </div>
     <div class="lic-note">
-      <p>对齐上游「系统基本设置」的第三方云端对接，仅保留 Linux 与 aaPanel（不含 Windows 版）。</p>
+      <p>对齐上游「系统基本设置」的国内 Linux 面板第三方云端对接（不含 Windows / aaPanel 版）。</p>
       <p>选「对接面板接口」时，此处 URL / 密钥优先于 EO 环境变量，留空则沿用环境变量；自签证书需另设 <code>BT_TLS_INSECURE=1</code>。</p>
       <p>选「对接其他第三方云端」时按上游规则填写首页 URL（必须以 <code>/</code> 结尾）；插件包仍由本云端 COS 分发。</p>
     </div>
@@ -631,9 +620,8 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
   fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level)$('licLevel').value=d.level;}).catch(()=>{});
   fetch('/admin/third_cloud').then(r=>r.json()).then(d=>{if(!d)return;
-    $('btType').value=d.bt_type||0;$('enbtType').value=d.enbt_type||0;
+    $('btType').value=d.bt_type||0;
     $('btUrl').value=d.bt_url||'';$('btKey').value=d.bt_key||'';$('btSurl').value=d.bt_surl||'';
-    $('enbtUrl').value=d.enbt_url||'';$('enbtKey').value=d.enbt_key||'';$('enbtSurl').value=d.enbt_surl||'';
     toggleThirdFields();
   }).catch(()=>{});
   loadSync();
@@ -746,15 +734,12 @@ $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('whi
 function toggleThirdFields(){
   $('btPanelFields').style.display=$('btType').value==='0'?'block':'none';
   $('btThirdFields').style.display=$('btType').value==='1'?'block':'none';
-  $('enbtPanelFields').style.display=$('enbtType').value==='0'?'block':'none';
-  $('enbtThirdFields').style.display=$('enbtType').value==='1'?'block':'none';
 }
-$('btType').onchange=$('enbtType').onchange=toggleThirdFields;
+$('btType').onchange=toggleThirdFields;
 $('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权设置已保存':(d.msg||'失败')));
 $('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
-  bt_type:$('btType').value,bt_url:$('btUrl').value.trim(),bt_key:$('btKey').value.trim(),bt_surl:$('btSurl').value.trim(),
-  enbt_type:$('enbtType').value,enbt_url:$('enbtUrl').value.trim(),enbt_key:$('enbtKey').value.trim(),enbt_surl:$('enbtSurl').value.trim()
-})).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';if($('enbtKey').value.trim())$('enbtKey').value='***';show('第三方云端对接设置已保存');}else show(d.msg||'失败');});
+  bt_type:$('btType').value,bt_url:$('btUrl').value.trim(),bt_key:$('btKey').value.trim(),bt_surl:$('btSurl').value.trim()
+})).then(d=>{if(d.code===0){if($('btKey').value.trim())$('btKey').value='***';show('第三方云端对接设置已保存');}else show(d.msg||'失败');});
 $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,'已清空黑名单'));
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
