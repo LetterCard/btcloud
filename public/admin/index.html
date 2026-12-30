@@ -675,7 +675,8 @@ function loadPlugins(force){
   if(!force && catalog.list.length)return renderPlugins();
   $('pTable').innerHTML='<div style="color:#bbb;padding:14px">正在加载插件清单…</div>';
   return fetch('/admin/plugins'+(force?'?force=1':'')).then(r=>r.json()).then(d=>{
-    (d.type||[]).forEach(t=>{if(t.title==='Docker应用')t.title='Docker';else if(t.title==='专业版应用')t.title='专业版';});
+    const RN={'Docker应用':'Docker','专业版应用':'专业版','企业版应用':'企业版'};
+    (d.type||[]).forEach(t=>{if(RN[t.title])t.title=RN[t.title];});
     catalog=d;renderCatMenu();renderPlugins();
   }).catch(()=>{$('pTable').innerHTML='<div style="color:#bbb;padding:14px">插件清单加载失败，请点击刷新重试</div>';});
 }
