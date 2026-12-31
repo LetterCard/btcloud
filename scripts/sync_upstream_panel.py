@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 每次更新：查上游 Release → 只替换 4 个面板包/脚本 → 换域名 + 生成 .pl → 更新版本号。
+# 每次更新：查上游 Release → 替换面板包/脚本 → 换域名 + 生成 .pl → 更新版本号。
 import hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

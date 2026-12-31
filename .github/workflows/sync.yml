@@ -1,4 +1,4 @@
-name: 同步上游版本与插件清单
+name: 同步上游面板包
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -57,7 +57,7 @@ jobs:
           COS_REGION: ${{ vars.COS_REGION }}
         run: |
           pip install -q cos-python-sdk-v5
-          python3 scripts/upload_cos.py --install-only
+          python3 scripts/upload_cos.py
       - name: 生成同步摘要
         if: always()
         run: |

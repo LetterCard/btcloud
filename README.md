@@ -9,7 +9,7 @@
 ## 架构与隔离边界
 
 ```
-专业版宝塔面板（默认上游，仅一台，装 面板通讯插件）
+专业版宝塔面板（默认上游，仅一台，装面板通讯插件）
    │  官方插件包 → 本地适配处理 → 直传 COS
    ▼
 COS 私有桶（面板包 / 插件包，仅接受 EO 预签名访问）
@@ -19,12 +19,12 @@ EdgeOne Makers（https://<你的域名>）
    ├─ 云函数：清单、授权、COS 303 直链、后台 API
    └─ EO Blob：后台账号、黑白名单、授权等级、日志与缓存
    ▲
-客户端服务器（安装后只连 EO + COS，不装 面板通讯插件）
+客户端服务器（安装后只连 EO + COS，不装面板通讯插件）
 ```
 
 - **客户端零感知上游**：安装、升级、插件清单、授权校验、插件下载全部指向 `https://<你的域名>`；大包由 EO 303 到 COS，客户端不接触专业版面板或任何第三方云端。
 - **上游插件源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
-- **维护边界**：上游 `flucont/btcloud` 发布新版时 GitHub Actions 自动同步面板包、替换域名并回传 COS；`面板通讯插件` 的插件包处理流程与上游 `BtPlugins.php` 保持一致，平时无需改动。
+- **维护边界**：上游 `flucont/btcloud` 发布新版时 GitHub Actions 自动同步面板包、替换域名并回传 COS；面板通讯插件的插件包处理流程与上游 `BtPlugins.php` 保持一致，平时无需改动。
 
 ## 一键部署（3 步）
 
@@ -35,7 +35,7 @@ EdgeOne Makers（https://<你的域名>）
 | 环境变量 | 说明 |
 |---|---|
 | `SITE_URL` | 必填，`https://<你的域名>`；源码统一使用上游占位 `http://www.example.com`，构建与同步时自动替换，无需改源码 |
-| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与面板 `面板通讯插件`、Actions 三处保持一致 |
+| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与面板通讯插件、Actions 三处保持一致 |
 | `COS_BUCKET` / `COS_REGION` | 必填，COS 私有桶名与地域（桶策略允许 `btcloud/` 前缀的 Put/Head/Get/List） |
 | `GITHUB_TOKEN` | 必填，Contents 只读 PAT，供 EO 读取安装脚本与云函数代码 |
 | `GITHUB_REPO` | 必填，你的仓库 `owner/repo` |
@@ -83,7 +83,7 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── build_function_data.js    # 生成 data.js
 │   ├── upload_cos.py             # 上传面板包到 COS
 │   └── build.sh                  # 生成 .edgeone-dist
-├── .github/workflows/sync.yml    # 每日同步 + 摘要
+├── .github/workflows/sync.yml    # 每日同步面板包 + 摘要
 └── edgeone.json                  # EO 一键部署构建配置
 ```
 
@@ -93,7 +93,7 @@ curl https://<你的域名>/install/update6.sh|bash
 
 | 模式 | `bt_type` | 清单来源 | 插件包来源 | 面板同步 |
 |---|---|---|---|---|
-| 自建面板源（默认） | 0 | `BT_URL` / `BT_KEY` 指向的主面板 `面板通讯插件的清单接口` | 面板适配处理后直传本云端 COS，EO 303 分发 | 支持后台手动、访问 6 小时节流自动触发 |
+| 自建面板源（默认） | 0 | `BT_URL` / `BT_KEY` 指向的主面板通讯插件的清单接口 | 面板适配处理后直传本云端 COS，EO 303 分发 | 支持后台手动、访问 6 小时节流自动触发 |
 | 第三方云端源 | 1 | `${bt_surl}api/panel/get_soft_list` | EO 303 转发至 `${bt_surl}down/download_plugin` | 不触发本机面板同步 |
 
 - 面板安装包与 `.pl` 校验始终由本云端分发，不受插件源切换影响。

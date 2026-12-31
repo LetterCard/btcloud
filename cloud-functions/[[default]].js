@@ -1,4 +1,4 @@
-// btcloud 无服务器云函数：大文件与插件清单由 COS 预签名分发，小脚本由静态站直出。
+// btcloud 无服务器云函数：大文件走 COS 303 预签名直链，清单与授权由 EO 云函数提供，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
 import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getThirdCloud } from './admin.js';
