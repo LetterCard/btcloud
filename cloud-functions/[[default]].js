@@ -175,7 +175,8 @@ export async function onRequest(context) {
     }
     if (path === '/down/download_plugin' || path === '/api/panel/download_plugin') {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
-      if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[0-9.]+$/.test(version)) return json({ status: false, msg: '参数不正确' });
+      // 运行环境版本可能含 -/字母（如 openresty.1.25、-Tengine3.1.0），禁止路径穿越即可
+      if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) return json({ status: false, msg: '参数不正确' });
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
       const tr = thirdRedirect(await getThirdCloud(), `down/download_plugin?name=${name}&version=${version}`);
       if (tr) return tr;

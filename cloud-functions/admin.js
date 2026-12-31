@@ -408,10 +408,10 @@ export async function getLivePluginList(force = false) {
   d.aln = Buffer.concat([c.update('9999'), c.final()]).toString('base64');
   Object.assign(d, { ip: '127.0.0.1', serverid: '', beta: 0, uid: 1, skey: '',
     pro: level === 'free' ? -1 : 0, ltd: level === 'ltd' ? 0 : -1 });
-  // 与同步 scope 同口径：免费版仅免费、专业版含专业版、企业版全量
+  // 与同步 scope 同口径：免费版仅免费、专业版含专业版、企业版全量；type 5（运行环境）必须保留
   d.list = d.list.filter(p => {
     const t = Number(p.type);
-    if (t === 10 || t === 5) return false;
+    if (t === 10) return false;
     if (level === 'free' && (t === 8 || t === 12)) return false;
     if (level === 'pro' && t === 12) return false;
     return true;

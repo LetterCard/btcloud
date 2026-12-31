@@ -713,7 +713,7 @@ function renderPlugins(){
   if(filtered)setScreen($('pTotal'),baseRows.length);
   const detail=$('pDetail');
   if(!detail.children.length)detail.innerHTML='<span class="scr-num" id="pStored"></span><span class="scr-sep">/</span><span class="scr-num" id="pVersions"></span><span class="scr-unit">版本包</span>';
-  const syncable=baseRows.filter(p=>![5,10].includes(Number(p.type)));
+  const syncable=baseRows.filter(p=>Number(p.type)!==10);
   const versions=syncable.reduce((n,p)=>n+(p.versions||[]).length,0);
   const stored=syncable.reduce((n,p)=>n+(p.versions||[]).filter(v=>cosSet.has(`${p.name}-${v}.zip`)).length,0);
   setScreen($('pStored'),stored);
