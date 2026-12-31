@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
 import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getThirdCloud } from './admin.js';
-import { cosRedirect } from './cos.js';
+import { cosRedirect, cosProxy } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const text = (s, status = 200) => new Response(s, { status });
@@ -180,9 +180,9 @@ export async function onRequest(context) {
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
       const tr = thirdRedirect(await getThirdCloud(), `down/download_plugin?name=${name}&version=${version}`);
       if (tr) return tr;
-      const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
+      const r = await cosProxy(`plugins/package/${name}-${version}.zip`)
         || json({ status: false, msg: '云端插件包暂不可用' }, 404);
-      if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
+      if (r.status !== 200) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download' || path.toLowerCase() === '/api/plugin/download') {
