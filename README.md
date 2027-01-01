@@ -16,7 +16,8 @@ COS 私有桶（面板包 / 插件包，仅接受 EO 预签名访问）
    ▲
 EdgeOne Makers（https://<你的域名>）
    ├─ 静态站：安装/更新脚本、.pl 校验、后台 SPA
-   ├─ 云函数：清单、授权、COS 303 直链、后台 API
+   ├─ 云函数：清单、授权、后台 API
+   ├─ 边缘函数：插件包代理 COS（补 File-size/Content-md5，无 6MB 上限）
    └─ EO Blob：后台账号、黑白名单、授权等级、日志与缓存
    ▲
 客户端服务器（安装后只连 EO + COS，不装面板通讯插件）
@@ -77,6 +78,8 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── cos.js                    # COS v5 签名
 │   ├── config.json               # 站点与版本配置
 │   └── data.js                   # 自动生成的内联路由与授权数据
+├── edge-functions/
+│   └── down/download_plugin.js    # 边缘函数代理 COS 插件包，补 File-size/Content-md5
 ├── scripts/
 │   ├── sync_upstream_panel.py    # 同步上游 Release
 │   ├── replace_domain.py         # 替换域名并生成 .pl

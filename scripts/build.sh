@@ -7,7 +7,7 @@ mkdir -p "$OUT"
 cp -r public/* "$OUT/"
 rm -rf "$OUT/file"
 rm -f "$OUT"/install/src/panel6.zip "$OUT"/install/update/LinuxPanel-*.zip
-cp -r cloud-functions package.json "$OUT/"
+cp -r cloud-functions edge-functions package.json "$OUT/"
 # 构建时注入 SITE_URL，Fork 后无需手改源码中的域名
 if [ -n "$SITE_URL" ]; then
   SITE_URL="$SITE_URL" node -e '
