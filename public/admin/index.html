@@ -91,7 +91,7 @@ a{color:var(--gold);text-decoration:none}
 .sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06);overflow:hidden;white-space:nowrap}
 .note-view{display:block;overflow:hidden;white-space:nowrap}
 .note-track{display:inline-block;will-change:transform}
-.sync-note:hover .note-track,.slide-note:hover .note-track,.tick-empty:hover .note-track{animation-play-state:paused}
+.sync-note:hover .note-track,.slide-note:hover .note-track,.tick-empty:hover .note-track,.sync-head-info>div:hover .note-track{animation-play-state:paused}
 .slide-note{white-space:nowrap;overflow:hidden}
 .slide-note .note-view{min-width:0}
 @keyframes noteSlide{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--note-shift,0px)))}}
@@ -661,10 +661,10 @@ code{color:var(--gold)}
   <div class="card" id="sync" style="display:none"><h2>数据同步</h2>
   <div class="sync-head">
     <div class="sync-head-info">
-      <div><span>站点域名</span><b id="syncSite">-</b></div>
-      <div><span>面板版本</span><b id="syncVer">-</b></div>
-      <div><span>校验 HASH</span><b id="syncHash">-</b></div>
-      <div><span>清单时间</span><b id="syncMtime">-</b></div>
+      <div><span>站点域名</span><b><span class="note-view"><span class="note-track" id="syncSite">-</span></span></b></div>
+      <div><span>面板版本</span><b><span class="note-view"><span class="note-track" id="syncVer">-</span></span></b></div>
+      <div><span>校验 HASH</span><b><span class="note-view"><span class="note-track" id="syncHash">-</span></span></b></div>
+      <div><span>清单时间</span><b><span class="note-view"><span class="note-track" id="syncMtime">-</span></span></b></div>
     </div>
     <button id="doPing"><i class="paw"></i><span id="pingTxt">连接面板</span></button>
   </div>
@@ -830,7 +830,7 @@ function activate(id,push=true){
   const el=$(id);el.style.display='block';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');
   Object.keys(logStore).forEach(k=>{const f=logStore[k].fit;if(f)f();});
   if(id==='plugins')loadPlugins();
-  if(id==='sync'){loadSync();loadPanelSync();document.querySelectorAll('.sync-note').forEach(slideNote);}
+  if(id==='sync'){loadSync();loadPanelSync();document.querySelectorAll('.sync-note,.sync-head-info>div').forEach(slideNote);}
   if(id==='license')document.querySelectorAll('.slide-note').forEach(slideNote);
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
 }
@@ -932,6 +932,7 @@ function loadPanelSync(){
     $('syncVer').textContent=m?m.version:'未同步';
     $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
     $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
+    document.querySelectorAll('.sync-head-info>div').forEach(slideNote);
     const plogs=(d && d.logs)||[];
     setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'<b>暂无面板同步记录</b><em><span class="note-view"><span class="note-track">点击「立即同步」，拉取面板包并上传到对象储存</span></span></em>');
     const running=!!(p && p.running);
@@ -1067,7 +1068,7 @@ $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();activate(a.getAttribute('href').slice(1));});
-window.addEventListener('resize',()=>document.querySelectorAll('.sync-note,.slide-note,.tick-empty').forEach(slideNote));
+window.addEventListener('resize',()=>document.querySelectorAll('.sync-note,.slide-note,.tick-empty,.sync-head-info>div').forEach(slideNote));
 window.addEventListener('hashchange',()=>activate(location.hash.slice(1),false));
 window.addEventListener('popstate',()=>activate(location.hash.slice(1),false));
 enter();
