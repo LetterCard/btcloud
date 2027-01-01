@@ -437,6 +437,19 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     if (type === 'all' || type === 'ops') { state.ops = []; await saveState(state); }
     return json({ code: 0 });
   }
+  if (path === '/admin/clear_sync' && req.method === 'POST') {
+    const type = form.get('type') === 'panel' ? 'panel' : 'sync';
+    const { url, key } = await getPanelCreds();
+    // 面板侧记录为唯一写入源：先清面板（日志与进度），成功后再清 EO 缓存，避免下次读取又被面板记录填回
+    if (url && key) {
+      const d = await panelCall('clear_log', { kind: type });
+      if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '面板侧记录清理失败' });
+    }
+    if (type === 'sync') await store().setJSON(SYNC_KEY, []);
+    addOp(state, opIp, type === 'panel' ? '清空面板同步记录' : '清空插件同步记录', '');
+    await saveState(state);
+    return json({ code: 0, msg: type === 'panel' ? '面板同步记录已清空' : '插件同步记录已清空' });
+  }
   if (path === '/admin/plugins') {
     maybeAutoSync().catch(() => {});
     return json(await getPluginCatalog(new URL(req.url).searchParams.has('force')));

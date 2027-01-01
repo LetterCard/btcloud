@@ -82,10 +82,13 @@ a{color:var(--gold);text-decoration:none}
 .sync-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 .sync-sec-head .lic-sec-title{margin:0}
 .sync-sec-head button{margin:0}
+.sync-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-tools .btn-ghost{background:transparent;color:#bbb;border:2px solid var(--ink);box-shadow:2px 2px 0 #0b0c0f;padding:8px 12px;font-size:12px;border-radius:12px}
+.sync-tools .btn-ghost:hover{color:#FE8AA5;border-color:#FE8AA5;box-shadow:2px 2px 0 #0b0c0f;transform:none}
 .sync-sec .note{margin-top:10px}
 .sync-sec .btn-row{margin-top:12px}
 .sync-sec .grid{margin-top:14px}
-@media(max-width:720px){.sync-head{padding:12px}.sync-head-info{gap:10px 16px}.sync-sec{padding:14px}.sync-sec-head button{flex:1 1 100%}}
+@media(max-width:720px){.sync-head{padding:12px}.sync-head-info{gap:10px 16px}.sync-sec{padding:14px}.sync-sec-head button{flex:1 1 100%}.sync-tools{width:100%}}
 /* 方块计数显示屏 */
 .count-screen{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;background:repeating-linear-gradient(0deg,#0b0c0f 0 2px,#15161d 2px 4px);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),inset 0 0 14px rgba(255,209,0,.1),3px 3px 0 #0b0c0f;white-space:nowrap}
 .scr-num{display:inline-block;min-width:3.2ch;padding:2px 8px;text-align:center;border-radius:5px;background:linear-gradient(180deg,#20212a,#14151b);box-shadow:inset 0 0 0 1px rgba(255,209,0,.25),inset 0 0 10px rgba(255,209,0,.12);color:var(--gold);font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;text-shadow:0 0 6px rgba(255,209,0,.65),0 0 14px rgba(255,209,0,.28)}
@@ -94,20 +97,10 @@ a{color:var(--gold);text-decoration:none}
 .scr-sep{color:var(--gold);opacity:.7;font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:900;text-shadow:0 0 8px rgba(255,209,0,.45)}
 .scr-unit{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;background:#17181e;border:1px solid rgba(255,209,0,.4);color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1px;text-shadow:0 0 6px rgba(255,209,0,.3)}
 .scr-unit:before{content:"";width:9px;height:9px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat;opacity:.9}
-/* 立体拟物化金属徽章 logo：漆金牌匾 + 挤压拉丝金字母 + 高光扫过 */
-.logo{position:relative;display:inline-flex;align-items:baseline;padding:9px 16px 10px;font-size:24px;font-weight:900;letter-spacing:3px;border-radius:15px;color:var(--gold);
-  background:linear-gradient(180deg,#33343d 0%,#1b1c22 42%,#0b0c10 100%);border:2px solid #050507;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.72),inset 0 0 0 1px rgba(255,209,0,.22),0 5px 0 #050507,0 9px 16px rgba(0,0,0,.55),0 0 22px rgba(255,209,0,.14);
-  filter:drop-shadow(0 0 4px rgba(255,209,0,.18));animation:logoGlow 3.6s ease-in-out infinite;isolation:isolate}
-@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,209,0,.1))}50%{filter:drop-shadow(0 0 12px rgba(255,209,0,.42))}}
-.logo:before{content:"";position:absolute;left:3px;right:3px;top:2px;height:42%;border-radius:12px 12px 50% 50%/12px 12px 22% 22%;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));pointer-events:none;z-index:0}
-.logo:after{content:"";position:absolute;inset:0;border-radius:13px;background:linear-gradient(115deg,transparent 22%,rgba(255,255,255,.18) 38%,rgba(255,255,255,.03) 52%,transparent 64%);background-size:220% 100%;animation:logoSheen 5.2s linear infinite;pointer-events:none;z-index:2;mix-blend-mode:screen}
-@keyframes logoSheen{0%{background-position:200% 0}100%{background-position:-70% 0}}
-.logo span{position:relative;z-index:1;display:inline-block;
-  background:linear-gradient(180deg,#fffce8 0%,#ffe86a 22%,#ffd100 44%,#c98c00 66%,#8a5a00 80%,#f4c400 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  -webkit-text-stroke:1.5px #2a1800;paint-order:stroke fill;
-  filter:drop-shadow(0 1px 0 #946600) drop-shadow(0 2px 0 #6a4500) drop-shadow(0 3px 0 #352000) drop-shadow(0 5px 4px rgba(0,0,0,.6))}
+/* 猫耳从首字母 B 与末字母 D 的轮廓长出，与字母共享 2px 黑色描边 */
+.logo{position:relative;display:inline-flex;align-items:baseline;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold);animation:logoGlow 3.4s ease-in-out infinite}
+@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,209,0,.2))}50%{filter:drop-shadow(0 0 12px rgba(255,209,0,.55))}}
+.logo span{position:relative;display:inline-block;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:2px 2px 0 var(--ink)}
 /* 猫耳异形窗口：双耳 + 粉色内耳 + 漫画硬阴影 */
 .card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:24px 22px 20px;margin:28px 0 32px;box-shadow:5px 5px 0 #0b0c0f,0 0 26px rgba(255,209,0,.08)}
 .card:before,.card:after{content:"";position:absolute;top:-21px;width:36px;height:26px;background:var(--card);border:2px solid var(--ink);border-bottom:0;border-radius:50% 50% 0 0;background-image:radial-gradient(ellipse at 50% 88%,var(--pink) 0 42%,var(--card) 43%)}
@@ -366,7 +359,7 @@ code{color:var(--gold)}
 @media(max-width:600px){
   .wrap{padding:10px}
   .head{flex-wrap:wrap;gap:10px;padding-bottom:12px;margin-bottom:16px}
-  .logo{font-size:20px;padding:7px 12px 8px;letter-spacing:2px}
+  .logo{font-size:20px;padding-top:14px;letter-spacing:2px}
   .logo span:first-of-type:before,.logo span:last-of-type:after{width:14px;height:16px}
   .card{padding:20px 14px 16px;margin:20px 0 24px;border-radius:14px}
   .card:before,.card:after{top:-16px;width:28px;height:20px}
@@ -562,16 +555,17 @@ code{color:var(--gold)}
   <div class="sync-sec">
     <div class="sync-sec-head">
       <h3 class="lic-sec-title">面板同步</h3>
-      <button id="doPanelSync"><i class="paw"></i>同步面板包</button>
+      <div class="sync-tools"><button class="btn-ghost" id="doClearPanel">清空记录</button><button id="doPanelSync"><i class="paw"></i>同步面板包</button></div>
     </div>
     <p class="note" id="panelNote">面板插件从上游获取 panel6.zip 与 LinuxPanel 更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传 COS，并写入版本校验清单 manifest.json，面板升级校验以清单 hash 为准。</p>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
     <div class="note" id="panelProgress"></div>
+    <div id="panelLogTable" style="margin-top:14px"></div>
   </div>
   <div class="sync-sec">
     <div class="sync-sec-head">
       <h3 class="lic-sec-title">插件同步</h3>
-      <button id="doSync"><i class="paw"></i>立即同步到 COS</button>
+      <div class="sync-tools"><button class="btn-ghost" id="doClearSync">清空记录</button><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
     </div>
     <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。</p>
     <div class="btn-row">
@@ -746,6 +740,10 @@ function loadPanelSync(){
     $('syncVer').textContent=m?m.version:'未同步';
     $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
     $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
+    const plogs=(d && d.logs)||[];
+    $('panelLogTable').innerHTML=plogs.length
+      ?'<table><tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>'+plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`).join('')+'</table>'
+      :'<div class="note">暂无面板同步记录</div>';
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -760,6 +758,8 @@ function loadPanelSync(){
 }
 $('doPanelSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_sync',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadPanelSync();});
 $('doPing').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_ping',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'面板通讯已连接':'连接失败'),3000);loadHealth();loadPanelSync();});
+$('doClearSync').onclick=e=>{if(!confirm('确定清空插件同步记录？已上传到 COS 的插件包不受影响。'))return;busy(e.currentTarget,()=>post('/admin/clear_sync',{type:'sync'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'插件同步记录已清空':'清理失败'),2600);if(d.code===0)loadSync();});};
+$('doClearPanel').onclick=e=>{if(!confirm('确定清空面板同步记录？已上传到 COS 的面板包与清单不受影响。'))return;busy(e.currentTarget,()=>post('/admin/clear_sync',{type:'panel'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'面板同步记录已清空':'清理失败'),2600);if(d.code===0)loadPanelSync();});};
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function onAclSearch(){
   const kw=($('blackKw').value||'').trim().toLowerCase();
