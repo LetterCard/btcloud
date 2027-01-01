@@ -152,8 +152,10 @@ a{color:var(--gold);text-decoration:none}
 .stat.stat-dim{background:linear-gradient(180deg,#121319,#0e0f13)}
 .stat.stat-dim b{color:#6f6f6f}
 .stat.stat-dim:after{background:rgba(255,209,0,.08)}
-.stat.syncing{overflow:visible}
-.stat.syncing:before{content:"";position:absolute;left:10px;right:10px;bottom:-2px;height:2px;border-radius:999px;background:linear-gradient(90deg,rgba(255,209,0,.55),#FFD100 45%,#FFF3B0);box-shadow:0 0 10px rgba(255,209,0,.75);clip-path:inset(0 calc(100% - var(--pct,0%)) 0 0);transition:clip-path .3s ease;z-index:2}
+.stats-wrap{position:relative;margin-top:14px;padding:8px;border:2px solid var(--ink);border-radius:16px;background:linear-gradient(180deg,rgba(255,209,0,.05),rgba(16,17,21,.4));box-shadow:inset 0 0 0 1px rgba(255,209,0,.28),3px 3px 0 #0b0c0f}
+.stats-wrap .grid{margin-top:0}
+.stats-wrap:after{content:"";position:absolute;left:12px;right:12px;bottom:-2px;height:2px;border-radius:999px;background:linear-gradient(90deg,rgba(255,209,0,.55),#FFD100 45%,#FFF3B0);box-shadow:0 0 10px rgba(255,209,0,.75);clip-path:inset(0 calc(100% - var(--pct,0%)) 0 0);opacity:0;transition:clip-path .3s ease,opacity .2s;pointer-events:none}
+.stats-wrap.syncing:after{opacity:1}
 label{display:block;margin:10px 0 4px;color:#bbb}
 input,textarea,button,select{font:inherit}
 input,textarea,select{width:100%;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);color:var(--txt);border-radius:10px;padding:9px 12px;outline:none}
@@ -658,7 +660,7 @@ code{color:var(--gold)}
       <label class="sync-opts-check"><input id="syncForce" type="checkbox"><span>强制重下覆盖</span></label>
       <p class="sync-note sync-opts-note" id="syncNote"><span class="note-view"><span class="note-track">从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></span></p>
     </div>
-    <div class="grid" id="syncStats"></div>
+    <div class="stats-wrap" id="statsWrap"><div class="grid" id="syncStats"></div></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
     <div class="prog" id="syncProgress"></div>
     <div id="syncTable" style="margin-top:14px"></div>
@@ -860,9 +862,11 @@ function loadSync(){
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     const running=!!(p && p.running);
     const pct=running&&p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
-    const cls='stat'+(running?' syncing':'')+(last?'':' stat-dim');
+    const cls='stat'+(last?'':' stat-dim');
     const tip=last?'':' title="暂无同步记录"';
-    const card=(v,l)=>`<div class="${cls}"${tip}${running?` style="--pct:${pct}%"`:''}><b>${v}</b>${l}</div>`;
+    const card=(v,l)=>`<div class="${cls}"${tip}><b>${v}</b>${l}</div>`;
+    $('statsWrap').classList.toggle('syncing',running);
+    if(running)$('statsWrap').style.setProperty('--pct',pct+'%');
     $('syncStats').innerHTML=(last
       ?[[esc(last.uploaded),'新上传'],[esc(last.skipped),'已入库'],[esc(last.failed),'失败'],[esc(last.unavailable||0),'已下架'],[esc(last.decoded),'适配处理'],[esc(last.elapsed)+'s','耗时']]
       :[['-','新上传'],['-','已入库'],['-','失败'],['-','已下架'],['-','适配处理'],['-','耗时']]
