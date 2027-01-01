@@ -89,6 +89,12 @@ a{color:var(--gold);text-decoration:none}
 .sync-tools .btn-ghost{background:transparent;color:#bbb;border:2px solid var(--ink);box-shadow:2px 2px 0 #0b0c0f;padding:8px 12px;font-size:12px;border-radius:12px}
 .sync-tools .btn-ghost:hover{color:#FE8AA5;border-color:#FE8AA5;box-shadow:2px 2px 0 #0b0c0f;transform:none}
 .sync-sec .note{margin-top:10px}
+.sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06)}
+.sync-note:before{content:"";position:absolute;left:14px;top:14px;width:14px;height:14px;background:var(--gold);opacity:.75;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
+.tick-empty{display:flex;align-items:center;gap:12px;margin:4px 0;padding:14px 16px;border:1px dashed rgba(255,209,0,.28);border-radius:12px;background:repeating-linear-gradient(45deg,rgba(255,209,0,.03) 0 10px,transparent 10px 20px)}
+.tick-empty .paw{width:22px;height:22px;color:var(--gold);opacity:.55}
+.tick-empty b{display:block;font-size:13px;font-weight:900;color:var(--gold)}
+.tick-empty em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:#9a9a9a}
 .sync-sec .btn-row{margin-top:12px}
 .sync-sec .grid{margin-top:14px}
 #syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
@@ -589,7 +595,7 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">面板同步</h3>
       <div class="sync-tools"><button class="btn-ghost" id="doClearPanel">清空记录</button><button id="doPanelSync"><i class="paw"></i>立即同步</button></div>
     </div>
-    <p class="note" id="panelNote">面板插件从上游获取 panel6.zip 与 LinuxPanel 更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传 COS，并写入版本校验清单 manifest.json，面板升级校验以清单 hash 为准。</p>
+    <p class="sync-note" id="panelNote">从上游获取面板安装包与更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传对象储存，并写入校验清单 manifest.json，面板升级以清单 hash 为准。</p>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
     <div class="note" id="panelProgress"></div>
     <div id="panelLogTable" style="margin-top:14px"></div>
@@ -599,7 +605,7 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">插件同步</h3>
       <div class="sync-tools"><button class="btn-ghost" id="doClearSync">清空记录</button><button id="doSync"><i class="paw"></i>立即同步</button></div>
     </div>
-    <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。</p>
+    <p class="sync-note" id="syncNote">从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存，不经 GitHub Actions 跨境传输；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</p>
     <div class="btn-row">
       <label style="margin:0;color:var(--gold)">同步范围</label>
       <div class="cat-select sync-select" id="scopeWrap">
@@ -636,13 +642,13 @@ function setTable(id,title,head,rows,emptyText=''){
   logStore[id]={title,head,rows};
   el.classList.toggle('tick-box',rows.length>0);
   el.title=rows.length?'点击查看全部记录':'';
-  if(!rows.length){el.innerHTML=emptyText?`<div class="note">${esc(emptyText)}</div>`:'';return;}
+  if(!rows.length){el.innerHTML=emptyText?`<div class="tick-empty"><i class="paw"></i><div>${emptyText}</div></div>`:'';return;}
   el.innerHTML='<div class="tick-view"><table><thead>'+head+'</thead><tbody></tbody></table></div>';
   const view=el.querySelector('.tick-view'), thead=el.querySelector('thead'), tbody=el.querySelector('tbody');
   const vis=Math.min(TICK_N,rows.length), buf=[];
   for(let n=0;n<rows.length+vis;n++)buf.push(rows[n%rows.length]);
   tbody.innerHTML=buf.join('');
-  let step=0, pos=0, busyRot=false;
+  let step=0, pos=0, busyRot=false, hovered=false;
   const fit=()=>{
     const tr=tbody.querySelector('tr');
     step=tr?tr.getBoundingClientRect().height:0;
@@ -650,8 +656,10 @@ function setTable(id,title,head,rows,emptyText=''){
   };
   fit();
   logStore[id].fit=fit;
+  el.onmouseenter=()=>{hovered=true;};
+  el.onmouseleave=()=>{hovered=false;};
   if(rows.length>1)tickTimers[id]=setInterval(()=>{
-    if(busyRot)return;
+    if(busyRot||hovered)return;
     if(!step){fit();if(!step)return;}
     busyRot=true;pos++;
     view.scrollTo({top:pos*step,behavior:'smooth'});
@@ -806,12 +814,12 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
 let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
-    if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板同步；切换源请到「授权设置」。';
+    if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发插件同步；切换源请前往「授权设置」。';
     else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。';
-    else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。';
+    else $('syncNote').textContent='从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存，不经 GitHub Actions 跨境传输；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
-    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
-    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`));
+    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="tick-empty" style="grid-column:1/-1"><i class="paw"></i><div><b>暂无插件同步记录</b><em>首次同步完成后，这里会显示新上传、已入库、失败等统计</em></div></div>';
+    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击右上角「立即同步」，获取插件包并上传到对象储存</em>');
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -839,7 +847,7 @@ function loadPanelSync(){
     $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
     $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
     const plogs=(d && d.logs)||[];
-    setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'暂无面板同步记录');
+    setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'<b>暂无面板同步记录</b><em>点击右上角「立即同步」，拉取面板包并替换域名后上传到对象储存</em>');
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
