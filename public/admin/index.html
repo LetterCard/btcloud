@@ -39,8 +39,13 @@ a{color:var(--gold);text-decoration:none}
 .card-actions button:hover{background:rgba(255,209,0,.14);filter:none;transform:none;box-shadow:none}
 .card-actions button.danger{color:#FE8AA5}
 .card-actions button.danger:hover{background:rgba(254,138,165,.14)}
-.pbar{height:14px;margin:12px 0 6px;border:2px solid var(--ink);border-radius:999px;background:#101115;overflow:hidden;box-shadow:2px 2px 0 #0b0c0f}
-.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFE45C,#FFD100);transition:width .3s}
+.pbar{position:relative;height:18px;margin:14px 0 8px;border:2px solid var(--ink);border-radius:999px;background:repeating-linear-gradient(90deg,#14151b 0 8px,#0f1014 8px 16px);overflow:hidden;box-shadow:2px 2px 0 #0b0c0f,inset 0 2px 5px rgba(0,0,0,.75)}
+.pbar i{position:relative;display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#F0A800,#FFD100 42%,#FFF0A0 58%,#FFD100 74%,#E5A800);box-shadow:0 0 14px rgba(255,209,0,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(160,110,0,.55);overflow:hidden;transition:width .35s ease}
+.pbar i:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.3) 0 6px,transparent 6px 14px);animation:pbarStripe 1s linear infinite}
+@keyframes pbarStripe{from{background-position:0 0}to{background-position:24px 0}}
+.prog{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border:1px dashed rgba(255,209,0,.28);border-left:3px solid var(--gold);border-radius:10px;background:linear-gradient(100deg,rgba(255,209,0,.07),rgba(16,17,21,.45) 70%);box-shadow:inset 0 1px 0 rgba(255,209,0,.06);color:#cfc8b4;font-size:12px;line-height:1.7;font-variant-numeric:tabular-nums;word-break:break-word}
+.prog:empty{display:none}
+.prog:before{content:"";flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(255,209,0,.85);animation:lampBreatheSlow 1.6s ease-in-out infinite}
 .row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f;white-space:nowrap}
 .row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
@@ -89,13 +94,27 @@ a{color:var(--gold);text-decoration:none}
 .sync-tools .btn-ghost{background:transparent;color:#bbb;border:2px solid var(--ink);box-shadow:2px 2px 0 #0b0c0f;padding:8px 12px;font-size:12px;border-radius:12px}
 .sync-tools .btn-ghost:hover{color:#FE8AA5;border-color:#FE8AA5;box-shadow:2px 2px 0 #0b0c0f;transform:none}
 .sync-sec .note{margin-top:10px}
-.sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06)}
+.sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06);overflow:hidden;white-space:nowrap}
+.sync-note span{display:inline-block;will-change:transform}
+.sync-note:hover span{animation-play-state:paused}
+@keyframes noteSlide{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--note-shift,0px)))}}
 .sync-note:before{content:"";position:absolute;left:14px;top:14px;width:14px;height:14px;background:var(--gold);opacity:.75;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
 .tick-empty{display:flex;align-items:center;gap:12px;margin:4px 0;padding:14px 16px;border:1px dashed rgba(255,209,0,.28);border-radius:12px;background:repeating-linear-gradient(45deg,rgba(255,209,0,.03) 0 10px,transparent 10px 20px)}
 .tick-empty .paw{width:22px;height:22px;color:var(--gold);opacity:.55}
 .tick-empty b{display:block;font-size:13px;font-weight:900;color:var(--gold)}
 .tick-empty em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:#9a9a9a}
 .sync-sec .btn-row{margin-top:12px}
+/* 同步范围 + 强制覆盖：铺满一行的一体化控件条 */
+.sync-opts{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;margin-top:12px;padding:10px 14px;border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.55) 62%);box-shadow:inset 0 1px 0 rgba(255,209,0,.06),2px 2px 0 #0b0c0f}
+.sync-opts-label{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;color:var(--gold);font-size:12px;font-weight:900;white-space:nowrap}
+.sync-opts-label .paw{width:13px;height:13px}
+.sync-opts .cat-select{flex:1 1 auto;min-width:140px;margin:0}
+.sync-opts .cat-trigger{background:linear-gradient(180deg,#191a21,#101115);box-shadow:inset 0 0 0 1px rgba(255,209,0,.4),inset 0 2px 6px rgba(0,0,0,.5),2px 2px 0 #0b0c0f}
+.sync-opts .cat-trigger:hover{box-shadow:inset 0 0 0 1px var(--gold),inset 0 2px 6px rgba(0,0,0,.5),3px 3px 0 var(--ink)}
+.sync-opts-check{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;margin:0;padding-left:12px;border-left:2px dashed rgba(255,209,0,.28);color:#c2bca8;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.sync-opts-check input{margin:0}
+.sync-opts-check:hover{color:var(--gold)}
+@media(max-width:720px){.sync-opts{gap:8px;padding:10px 10px}.sync-opts-label{display:none}.sync-opts-check{padding-left:8px}}
 .sync-sec .grid{margin-top:14px}
 #syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
 #panelLogTable table{width:100%}
@@ -550,9 +569,9 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">授权等级<span class="lic-badge">客户端可安装范围</span></h3>
       <select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select>
       <div class="lic-grid" id="licTiers">
-        <button type="button" class="lic-tier" data-v="free"><b>免费版</b><small>仅免费插件</small></button>
+        <button type="button" class="lic-tier" data-v="free"><b>免费版</b><small>仅免费版插件</small></button>
         <button type="button" class="lic-tier" data-v="pro"><b>专业版</b><small>含专业版插件</small></button>
-        <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>全量企业版插件</small></button>
+        <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>含企业版插件</small></button>
       </div>
     </div>
     <div class="lic-sec">
@@ -595,9 +614,9 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">面板同步</h3>
       <div class="sync-tools"><button class="btn-ghost" id="doClearPanel">清空记录</button><button id="doPanelSync"><i class="paw"></i>立即同步</button></div>
     </div>
-    <p class="sync-note" id="panelNote">从上游获取面板安装包与更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传对象储存，并写入校验清单 manifest.json，面板升级以清单 hash 为准。</p>
+    <p class="sync-note" id="panelNote"><span>从上游获取面板安装包与更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传对象储存，并写入校验清单 manifest.json，面板升级以清单 hash 为准。</span></p>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
-    <div class="note" id="panelProgress"></div>
+    <div class="prog" id="panelProgress"></div>
     <div id="panelLogTable" style="margin-top:14px"></div>
   </div>
   <div class="sync-sec">
@@ -605,9 +624,9 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">插件同步</h3>
       <div class="sync-tools"><button class="btn-ghost" id="doClearSync">清空记录</button><button id="doSync"><i class="paw"></i>立即同步</button></div>
     </div>
-    <p class="sync-note" id="syncNote">从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存，不经 GitHub Actions 跨境传输；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</p>
-    <div class="btn-row">
-      <label style="margin:0;color:var(--gold)">同步范围</label>
+    <p class="sync-note" id="syncNote"><span>从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></p>
+    <div class="sync-opts">
+      <span class="sync-opts-label"><i class="paw"></i>同步范围</span>
       <div class="cat-select sync-select" id="scopeWrap">
         <button type="button" class="cat-trigger" id="scopeBtn"><i class="paw"></i><span id="scopeText">专业版</span><i class="cat-arrow"></i></button>
         <div class="cat-menu" id="scopeMenu">
@@ -616,11 +635,11 @@ code{color:var(--gold)}
           <button type="button" data-v="2"><i class="paw"></i>企业版</button>
         </div>
       </div>
-      <label style="margin:0;color:#bbb;display:flex;align-items:center;gap:6px"><input id="syncForce" type="checkbox"> 强制重下覆盖</label>
+      <label class="sync-opts-check"><input id="syncForce" type="checkbox"><span>强制重下覆盖</span></label>
     </div>
     <div class="grid" id="syncStats"></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
-    <div class="note" id="syncProgress"></div>
+    <div class="prog" id="syncProgress"></div>
     <div id="syncTable" style="margin-top:14px"></div>
   </div>
 </div>
@@ -752,7 +771,7 @@ function activate(id,push=true){
   const el=$(id);el.style.display='block';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');
   Object.keys(logStore).forEach(k=>{const f=logStore[k].fit;if(f)f();});
   if(id==='plugins')loadPlugins();
-  if(id==='sync'){loadSync();loadPanelSync();}
+  if(id==='sync'){loadSync();loadPanelSync();document.querySelectorAll('.sync-note').forEach(slideNote);}
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
 }
 let healthTimer=null;
@@ -814,9 +833,9 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
 let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
-    if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发插件同步；切换源请前往「授权设置」。';
-    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。';
-    else $('syncNote').textContent='从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存，不经 GitHub Actions 跨境传输；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。';
+    if(d && d.source==='third') setNote('syncNote','当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发插件同步；切换源请前往「授权设置」。');
+    else if(!d || !d.configured) setNote('syncNote','未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。');
+    else setNote('syncNote','从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。');
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="tick-empty" style="grid-column:1/-1"><i class="paw"></i><div><b>暂无插件同步记录</b><em>首次同步完成后，这里会显示新上传、已入库、失败等统计</em></div></div>';
     setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击右上角「立即同步」，获取插件包并上传到对象储存</em>');
@@ -840,7 +859,7 @@ let panelTimer=null, panelWasRunning=false;
 function loadPanelSync(){
   fetch('/admin/panel_sync').then(r=>r.json()).then(d=>{
     if(!d || d.code!==0) return;
-    if(!d.configured) $('panelNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；站点域名取 EO 环境变量 SITE_URL。';
+    if(!d.configured) setNote('panelNote','未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；站点域名取 EO 环境变量 SITE_URL。');
     const m=d.manifest, p=d.progress;
     $('syncSite').textContent=d.site_url||'-';
     $('syncVer').textContent=m?m.version:'未同步';
@@ -861,6 +880,22 @@ function loadPanelSync(){
   }).catch(()=>{});
 }
 $('doPanelSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_sync',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadPanelSync();});
+function slideNote(el){
+  if(!el||!el.firstElementChild)return;
+  const s=el.firstElementChild, cs=getComputedStyle(el);
+  s.style.animation='none';s.style.transform='none';
+  const avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const over=s.scrollWidth-avail;
+  if(over<=2||!avail)return;
+  s.style.setProperty('--note-shift',(over+6)+'px');
+  void s.offsetWidth;
+  s.style.animation='noteSlide '+Math.max(8,Math.round(over/40))+'s ease-in-out infinite alternate';
+}
+function setNote(id,text){
+  const el=$(id);if(!el)return;
+  el.innerHTML='<span></span>';el.firstChild.textContent=text;
+  slideNote(el);
+}
 $('doPing').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_ping',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{const ok=d.code===0;setPing(ok);show(ok?(d.msg||'面板通讯已连接'):(d.msg||'连接失败'),3000);loadHealth();loadPanelSync();});
 $('doClearSync').onclick=e=>{if(!confirm('确定清空插件同步记录？已上传到 COS 的插件包不受影响。'))return;busy(e.currentTarget,()=>post('/admin/clear_sync',{type:'sync'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'插件同步记录已清空':'清理失败'),2600);if(d.code===0)loadSync();});};
 $('doClearPanel').onclick=e=>{if(!confirm('确定清空面板同步记录？已上传到 COS 的面板包与清单不受影响。'))return;busy(e.currentTarget,()=>post('/admin/clear_sync',{type:'panel'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'面板同步记录已清空':'清理失败'),2600);if(d.code===0)loadPanelSync();});};
@@ -969,6 +1004,7 @@ $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();activate(a.getAttribute('href').slice(1));});
+window.addEventListener('resize',()=>document.querySelectorAll('.sync-note').forEach(slideNote));
 window.addEventListener('hashchange',()=>activate(location.hash.slice(1),false));
 window.addEventListener('popstate',()=>activate(location.hash.slice(1),false));
 enter();
