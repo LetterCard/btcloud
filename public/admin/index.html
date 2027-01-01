@@ -17,7 +17,7 @@ a{color:var(--gold);text-decoration:none}
 .wrap{max-width:1080px;margin:0 auto;padding:24px}
 .head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px dashed rgba(255,209,0,.3);padding-bottom:16px;margin-bottom:26px}
 .head-actions{display:flex;gap:8px;align-items:center}
-.head-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:2px solid var(--ink);border-radius:999px;background:#1a1b21;color:var(--gold);font-size:12px;font-weight:800;box-shadow:2px 2px 0 #0b0c0f;transition:transform .16s,border-color .16s,background .16s}
+.head-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 14px;border:2px solid var(--ink);border-radius:999px;background:#1a1b21;color:var(--gold);font-size:12px;font-weight:800;box-shadow:2px 2px 0 #0b0c0f;transition:transform .16s,border-color .16s,background .16s}
 .head-btn:hover{transform:translateY(-2px);border-color:var(--gold);background:#24252c}
 .head-btn .paw{width:12px;height:12px}
 /* 通讯呼吸灯：绿色缓慢呼吸=连通，红色急速呼吸=断开 */
@@ -95,9 +95,11 @@ a{color:var(--gold);text-decoration:none}
 .sync-tools .btn-ghost:hover{color:#FE8AA5;border-color:#FE8AA5;box-shadow:2px 2px 0 #0b0c0f;transform:none}
 .sync-sec .note{margin-top:10px}
 .sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06);overflow:hidden;white-space:nowrap}
-.sync-note .note-view{display:block;overflow:hidden;white-space:nowrap}
-.sync-note .note-track{display:inline-block;will-change:transform}
-.sync-note:hover .note-track{animation-play-state:paused}
+.note-view{display:block;overflow:hidden;white-space:nowrap}
+.note-track{display:inline-block;will-change:transform}
+.sync-note:hover .note-track,.slide-note:hover .note-track{animation-play-state:paused}
+.slide-note{white-space:nowrap;overflow:hidden}
+.slide-note .note-view{min-width:0}
 @keyframes noteSlide{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--note-shift,0px)))}}
 .sync-note:before{content:"";position:absolute;left:14px;top:14px;width:14px;height:14px;background:var(--gold);opacity:.75;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
 .tick-empty{display:flex;align-items:center;gap:12px;margin:4px 0;padding:14px 16px;border:1px dashed rgba(255,209,0,.28);border-radius:12px;background:repeating-linear-gradient(45deg,rgba(255,209,0,.03) 0 10px,transparent 10px 20px)}
@@ -117,7 +119,7 @@ a{color:var(--gold);text-decoration:none}
 .sync-opts-check:hover{color:var(--gold)}
 .sync-opts-note{flex:1 1 200px;min-width:0;margin:0;padding:8px 12px 8px 34px;border-radius:10px;border:1px solid rgba(255,209,0,.2);border-left:3px solid rgba(255,209,0,.8);background:linear-gradient(100deg,rgba(255,209,0,.12),rgba(9,10,13,.62) 70%);box-shadow:inset 0 1px 0 rgba(255,209,0,.1),inset 0 -2px 6px rgba(0,0,0,.45);font-size:12px;line-height:1.6}
 .sync-opts-note:before{left:12px;top:50%;width:12px;height:12px;transform:translateY(-50%)}
-@media(max-width:720px){.sync-opts{flex-wrap:wrap;gap:8px;padding:10px 10px}.sync-opts-label{display:none}.sync-opts-check{padding-left:8px}.sync-opts-note{flex:1 1 100%}}
+@media(max-width:720px){.sync-opts{gap:6px;padding:8px}.sync-opts-label{display:none}.sync-opts .cat-select{min-width:112px}.sync-opts-check{padding-left:6px;gap:5px}.sync-opts-note{flex:1 1 60px;min-width:60px;padding:7px 8px 7px 26px}.sync-opts-note:before{left:8px;width:11px;height:11px}}
 .sync-sec .grid{margin-top:14px}
 #syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
 #panelLogTable table{width:100%}
@@ -181,7 +183,7 @@ input[type=checkbox]:checked:before{content:"";width:9px;height:5px;border-left:
 .cat-select.open .cat-arrow{transform:rotate(180deg)}
 .cat-menu{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:100%;max-height:300px;overflow:auto;background:#1a1b21;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),5px 5px 0 #0b0c0f;border-radius:12px;padding:6px}
 .cat-select.open .cat-menu{display:block}
-.sync-opts .cat-menu{width:auto;min-width:150px;top:calc(100% + 6px);padding:5px}
+.sync-opts .cat-menu{width:max-content;min-width:0;top:calc(100% + 6px);padding:5px}
 .cat-menu button{display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--txt);font-size:13px;font-weight:600;box-shadow:none;justify-content:flex-start;text-align:left}
 .cat-menu button:hover{background:rgba(255,209,0,.14);transform:none;box-shadow:none}
 .cat-menu button.on{background:var(--gold);color:#121317;font-weight:900}
@@ -450,7 +452,12 @@ code{color:var(--gold)}
 }
 @media(max-width:600px){
   .wrap{padding:10px}
-  .head{flex-wrap:wrap;gap:10px;padding-bottom:12px;margin-bottom:16px}
+  .head{flex-wrap:wrap;gap:10px 8px;padding-bottom:12px;margin-bottom:16px}
+  .head .logo{margin-right:auto}
+  .head-actions{display:contents}
+  .head-btn{padding:6px 12px}
+  .lamps{order:9;flex:1 1 100%;flex-wrap:nowrap;gap:8px}
+  .lamps .lamp{flex:1 1 0;min-width:0;justify-content:center;padding:5px 8px}
   .logo{font-size:20px;padding-top:14px;letter-spacing:2px}
   .logo span:first-of-type:before,.logo span:last-of-type:after{width:14px;height:16px}
   .card{padding:20px 14px 16px;margin:20px 0 24px;border-radius:14px}
@@ -623,11 +630,11 @@ code{color:var(--gold)}
         <button type="button" class="mode-btn on" data-v="0">自建面板</button>
         <button type="button" class="mode-btn" data-v="1">第三方云端</button>
       </div>
-      <div id="btEnvTip" class="lic-tip">面板 URL / 密钥由 EO 环境变量 <code>BT_URL</code> / <code>BT_KEY</code> 提供；自签证书另设 <code>BT_TLS_INSECURE=1</code>。</div>
+      <div id="btEnvTip" class="lic-tip slide-note"><span class="note-view"><span class="note-track">面板 URL / 密钥由 EO 环境变量 <code>BT_URL</code> / <code>BT_KEY</code> 提供；自签证书另设 <code>BT_TLS_INSECURE=1</code>。</span></span></div>
       <div id="btThirdFields" class="third-form" style="display:none">
         <div class="full"><label for="btSurl">第三方云端首页 URL</label><input id="btSurl" placeholder="https://example.com/（以 / 结尾）"></div>
       </div>
-      <div id="btThirdTip" class="lic-tip" style="display:none">清单与插件包均从该云端获取，首页 URL 必须以 <code>/</code> 结尾；本机不再触发面板同步。</div>
+      <div id="btThirdTip" class="lic-tip slide-note" style="display:none"><span class="note-view"><span class="note-track">清单与插件包均从该云端获取，首页 URL 必须以 <code>/</code> 结尾；本机不再触发面板同步。</span></span></div>
     </div>
     <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
     <div class="card-actions"><button id="saveAll"><i class="paw"></i>保存设置</button><button id="checkThird"><i class="paw"></i>核验插件</button></div>
@@ -814,6 +821,7 @@ function activate(id,push=true){
   Object.keys(logStore).forEach(k=>{const f=logStore[k].fit;if(f)f();});
   if(id==='plugins')loadPlugins();
   if(id==='sync'){loadSync();loadPanelSync();document.querySelectorAll('.sync-note').forEach(slideNote);}
+  if(id==='license')document.querySelectorAll('.slide-note').forEach(slideNote);
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
 }
 let healthTimer=null;
@@ -1034,8 +1042,10 @@ function toggleThirdFields(){
   const v=$('btType').value;
   $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $('btEnvTip').style.display=v==='0'?'block':'none';
+  if(v==='0')slideNote($('btEnvTip'));
   $('btThirdFields').style.display=v==='1'?'grid':'none';
   $('btThirdTip').style.display=v==='1'?'block':'none';
+  if(v==='1')slideNote($('btThirdTip'));
 }
 $('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.onclick=()=>{$('licLevel').value=b.dataset.v;syncLicTiers();});
 $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{$('btType').value=b.dataset.v;toggleThirdFields();});
@@ -1055,7 +1065,7 @@ $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();activate(a.getAttribute('href').slice(1));});
-window.addEventListener('resize',()=>document.querySelectorAll('.sync-note').forEach(slideNote));
+window.addEventListener('resize',()=>document.querySelectorAll('.sync-note,.slide-note').forEach(slideNote));
 window.addEventListener('hashchange',()=>activate(location.hash.slice(1),false));
 window.addEventListener('popstate',()=>activate(location.hash.slice(1),false));
 enter();
