@@ -88,6 +88,9 @@ a{color:var(--gold);text-decoration:none}
 .sync-sec .note{margin-top:10px}
 .sync-sec .btn-row{margin-top:12px}
 .sync-sec .grid{margin-top:14px}
+#syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
+#panelLogTable table{width:100%}
+#panelLogTable td:last-child{word-break:break-all}
 @media(max-width:720px){.sync-head{padding:12px}.sync-head-info{gap:10px 16px}.sync-sec{padding:14px}.sync-sec-head button{flex:1 1 100%}.sync-tools{width:100%}}
 /* 方块计数显示屏 */
 .count-screen{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;background:repeating-linear-gradient(0deg,#0b0c0f 0 2px,#15161d 2px 4px);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),inset 0 0 14px rgba(255,209,0,.1),3px 3px 0 #0b0c0f;white-space:nowrap}
@@ -341,9 +344,8 @@ code{color:var(--gold)}
 /* 响应式：平板与手机 */
 @media(max-width:900px){
   .wrap{padding:16px}
-  .tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 10px;padding:0;margin-bottom:20px}
-  .tabs a{grid-column:span 3}
-  .tabs a:nth-child(n+5){grid-column:span 4}
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;padding:0;margin-bottom:20px}
+  .tabs a{grid-column:auto}
   .tabs:before,.tabs a .rope{display:none}
   .tabs a .plank{font-size:12px;padding:8px 4px;gap:4px}
   .tabs a .plank:before,.tabs a .plank:after{width:14px;height:11px;top:-9px}
@@ -353,8 +355,8 @@ code{color:var(--gold)}
   .tabs a:nth-child(odd) .plank,.tabs a:nth-child(even) .plank{transform:none}
   .cat-select{flex:0 1 180px}
   table{white-space:nowrap}
-  #pTable,#accessTable,#opsTable,#syncTable{overflow-x:auto}
-  #pTable table,#accessTable table,#opsTable table,#syncTable table{width:auto;min-width:100%}
+  #pTable,#accessTable,#opsTable,#syncTable,#panelLogTable{overflow-x:auto}
+  #pTable table,#accessTable table,#opsTable table,#syncTable table,#panelLogTable table{width:auto;min-width:100%}
 }
 @media(max-width:600px){
   .wrap{padding:10px}
@@ -596,6 +598,19 @@ let slideData={x:0,exp:0,sig:''}, slidePos=0, slideOk=false;
 function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)}).then(r=>r.json());}
 function show(m,ms=2200){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),ms);}
 function busy(btn,fn){btn.classList.add('busy');const t=btn.innerHTML;btn.textContent='处理中…';return Promise.resolve().then(fn).finally(()=>{btn.classList.remove('busy');btn.innerHTML=t;});}
+const ROT_N=5, ROT_MS=3000, rotTimers={};
+function setTable(id,head,rows,emptyText=''){
+  if(rotTimers[id]){clearInterval(rotTimers[id]);delete rotTimers[id];}
+  const el=$(id);if(!el)return;
+  if(!rows.length){el.innerHTML=emptyText?`<div class="note">${esc(emptyText)}</div>`:'';return;}
+  el.innerHTML='<table>'+head+'<tbody></tbody></table>';
+  const tbody=el.querySelector('tbody');
+  const pages=Math.ceil(rows.length/ROT_N);let page=0;
+  const draw=()=>{const s=page*ROT_N;tbody.innerHTML=rows.slice(s,s+ROT_N).join('');page=(page+1)%pages;};
+  draw();
+  if(pages>1)rotTimers[id]=setInterval(draw,ROT_MS);
+}
+$('accessTable').onclick=e=>{const b=e.target.closest('button[data-ip]');if(!b)return;blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip);};
 let toastTimer=null;
 function setSlidePos(p){slidePos=Math.max(0,Math.min(SMAX,p));$('slideBlock').style.transform=`translateX(${slidePos}px)`;$('slideHandle').style.left=slidePos+'px';$('slideFill').style.width=(slidePos+SS)+'px';}
 function resetSlide(){
@@ -682,12 +697,11 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   onAclSearch();
   $('stats').innerHTML=`<div class="stat"><b>${d.release.version}</b>面板版本</div><div class="stat"><b>${d.stats.black}</b>黑名单 IP</div><div class="stat"><b>${d.stats.white}</b>白名单 IP</div><div class="stat"><b>${d.stats.access}</b>使用记录</div><div class="stat"><b>${d.stats.ops}</b>操作日志</div>`;
   const bl=new Set(blackList());
-  $('accessTable').innerHTML='<table><tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>'+(d.access||[]).map(r=>{
+  setTable('accessTable','<tr><th>时间</th><th>IP</th><th>动作</th><th>详情</th><th>操作</th></tr>',(d.access||[]).map(r=>{
     const blocked=bl.has(r.ip);
     return `<tr><td>${esc(r.time)}</td><td><code>${esc(r.ip)}</code></td><td>${ACT[r.action]||esc(r.action)}</td><td><code>${esc(r.detail)}</code></td><td><button class="row-btn ${blocked?'unblock':'block'}" data-ip="${esc(r.ip)}">${blocked?'解除':'拉黑'}</button></td></tr>`;
-  }).join('')+'</table>';
-  $('accessTable').querySelectorAll('button[data-ip]').forEach(b=>b.onclick=()=>blackList().includes(b.dataset.ip)?unblockIp(b.dataset.ip):blockIp(b.dataset.ip));
-  $('opsTable').innerHTML='<table><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>'+(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}).join('')+'</table>';
+  }));
+  setTable('opsTable','<tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr>',(d.ops||[]).map(l=>{const p=String(l).split('\t');return `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`;}));
   fetch('/admin/license').then(r=>r.json()).then(d=>{if(d && d.level){$('licLevel').value=d.level;syncLicTiers();}}).catch(()=>{});
   fetch('/admin/third_cloud').then(r=>r.json()).then(d=>{if(!d)return;
     $('btType').value=d.bt_type||0;
@@ -713,7 +727,7 @@ function loadSync(){
     else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
-    $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
+    setTable('syncTable','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`));
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -741,9 +755,7 @@ function loadPanelSync(){
     $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
     $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
     const plogs=(d && d.logs)||[];
-    $('panelLogTable').innerHTML=plogs.length
-      ?'<table><tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>'+plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`).join('')+'</table>'
-      :'<div class="note">暂无面板同步记录</div>';
+    setTable('panelLogTable','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'暂无面板同步记录');
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
