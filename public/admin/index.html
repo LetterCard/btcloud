@@ -58,8 +58,8 @@ a{color:var(--gold);text-decoration:none}
 .tip-bubble:before{left:14px;transform:rotate(-14deg)}
 .tip-bubble:after{right:14px;transform:rotate(14deg)}
 .acl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:20px;margin-bottom:14px}
-.acl-top h2{margin:0;line-height:1.2}
-.acl-tools{display:flex;align-items:center;gap:10px}
+.acl-top h2{margin:0;line-height:1;height:36px;display:flex;align-items:center}
+.acl-tools{display:flex;align-items:center;gap:10px;height:36px}
 .acl-grid{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28),3px 3px 0 #0b0c0f;overflow:hidden}
 .acl-field{padding:0 16px}
 .acl-field+.acl-field{border-left:2px dashed rgba(255,209,0,.3)}
@@ -67,8 +67,8 @@ a{color:var(--gold);text-decoration:none}
 .acl-bar label{margin:0;color:var(--gold);font-size:13px;font-weight:800;white-space:nowrap}
 .acl-field textarea{border:0;box-shadow:none;border-radius:0;width:100%;height:260px;min-height:260px;resize:none;padding:12px 0 0;background:transparent}
 .acl-field textarea:focus{border:0;box-shadow:none}
-.acl-search-wrap{position:relative;flex:0 0 190px;width:190px;display:flex;align-items:center}
-.acl-search{position:relative;width:100%;display:flex;align-items:center;padding:0 10px;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);transition:border-color .18s,box-shadow .18s}
+.acl-search-wrap{position:relative;flex:0 0 190px;width:190px;display:flex;align-items:center;height:36px}
+.acl-search{position:relative;width:100%;height:36px;display:flex;align-items:center;padding:0 10px;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);transition:border-color .18s,box-shadow .18s}
 .acl-search:focus-within{border-color:var(--gold);box-shadow:0 0 14px rgba(255,209,0,.25)}
 .acl-search input{border:0;box-shadow:none;background:transparent;padding:0;height:32px;line-height:32px;font-size:12px;border-radius:0;flex:1;min-width:0}
 .acl-search input:focus{border:0;box-shadow:none}
@@ -168,9 +168,6 @@ button:hover{filter:none;transform:translate(-1px,-1px);box-shadow:4px 4px 0 var
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 button.busy{opacity:.6;pointer-events:none}
 .btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.plugins-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
-.plugins-head h2{margin:0}
-.plugins-head #pRefresh{margin:0;padding:7px 14px;font-size:12px;flex:0 0 auto}
 .btn-row button{margin-top:0}
 #p_kw{flex:1 1 200px;min-width:160px}
 input[type=checkbox]{appearance:none;width:18px;height:18px;flex:0 0 18px;padding:0;border:2px solid var(--ink);border-radius:5px;background:#101115;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35);display:inline-grid;place-content:center;cursor:pointer}
@@ -458,10 +455,11 @@ code{color:var(--gold)}
   .head{flex-wrap:wrap;gap:10px 8px;padding-bottom:12px;margin-bottom:16px}
   .head .logo{margin-right:auto}
   .head-actions{display:contents}
-  .head-btn{padding:6px 12px}
+  .head-btn{padding:6px 11px;font-size:11px;gap:5px}
+  .head-btn .paw{width:11px;height:11px}
   .lamps{order:9;flex:1 1 100%;flex-wrap:nowrap;gap:8px}
   .lamps .lamp{flex:1 1 0;min-width:0;justify-content:center;padding:5px 8px}
-  .logo{font-size:20px;padding-top:14px;letter-spacing:2px}
+  .logo{font-size:19px;padding-top:0;letter-spacing:2.5px;line-height:1;align-items:center;transform:translateY(1px)}
   .logo span:first-of-type:before,.logo span:last-of-type:after{width:14px;height:16px}
   .card{padding:20px 14px 16px;margin:20px 0 24px;border-radius:14px}
   .card:before,.card:after{top:-16px;width:28px;height:20px}
@@ -482,10 +480,14 @@ code{color:var(--gold)}
   .lic-badge{display:none}
   .cat-select{flex:1 1 130px}
   .cat-trigger{padding:8px 10px;font-size:12px}
-  #p_kw{padding:8px 10px;min-width:100px}
-  .count-screen{height:40px;padding:0 8px}
-  #plugins .btn-row>#p_count,#plugins .btn-row>#pDetail{flex:1 1 0;min-width:0;justify-content:center}
-  .plugins-head #pRefresh{padding:6px 12px}
+  #plugins .btn-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px;margin-bottom:12px}
+  #plugins .btn-row>*{min-width:0}
+  #plugins #pTypeWrap,#plugins #p_count{grid-column:1}
+  #plugins #p_kw,#plugins #pDetail{grid-column:2}
+  #p_kw{padding:8px 10px;min-width:0;width:100%}
+  .count-screen{height:40px;padding:0 8px;width:100%;justify-content:center;overflow:hidden}
+  #plugins>h2{padding-right:94px}
+  #plugins #pRefresh{position:absolute;top:14px;right:14px;margin:0;padding:6px 12px;font-size:12px}
   .scr-num{font-size:14px;padding:1px 6px}
   .pager{justify-content:center}
   .quick-grp{gap:8px}
@@ -503,6 +505,12 @@ code{color:var(--gold)}
 }
 @media(max-width:520px){
   .quick{display:none}
+}
+@media(max-width:420px){
+  .count-screen{gap:4px;padding:0 5px}
+  .scr-num{font-size:12px;padding:1px 4px;min-width:2.6ch}
+  .scr-unit{font-size:10px;padding:2px 5px;gap:3px}
+  .scr-unit:before{width:7px;height:7px}
 }
 @media(max-width:360px){
   th,td{padding:6px 4px;font-size:10px}
@@ -597,8 +605,7 @@ code{color:var(--gold)}
     </div>
     <div class="card-actions"><button id="saveAcl"><i class="paw"></i>保存名单</button><button id="clearBlack" class="danger"><i class="paw"></i>清空黑名单</button></div>
   </div>
-  <div class="card" id="plugins" style="display:none">
-    <div class="plugins-head"><h2>插件清单与 COS 状态</h2><button type="button" id="pRefresh"><i class="paw"></i>刷新</button></div>
+  <div class="card" id="plugins" style="display:none"><h2>插件清单与 COS 状态</h2>
     <div class="btn-row" style="margin-bottom:12px">
       <div class="cat-select" id="pTypeWrap">
         <button type="button" class="cat-trigger" id="pTypeBtn"><i class="paw"></i><span id="pTypeText">全部分类</span><i class="cat-arrow"></i></button>
@@ -607,6 +614,7 @@ code{color:var(--gold)}
       <input id="p_kw" placeholder="搜索名称或标识">
       <span id="p_count" class="count-screen" title="当前显示 / 清单总数"></span>
       <span id="pDetail" class="count-screen" title="已入库 / 清单版本包"></span>
+      <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
     </div>
     <div id="pTable"></div>
     <div class="pager" id="pPager"></div>
