@@ -99,6 +99,7 @@ curl https://<你的域名>/install/update6.sh|bash
 | 自建面板源（默认） | 0 | `BT_URL` / `BT_KEY` 指向的主面板通讯插件的清单接口 | 面板适配处理后直传本云端 COS，EO 303 分发 | 支持后台手动、访问 6 小时节流自动触发 |
 | 第三方云端源 | 1 | `${bt_surl}api/panel/get_soft_list` | EO 303 转发至 `${bt_surl}down/download_plugin` | 不触发本机面板同步 |
 
+- 对齐上游 `BtPlugins::download_plugin`：除 `type=10` 且含 `versions[0].download` 的第三方应用文件由 EO 303 直连官方（不解密、不入库 COS、不占额度）外，运行环境/免费/安全/专业/企业/Docker 等插件包均按需解密主程序、替换官方接口暗桩后回传 `plugins/package/`；一键部署清单实时取主面板官方 v2。
 - 面板安装包与 `.pl` 校验始终由本云端分发，不受插件源切换影响。
 - 授权等级过滤、`get_plugin_auth`、客户端缓存逻辑在两种模式下通用；缓存按源隔离，切换后即时重新拉取。
 - 「插件包核验」按当前源只读体检：自建面板源核验 COS 已入库的付费插件包，第三方云端源核验其在线包，不切换源。

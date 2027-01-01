@@ -715,13 +715,14 @@ function renderPlugins(){
   if(!detail.children.length)detail.innerHTML='<span class="scr-num" id="pStored"></span><span class="scr-sep">/</span><span class="scr-num" id="pVersions"></span><span class="scr-unit">版本包</span>';
   const syncable=baseRows.filter(p=>Number(p.type)!==10);
   const versions=syncable.reduce((n,p)=>n+(p.versions||[]).length,0);
-  const stored=syncable.reduce((n,p)=>n+(p.versions||[]).filter(v=>cosSet.has(`${p.name}-${v}.zip`)).length,0);
+  const stored=syncable.reduce((n,p)=>n+(p.files||[]).filter(f=>cosSet.has(f)).length,0);
   setScreen($('pStored'),stored);
   setScreen($('pVersions'),versions);
   $('pTable').innerHTML='<table><tr><th>名称</th><th>标识</th><th>分类</th><th>最新版本</th><th>价格</th><th>COS 入库</th></tr>'+rows.slice((pPage-1)*30,pPage*30).map(p=>{
     const ver=(p.versions||[])[0]||'-';
-    const ok=cosSet.has(`${p.name}-${ver}.zip`);
-    return `<tr><td>${esc(p.title)}</td><td><code>${esc(p.name)}</code></td><td>${esc(types[p.type]||p.type)}</td><td><code>${esc(ver)}</code></td><td>${p.price||0}</td><td>${ok?'<span class="cos-ok" title="COS 已入库"><i class="paw"></i>已入库</span>':'<span class="cos-miss" title="COS 缺失"><i class="paw"></i>缺失</span>'}</td></tr>`;
+    const first=(p.files||[])[0];
+    const ok=first===''?'official':cosSet.has(first||`${p.name}-${ver}.zip`);
+    return `<tr><td>${esc(p.title)}</td><td><code>${esc(p.name)}</code></td><td>${esc(types[p.type]||p.type)}</td><td><code>${esc(ver)}</code></td><td>${p.price||0}</td><td>${ok==='official'?'<span title="直连官方，不占 COS">官方直链</span>':(ok?'<span class="cos-ok" title="COS 已入库"><i class="paw"></i>已入库</span>':'<span class="cos-miss" title="COS 缺失"><i class="paw"></i>缺失</span>')}</td></tr>`;
   }).join('')+'</table>';
   $('pPager').innerHTML=pages>1?`<button id="pPrev" ${pPage===1?'disabled':''}>上一页</button><span>${pPage} / ${pages}</span><button id="pNext" ${pPage===pages?'disabled':''}>下一页</button>`:'';
   if(pages>1){$('pPrev').onclick=()=>{pPage--;renderPlugins();};$('pNext').onclick=()=>{pPage++;renderPlugins();};}

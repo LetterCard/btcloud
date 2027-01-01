@@ -1,7 +1,7 @@
 // btcloud 无服务器云函数：大文件走 COS 303 预签名直链，清单与授权由 EO 云函数提供，小脚本由静态站直出。
 import crypto from 'node:crypto';
 import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLicenseLevel, getThirdCloud } from './admin.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLiveDeplist, getLicenseLevel, getThirdCloud } from './admin.js';
 import { cosRedirect } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -112,7 +112,6 @@ const STUBS = {
   is_pro: async () => { const level = await getLicenseLevel(); return json({ endtime: level !== 'free', code: level === 'free' ? 0 : 1 }); },
   get_ip_address: (ctx) => text(ctx.ip),
   setup_count: () => text('ok'),
-  get_deplist: () => json([]),
   get_ip_info: () => json({}),
   check_cnip: () => text('False'),
   // WAF 情报接口对齐上游返回结构；自用脱离官方，不下发官方情报数据
@@ -166,6 +165,14 @@ export async function onRequest(context) {
       return json({ force: false, version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date } });
     }
 
+    // 一键部署清单（对齐上游 ThirdPlugins/BtPlugins::get_deplist）
+    if (path === '/api/Btdeployment/get_deplist' || path === '/api/panel/get_deplist') {
+      const tr = thirdRedirect(await getThirdCloud(), 'api/panel/get_deplist');
+      if (tr) return tr;
+      const d = await getLiveDeplist().catch(() => null);
+      return d ? json(d) : json([]);
+    }
+
     // 插件清单（面板实时）与插件包（COS 303）
     if (/^\/(api\/)?panel\/(get_soft_list|get_soft_list_test|get_plugin_list)$/.test(path)) {
       maybeAutoSync().catch(() => {});
@@ -191,8 +198,11 @@ export async function onRequest(context) {
       if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
       const tr = thirdRedirect(await getThirdCloud(), `api/Pluginother/get_file?fname=${encodeURIComponent(fname)}`);
       if (tr) return tr;
-      return cosRedirect(`plugins/other/${fname}`)
-        || json({ status: false, msg: '云端文件暂不可用' }, 404);
+      // 第三方应用文件不解密、不占 COS，与上游 kaixin.download_plugin_other 一致直连官方
+      return new Response(null, {
+        status: 303,
+        headers: { Location: `https://www.bt.cn/api/Pluginother/get_file?fname=${encodeURIComponent(fname)}`, 'Cache-Control': 'public, max-age=300' },
+      });
     }
 
     // 授权（hex post.data）

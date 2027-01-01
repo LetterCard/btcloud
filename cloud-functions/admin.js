@@ -88,6 +88,7 @@ export async function getPluginCatalog(force = false) {
     list: (d.list || []).map(p => ({
       name: p.name, title: p.title || p.name, type: p.type, price: p.price || 0,
       versions: (p.versions || []).map(v => `${v.m_version}.${v.version}`),
+      files: (p.versions || []).map(v => (Number(p.type) === 10 && v.download) ? '' : `${p.name}-${v.m_version}.${v.version}.zip`),
     })),
   };
   catalogCache = { t: now() + 600, d: out };
@@ -373,6 +374,25 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }
 
+// 一键部署清单：对齐上游 Plugins::get_deplist，主面板 kaixin.get_deplist 实时拉官方 v2，Blob 缓存兜底
+const DEPLIST_KEY = 'admin/deplist.json';
+let deplistCache = { t: 0, d: null, fail: 0 };
+export async function getLiveDeplist(force = false) {
+  if (!force && deplistCache.d && now() - deplistCache.t < 600) return deplistCache.d;
+  const cached = await store().get(DEPLIST_KEY, { type: 'json' }).catch(() => null);
+  const fallback = cached?.d && now() - Number(cached.t) < 7 * 86400 ? cached.d : null;
+  if (!force && cached?.d && now() - Number(cached.t) < 600) return cached.d;
+  if (!force && deplistCache.fail && now() - deplistCache.fail < 600) return fallback;
+  const d = await panelCall('get_deplist', {}).catch(() => null);
+  if (!d || !Array.isArray(d.list) || !Array.isArray(d.type)) {
+    deplistCache.fail = now();
+    return fallback;
+  }
+  deplistCache = { t: now(), d, fail: 0 };
+  await store().setJSON(DEPLIST_KEY, { t: deplistCache.t, d }).catch(() => {});
+  return d;
+}
+
 // 客户端插件清单：优先面板 kaixin 实时拉取，补齐授权字段；Blob 缓存 10 分钟，失败兜底最长 7 天
 const CATALOG_KEY = 'admin/plugin_catalog.json';
 const CATALOG_TTL = 600, CATALOG_MAX_STALE = 7 * 86400, CATALOG_FAIL_BACKOFF = 600;
@@ -408,10 +428,10 @@ export async function getLivePluginList(force = false) {
   d.aln = Buffer.concat([c.update('9999'), c.final()]).toString('base64');
   Object.assign(d, { ip: '127.0.0.1', serverid: '', beta: 0, uid: 1, skey: '',
     pro: level === 'free' ? -1 : 0, ltd: level === 'ltd' ? 0 : -1 });
-  // 与同步 scope 同口径：免费版仅免费、专业版含专业版、企业版全量；type 5（运行环境）必须保留
+  // 与同步 scope 同口径：免费版仅免费、专业版含专业版、企业版全量；运行环境(type 5)与第三方应用(type 10)均保留
   d.list = d.list.filter(p => {
     const t = Number(p.type);
-    if (t === 10) return false;
+    if (level === 'free' && (t === 8 || t === 12)) return false;
     if (level === 'free' && (t === 8 || t === 12)) return false;
     if (level === 'pro' && t === 12) return false;
     return true;
