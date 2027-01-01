@@ -450,7 +450,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><span class="lamps"><span class="lamp" id="lampPanel"><i></i><b>面板</b><em>检测中</em></span><span class="lamp" id="lampCos"><i></i><b>COS</b><em>检测中</em></span></span><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#panelSync"><span class="rope"></span><span class="plank"><i class="paw"></i>面板同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
+    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>数据同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <div class="quick"><div class="quick-grp"><a href="#license"><i class="paw"></i>授权页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div><div class="quick-grp"><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span><a href="#security">← 设置页<i class="paw"></i></a></div></div>
@@ -522,7 +522,9 @@ code{color:var(--gold)}
     <label>确认新密码</label><input id="newpwd2" type="password" autocomplete="new-password">
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
   </div>
-  <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
+  <div class="card" id="sync" style="display:none"><h2>数据同步</h2>
+  <div class="lic-sec">
+    <h3 class="lic-sec-title">插件同步</h3>
     <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。</p>
     <div class="btn-row" style="margin-top:12px">
       <label style="margin:0;color:var(--gold)">同步范围</label>
@@ -542,13 +544,15 @@ code{color:var(--gold)}
     <div id="syncTable" style="margin-top:14px"></div>
     <div class="card-actions"><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
   </div>
-  <div class="card" id="panelSync" style="display:none"><h2>面板包同步</h2>
+  <div class="lic-sec">
+    <h3 class="lic-sec-title">面板同步</h3>
     <p class="note" id="panelNote">面板插件从上游获取 panel6.zip 与 LinuxPanel 更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传 COS，并写入版本校验清单 manifest.json，面板升级校验以清单 hash 为准。</p>
     <div class="grid" id="panelStats" style="margin-top:14px"></div>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
     <div class="note" id="panelProgress"></div>
     <div class="card-actions"><button id="doPanelSync"><i class="paw"></i>同步面板包</button></div>
   </div>
+</div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -608,13 +612,14 @@ $('doLogin').onclick=doLogin;
 $('p').onkeydown=e=>{if(e.key==='Enter')doLogin();};
 $('logout').onclick=e=>{e.preventDefault();fetch('/admin/logout').then(enter);};
 function activate(id,push=true){
+  if(id==='panelSync')id='sync';
   const t=$(id);
   if(!t || !t.classList.contains('card'))id='overview';
   document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
   document.querySelectorAll('.card').forEach(c=>c.style.display='none');
   const el=$(id);el.style.display='block';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');
   if(id==='plugins')loadPlugins();
-  if(id==='panelSync')loadPanelSync();
+  if(id==='sync'){loadSync();loadPanelSync();}
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
 }
 let healthTimer=null;
@@ -656,7 +661,6 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
     $('btSurl').value=d.bt_surl||'';
     toggleThirdFields();
   }).catch(()=>{});
-  loadSync();
   loadHealth();
   if(healthTimer)clearInterval(healthTimer);
   healthTimer=setInterval(loadHealth,15000);
