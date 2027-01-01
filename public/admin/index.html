@@ -114,7 +114,9 @@ a{color:var(--gold);text-decoration:none}
 .sync-opts-check{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;margin:0;padding-left:12px;border-left:2px dashed rgba(255,209,0,.28);color:#c2bca8;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .sync-opts-check input{margin:0}
 .sync-opts-check:hover{color:var(--gold)}
-@media(max-width:720px){.sync-opts{gap:8px;padding:10px 10px}.sync-opts-label{display:none}.sync-opts-check{padding-left:8px}}
+.sync-opts-note{flex:1 1 200px;min-width:0;margin:0;padding:8px 12px 8px 34px;border-radius:10px;border:1px solid rgba(255,209,0,.2);border-left:3px solid rgba(255,209,0,.8);background:linear-gradient(100deg,rgba(255,209,0,.12),rgba(9,10,13,.62) 70%);box-shadow:inset 0 1px 0 rgba(255,209,0,.1),inset 0 -2px 6px rgba(0,0,0,.45);font-size:12px;line-height:1.6}
+.sync-opts-note:before{left:12px;top:50%;width:12px;height:12px;transform:translateY(-50%)}
+@media(max-width:720px){.sync-opts{flex-wrap:wrap;gap:8px;padding:10px 10px}.sync-opts-label{display:none}.sync-opts-check{padding-left:8px}.sync-opts-note{flex:1 1 100%}}
 .sync-sec .grid{margin-top:14px}
 #syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
 #panelLogTable table{width:100%}
@@ -251,6 +253,18 @@ th{color:var(--gold);font-weight:900}
 .lic-tier b{font-size:16px;font-weight:900;display:flex;align-items:center;gap:6px}
 .lic-tier b:before{content:"";width:12px;height:12px;background:currentColor;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat;opacity:.65}
 .lic-tier small{font-size:11px;opacity:.75;line-height:1.4}
+/* 授权等级右下角按版本递增的猫爪标记：免费 1 枚 / 专业 2 枚 / 企业 3 枚 */
+.lic-tier{position:relative;overflow:hidden;padding:14px 96px 14px 16px}
+.lic-tier .tier-paws{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:4px;pointer-events:none;opacity:.55;transition:opacity .15s}
+.lic-tier .tier-paws .paw{width:26px;height:26px}
+.lic-tier .tier-paws .paw:nth-child(2){width:20px;height:20px;transform:rotate(-14deg) translateY(4px);opacity:.8}
+.lic-tier .tier-paws .paw:nth-child(3){width:16px;height:16px;transform:rotate(14deg) translateY(-4px);opacity:.65}
+.lic-tier[data-v="free"] .tier-paws .paw{color:#9a9a9a}
+.lic-tier[data-v="pro"] .tier-paws .paw{color:var(--gold)}
+.lic-tier[data-v="ltd"] .tier-paws .paw{color:var(--pink)}
+.lic-tier:hover .tier-paws{opacity:.8}
+.lic-tier.on .tier-paws{opacity:.3}
+.lic-tier.on .tier-paws .paw{color:#121317}
 .mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .mode-btn{padding:11px 14px;background:#15161c;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.22);color:var(--txt);font-size:13px;font-weight:800;cursor:pointer;margin:0;transition:.15s}
 .mode-btn:hover{transform:none;box-shadow:inset 0 0 0 1px var(--gold)}
@@ -569,9 +583,9 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">授权等级<span class="lic-badge">客户端可安装范围</span></h3>
       <select id="licLevel"><option value="free">免费版</option><option value="pro">专业版</option><option value="ltd">企业版</option></select>
       <div class="lic-grid" id="licTiers">
-        <button type="button" class="lic-tier" data-v="free"><b>免费版</b><small>仅免费版插件</small></button>
-        <button type="button" class="lic-tier" data-v="pro"><b>专业版</b><small>含专业版插件</small></button>
-        <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>含企业版插件</small></button>
+        <button type="button" class="lic-tier" data-v="free"><b>免费版</b><small>仅免费版插件</small><span class="tier-paws" aria-hidden="true"><i class="paw"></i></span></button>
+        <button type="button" class="lic-tier" data-v="pro"><b>专业版</b><small>含专业版插件</small><span class="tier-paws" aria-hidden="true"><i class="paw"></i><i class="paw"></i></span></button>
+        <button type="button" class="lic-tier" data-v="ltd"><b>企业版</b><small>含企业版插件</small><span class="tier-paws" aria-hidden="true"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></button>
       </div>
     </div>
     <div class="lic-sec">
@@ -624,7 +638,6 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">插件同步</h3>
       <div class="sync-tools"><button class="btn-ghost" id="doClearSync">清空记录</button><button id="doSync"><i class="paw"></i>立即同步</button></div>
     </div>
-    <p class="sync-note" id="syncNote"><span>从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></p>
     <div class="sync-opts">
       <span class="sync-opts-label"><i class="paw"></i>同步范围</span>
       <div class="cat-select sync-select" id="scopeWrap">
@@ -636,6 +649,7 @@ code{color:var(--gold)}
         </div>
       </div>
       <label class="sync-opts-check"><input id="syncForce" type="checkbox"><span>强制重下覆盖</span></label>
+      <p class="sync-note sync-opts-note" id="syncNote"><span>从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></p>
     </div>
     <div class="grid" id="syncStats"></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
@@ -837,8 +851,8 @@ function loadSync(){
     else if(!d || !d.configured) setNote('syncNote','未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。');
     else setNote('syncNote','从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。');
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
-    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="tick-empty" style="grid-column:1/-1"><i class="paw"></i><div><b>暂无插件同步记录</b><em>首次同步完成后，这里会显示新上传、已入库、失败等统计</em></div></div>';
-    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击右上角「立即同步」，获取插件包并上传到对象储存</em>');
+    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="tick-empty" style="grid-column:1/-1"><i class="paw"></i><div><b>暂无插件同步记录</b><em>点击「立即同步」，获取插件包并上传到对象储存</em></div></div>';
+    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击「立即同步」，获取插件包并上传到对象储存</em>');
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -866,7 +880,7 @@ function loadPanelSync(){
     $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
     $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
     const plogs=(d && d.logs)||[];
-    setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'<b>暂无面板同步记录</b><em>点击右上角「立即同步」，拉取面板包并替换域名后上传到对象储存</em>');
+    setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'<b>暂无面板同步记录</b><em>点击「立即同步」，拉取面板包并上传到对象储存</em>');
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
