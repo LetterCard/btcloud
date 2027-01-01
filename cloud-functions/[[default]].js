@@ -222,10 +222,10 @@ export async function onRequest(context) {
     }
     if (path === '/api/panel/get_plugin_auth' || path === '/panel/get_plugin_auth') {
       const level = await getLicenseLevel();
-      const expire = now() + 86400 * 3650;
+      // 0=永久授权（面板内核以 0 判定永久，-1 未授权，>0 为到期时间戳）
       const data = { ip: form.get('address') || '', uid: form.get('uid') || '', username: form.get('username') || '', serverid: form.get('serverid') || '', lasttime: now(),
-        pro: level === 'free' ? -1 : 0, skey: '', ltd: level === 'ltd' ? expire : -1,
-        list: level === 'free' ? {} : Object.fromEntries(productids[0].map(pid => [pid, expire])) };
+        pro: level === 'free' ? -1 : 0, skey: '', ltd: level === 'ltd' ? 0 : -1,
+        list: level === 'free' ? {} : Object.fromEntries(productids[0].map(pid => [pid, 0])) };
       return text(encryptList(data, data.serverid, data.uid));
     }
     if (path === '/api/bt_cert' || path === '/bt_cert') return json({ status: false, msg: 'CA证书不存在' });
