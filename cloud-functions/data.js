@@ -1,3 +1,4 @@
+// 本文件由 scripts/build_function_data.js 从上游生成，请勿手改。
 export const SITE_ORIGIN = "";
 export const GITHUB_REPO = "";
 export const CFG = {"github_repo":"","new_version":"13.2.0","update_msg":"暂无更新日志","update_date":"2026-10-23","panel_hash":"47c9a487fbbb5b16d188c2d8b06e71458a65d42585db100d9ef8badeff9cf5af","panel_update_time":"1798216158"};

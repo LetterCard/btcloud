@@ -3,16 +3,15 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import zlib from 'node:zlib';
 import { getStore } from '@edgeone/pages-blob';
-import { CFG as cfg } from './data.js';
+import { CFG } from './data.js';
 import { cosSignedUrl } from './cos.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
-const KEY = 'admin/state.json';
+const STATE_KEY = 'admin/state.json';
 const ACCESS_KEY = 'admin/access.json';
 const SYNC_KEY = 'admin/sync_log.json';
 const LICENSE_KEY = 'admin/license_level.json';
 const THIRD_KEY = 'admin/third_cloud.json';
-const thirdDefault = { bt_type: 0, bt_surl: '' };
 let thirdMem = { t: 0, d: null };
 export async function getThirdCloud() {
   if (thirdMem.d && now() - thirdMem.t < 60) return thirdMem.d;
@@ -45,7 +44,7 @@ const defaults = () => {
 };
 
 async function getState() {
-  const s = (await store().get(KEY, { type: 'json' })) || defaults();
+  const s = (await store().get(STATE_KEY, { type: 'json' })) || defaults();
   if (!s.settings.admin_salt) { // 旧无盐 sha256 数据：补随机盐并保留旧哈希，首次登录成功自动升级
     s.settings.admin_salt = crypto.randomBytes(16).toString('hex');
     s.settings.legacy_sha256 = s.settings.admin_password;
@@ -53,7 +52,7 @@ async function getState() {
   }
   return s;
 }
-async function saveState(s) { await store().setJSON(KEY, s); }
+async function saveState(s) { await store().setJSON(STATE_KEY, s); }
 async function getAccess() { return (await store().get(ACCESS_KEY, { type: 'json' })) || []; }
 export async function appendAccess(ip, action, detail) {
   // shortcut: 读-改-写单 Blob，自用低并发足够；高并发需改队列或分片
@@ -65,6 +64,10 @@ export async function getAclFromBlob() {
   const s = await getState();
   return { black: s.blacklist || '', white: s.whitelist || '' };
 }
+// 对齐上游 BtPlugins::$block_plugins：清单屏蔽、核验过滤共用
+const BLOCK = ['dns', 'bt_boce', 'ssl_verify', 'firewall', 'KylinOperatingSystem',
+  'KingdeeApusicDistributedCache', 'BorlandCacheServer', 'GBase8s',
+  'KingdeeApusicLoadBalancer', 'BorlandWebServer'];
 const COS_FILES_KEY = 'admin/cos_files.json';
 async function getCosFiles() {
   const list = await store().get(COS_FILES_KEY, { type: 'json' });
@@ -78,7 +81,7 @@ async function getCosFiles() {
 }
 // 后台插件清单（直接取面板实时清单，实例内缓存 10 分钟）
 let catalogCache = null;
-export async function getPluginCatalog(force = false) {
+async function getPluginCatalog(force = false) {
   if (!force && catalogCache && catalogCache.t > now()) return { ...catalogCache.d, cos: await getCosFiles() };
   const [d, cos] = await Promise.all([getLivePluginList(force).catch(() => null), getCosFiles()]);
   if (!d) return catalogCache ? catalogCache.d : { type: [], list: [], cos: [] };
@@ -237,7 +240,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
       access: access.slice(-100).reverse(),
-      release: { version: cfg.new_version, update_msg: cfg.update_msg, update_date: cfg.update_date },
+      release: { version: CFG.new_version, update_msg: CFG.update_msg, update_date: CFG.update_date },
       stats: { ops: (state.ops || []).length, access: access.length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
   }
@@ -447,10 +450,6 @@ export async function getLivePluginList(force = false) {
 // 清单需含非空 list/type 并过滤 $block_plugins；POST down/download_plugin {name,version,os} + PK 头校验；
 // 主程序适配判定同 upstream 的 decode_plugin_main_local（含 'import ' 即明文）；接口引用逐条核对。
 
-const BLOCK = ['dns', 'bt_boce', 'ssl_verify', 'firewall', 'KylinOperatingSystem',
-  'KingdeeApusicDistributedCache', 'BorlandCacheServer', 'GBase8s',
-  'KingdeeApusicLoadBalancer', 'BorlandWebServer'];
-
 // 对应上游 noauth_plugin_main 的 25 条 str_replace（去重 24 个 URL），统一去引号以兼容不同引号写法
 const HOOKS = [
   'http://www.bt.cn/api/panel/get_soft_list_test',
@@ -479,7 +478,7 @@ const HOOKS = [
   'https://brandnew.aapanel.com/api/panel/getSoftList',
 ];
 
-function zipRead(buf, target) {
+export function zipRead(buf, target) {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }

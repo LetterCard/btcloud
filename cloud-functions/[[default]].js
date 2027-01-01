@@ -1,19 +1,21 @@
 // btcloud 无服务器云函数：大文件走 COS 303 预签名直链，清单与授权由 EO 云函数提供，小脚本由静态站直出。
 import crypto from 'node:crypto';
-import { CFG as cfg, ROUTES as routes, PRODUCTIDS as productids, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLiveDeplist, getLicenseLevel, getThirdCloud } from './admin.js';
-import { cosRedirect } from './cos.js';
+import { CFG, ROUTES, PRODUCTIDS, GITHUB_REPO, SITE_ORIGIN } from './data.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLiveDeplist, getLicenseLevel, getThirdCloud, zipRead } from './admin.js';
+import { cosRedirect, cosSignedUrl } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const text = (s, status = 200) => new Response(s, { status });
 const now = () => Math.floor(Date.now() / 1000);
-const rand = (n) => crypto.randomBytes(Math.ceil(n * 2)).toString('hex').slice(0, n).replace(/[0-9]/g, () => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random() * 52)]);
+const rand = (n) => Array.from(crypto.randomBytes(n), b => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b % 62]).join(''); // 对齐上游 random()：字母数字混合
 const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
 const enc = (data, key) => { const c = crypto.createCipheriv('aes-256-cbc', Buffer.from(key), Buffer.from(key).subarray(0, 16)); return Buffer.concat([c.update(data), c.final()]).toString('base64'); };
 const pemToBase64 = (pem) => pem.split('\n').filter(l => l.trim() && !l.includes('-----BEGIN') && !l.includes('-----END')).map(l => l.trim()).join('');
+// 对齐上游 Plugins::encrypt_plugin_list：IV 由完整 md5 派生后再与 key 一起截断
 const encryptList = (list, serverId, uid) => {
-  const key = md5(String(serverId).slice(10, 26) + uid + serverId).slice(8, 24);
-  const iv = md5(key + serverId).slice(8, 24);
+  const full = md5(String(serverId).slice(10, 26) + uid + serverId);
+  const key = full.slice(8, 24);
+  const iv = md5(full + serverId).slice(8, 24);
   let out = '';
   for (const block of JSON.stringify(list).match(/.{1,51200}/gs) || []) {
     const c = crypto.createCipheriv('aes-128-cbc', Buffer.from(key), Buffer.from(iv));
@@ -113,12 +115,14 @@ const STUBS = {
   get_beta_logs: () => json({ beta_ps: '当前暂无内测版', list: [] }),
   check_auth_key: () => text('1'),
   check_domain: (ctx) => {
-    const d = (ctx.form.get('domain') || '').trim().replace(/^\*\./, '');
-    return d && d.includes('.') ? json({ status: true, msg: '访问正常' }) : json({ status: false, msg: '域名格式不正确' });
+    const d = (ctx.form.get('domain') || '').trim();
+    if (!d) return json({ status: false, msg: '域名不能为空' });
+    if (!d.includes('.')) return json({ status: false, msg: '域名格式不正确' });
+    return json({ status: true, msg: '访问正常' });
   },
   get_time: () => text(String(now())),
-  get_win_date: () => text(new Date().toISOString().replace('T', ' ').slice(0, 19)),
-  is_pro: async () => { const level = await getLicenseLevel(); return json({ endtime: level !== 'free', code: level === 'free' ? 0 : 1 }); },
+  get_win_date: () => text(stamp()), // 上游 default_timezone=Asia/Shanghai
+  is_pro: () => json({ endtime: true, code: 1 }),
   get_ip_address: (ctx) => text(ctx.ip),
   setup_count: () => text('ok'),
   get_ip_info: () => json({}),
@@ -128,7 +132,30 @@ const STUBS = {
   get_spider: () => json([]),
   btwaf_getmalicious: () => json({ success: true, res: [] }),
   get_malicious_ip_list: () => json({ status: true, msg: '', data: Buffer.from('[]').toString('hex') }),
-  download_plugin_main: () => json({ status: false, msg: '云端不存在该插件主文件' }),
+  // 对齐上游 Api::download_plugin_main：从库存插件包解出主文件返回；面板修复主程序时校验 Content-md5
+  download_plugin_main: async (ctx) => {
+    const name = ctx.form.get('name'), version = ctx.form.get('version');
+    if (!name || !version) return json({ status: false, msg: '参数不能为空' });
+    if (!/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) return json({ status: false, msg: '参数不正确' });
+    const url = cosSignedUrl(`plugins/package/${name}-${version}.zip`);
+    if (!url) return json({ status: false, msg: '云端不存在该插件主文件' });
+    const r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return json({ status: false, msg: '云端不存在该插件主文件' });
+    const main = zipRead(Buffer.from(await r.arrayBuffer()), `${name}/${name}_main.py`);
+    if (!main) return json({ status: false, msg: '插件包中不存在该主文件' });
+    const buf = Buffer.from(main, 'utf8');
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${name}_main.py"`,
+        'Content-Length': String(buf.length),
+        'File-size': String(buf.length),
+        'Content-md5': md5(buf),
+        'Cache-Control': 'public, max-age=300',
+      },
+    });
+  },
 };
 
 const thirdRedirect = (tc, tail) => tc?.bt_type === 1 && /^https?:\/\/.+\/$/.test(tc.bt_surl || '')
@@ -152,6 +179,12 @@ export async function onRequest(context) {
     const acl = await getAcl();
     if (!checkAcl(ctx.ip, acl)) return text('你的服务器被禁止使用此云端');
 
+    // 供边缘函数判断插件包来源（边缘函数读不到 Blob；不返回任何凭证）
+    if (path === '/api/panel/source') {
+      const tc = await getThirdCloud();
+      return json({ bt_type: tc.bt_type, bt_surl: tc.bt_surl });
+    }
+
     // 面板安装/更新脚本与大包：小脚本由静态站直出，大 zip 走 COS 303 预签名直链
     if (/^\/install\//.test(path)) {
       await logAccess(ctx.ip, 'install', path);
@@ -162,16 +195,16 @@ export async function onRequest(context) {
     }
 
     // 版本与更新信息
-    if (path === '/api/panel/get_version' || path === '/api/panel/getLatestOfficialVersion') return text(cfg.new_version);
-    if (path === '/api/getUpdateLogs') return json([{ title: `Linux面板${cfg.new_version}`, body: cfg.update_msg, addtime: cfg.update_date }]);
-    if (path === '/api/panel/get_panel_version') return json({ version: cfg.new_version, hash: cfg.panel_hash || '', update_time: Number(cfg.panel_update_time || 0) });
+    if (path === '/api/panel/get_version' || path === '/api/panel/getLatestOfficialVersion') return text(CFG.new_version);
+    if (path === '/api/getUpdateLogs') return json([{ title: `Linux面板${CFG.new_version}`, body: CFG.update_msg, addtime: CFG.update_date }]);
+    if (path === '/api/panel/get_panel_version') return json({ version: CFG.new_version, hash: CFG.panel_hash || '', update_time: Number(CFG.panel_update_time || 0) });
     if (path === '/api/panel/get_panel_version_v2' || path === '/api/panel/get_panel_version_v3') {
-      const downUrl = `${origin}/install/update/LinuxPanel-${cfg.new_version}.zip`;
-      return json({ OfficialVersion: { version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date }, OfficialVersionLatest: [], AccountVersion: [] });
+      const downUrl = `${origin}/install/update/LinuxPanel-${CFG.new_version}.zip`;
+      return json({ OfficialVersion: { version: CFG.new_version, downUrl, updateMsg: CFG.update_msg, uptime: CFG.update_date }, OfficialVersionLatest: [], AccountVersion: [] });
     }
     if (path === '/api/panel/updateLinux') {
-      const downUrl = `${origin}/install/update/LinuxPanel-${cfg.new_version}.zip`;
-      return json({ force: false, version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: cfg.new_version, downUrl, updateMsg: cfg.update_msg, uptime: cfg.update_date } });
+      const downUrl = `${origin}/install/update/LinuxPanel-${CFG.new_version}.zip`;
+      return json({ force: false, version: CFG.new_version, downUrl, updateMsg: CFG.update_msg, uptime: CFG.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: CFG.new_version, downUrl, updateMsg: CFG.update_msg, uptime: CFG.update_date } });
     }
 
     // 一键部署清单（对齐上游 ThirdPlugins/BtPlugins::get_deplist）
@@ -192,19 +225,21 @@ export async function onRequest(context) {
     if (path === '/down/download_plugin' || path === '/api/panel/download_plugin') {
       const name = form.get('name') || url.searchParams.get('name'), version = form.get('version') || url.searchParams.get('version');
       // 运行环境版本可能含 -/字母（如 openresty.1.25、-Tengine3.1.0），禁止路径穿越即可
-      if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) return json({ status: false, msg: '参数不正确' });
+      if (!name || !version) return json({ status: false, msg: '参数不能为空' });
+      if (!/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) return json({ status: false, msg: '参数不正确' });
       await logAccess(ctx.ip, 'download_plugin', `${name}-${version}`);
       const tr = thirdRedirect(await getThirdCloud(), `down/download_plugin?name=${name}&version=${version}`);
       if (tr) return tr;
       // 常规由 edge-functions/down/download_plugin.js 代理补头；此处作为无边缘函数时的兜底
       const r = cosRedirect(`plugins/package/${name}-${version}.zip`)
-        || json({ status: false, msg: '云端插件包暂不可用' }, 404);
+        || json({ status: false, msg: '云端不存在该插件包' }, 404);
       if (r.status !== 200 && r.status !== 302 && r.status !== 303) await logAccess(ctx.ip, 'download_missing', `${name}-${version}`);
       return r;
     }
     if (path === '/api/Pluginother/get_file' || path === '/plugin/download' || path.toLowerCase() === '/api/plugin/download') {
       const fname = (url.searchParams.get('fname') || url.searchParams.get('filename') || form.get('fname') || form.get('filename') || '').replace(/\\/g, '/');
-      if (!fname || fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
+      if (!fname) return json({ status: false, msg: '参数不能为空' });
+      if (fname.includes('..') || fname.includes('\0') || /^(?:[a-zA-Z]:)?\//.test(fname)) return json({ status: false, msg: '参数不正确' });
       const tr = thirdRedirect(await getThirdCloud(), `api/Pluginother/get_file?fname=${encodeURIComponent(fname)}`);
       if (tr) return tr;
       // 第三方应用文件不解密、不占 COS，与上游 kaixin.download_plugin_other 一致直连官方
@@ -244,12 +279,12 @@ export async function onRequest(context) {
       // 0=永久授权（面板内核以 0 判定永久，-1 未授权，>0 为到期时间戳）
       const data = { ip: form.get('address') || '', uid: form.get('uid') || '', username: form.get('username') || '', serverid: form.get('serverid') || '', lasttime: now(),
         pro: level === 'free' ? -1 : 0, skey: '', ltd: level === 'ltd' ? 0 : -1,
-        list: level === 'free' ? {} : Object.fromEntries(productids[0].map(pid => [pid, 0])) };
+        list: level === 'free' ? {} : Object.fromEntries(PRODUCTIDS[0].map(pid => [pid, 0])) };
       return text(encryptList(data, data.serverid, data.uid));
     }
     if (path === '/api/bt_cert' || path === '/bt_cert') return json({ status: false, msg: 'CA证书不存在' });
 
-    const handler = routes[`${method} ${path}`];
+    const handler = ROUTES[`${method} ${path}`];
     if (handler && handler.startsWith('api/')) {
       const fn = STUBS[handler.slice(4)];
       if (fn) return fn(ctx);

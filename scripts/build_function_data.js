@@ -32,6 +32,7 @@ if (src) {
 }
 
 fs.writeFileSync(dataFile,
+  '// 本文件由 scripts/build_function_data.js 从上游生成，请勿手改。\n' +
   `export const SITE_ORIGIN = ${JSON.stringify(site)};\n` +
   `export const GITHUB_REPO = ${JSON.stringify(process.env.GITHUB_REPO || cfg.github_repo || '')};\n` +
   `export const CFG = ${JSON.stringify(cfg)};\n` +

@@ -91,6 +91,18 @@ curl https://<你的域名>/install/update6.sh|bash
 └── edgeone.json                  # EO 一键部署构建配置
 ```
 
+与上游 `flucont/btcloud` 的对应关系（减少维护点，改动优先以上游为参照）：
+
+| 本项目 | 上游位置 | 说明 |
+|---|---|---|
+| `cloud-functions/[[default]].js` | `route/app.php` + `app/controller/Api.php` | 路由分发、脚本与插件包接口、授权 |
+| `cloud-functions/admin.js` | `app/controller/Admin.php` | 后台 API（状态改存 EO Blob） |
+| `cloud-functions/data.js` | `route/app.php`、`Api.php` 的 `$productids` | `build_function_data.js` 自动生成，勿手改 |
+| `cloud-functions/cos.js` | 无（无服务器替代 `data/` 本地存储） | COS v5 预签名直链 |
+| `edge-functions/down/download_plugin.js` | `Api::download_plugin` 的 `output_file` | 代理 COS 并补 `File-size`/`Content-md5` |
+| `public/file/kaixin.zip` | 上游 README 的主面板通讯插件 | 面板侧同步、解密、直传 COS |
+| `scripts/sync_upstream_panel.py` 等 | 上游 Release 与「批量替换工具」 | 同步面板包、替换域名、上传 COS |
+
 ## 插件源（二选一）
 
 后台「授权设置」的插件源对齐上游 `bt_type`，决定清单与插件包的来源：
@@ -98,13 +110,13 @@ curl https://<你的域名>/install/update6.sh|bash
 | 模式 | `bt_type` | 清单来源 | 插件包来源 | 面板同步 |
 |---|---|---|---|---|
 | 自建面板源（默认） | 0 | `BT_URL` / `BT_KEY` 指向的主面板通讯插件的清单接口 | 面板适配处理后直传本云端 COS，EO 303 分发 | 支持后台手动、访问 6 小时节流自动触发 |
-| 第三方云端源 | 1 | `${bt_surl}api/panel/get_soft_list` | EO 303 转发至 `${bt_surl}down/download_plugin` | 不触发本机面板同步 |
+| 第三方云端源 | 1 | `${bt_surl}api/panel/get_soft_list` | 边缘函数代发 POST 并流式透传 `${bt_surl}down/download_plugin` | 不触发本机面板同步 |
 
 - 对齐上游 `BtPlugins::download_plugin`：除 `type=10` 且含 `versions[0].download` 的第三方应用文件由 EO 303 直连官方（不解密、不入库 COS、不占额度）外，运行环境/免费/安全/专业/企业/Docker 等插件包均按需解密主程序、替换官方接口暗桩后回传 `plugins/package/`；一键部署清单实时取主面板官方 v2。
 - 面板安装包与 `.pl` 校验始终由本云端分发，不受插件源切换影响。
 - 授权等级过滤、`get_plugin_auth`、客户端缓存逻辑在两种模式下通用；缓存按源隔离，切换后即时重新拉取。
 - 「核验插件」按当前源只读体检：自建面板源核验 COS 已入库的付费插件包，第三方云端源核验其在线包，不切换源。
-- 若要求客户端**绝不直连第三方云端**，请勿启用 `bt_type=1`；需要时可将 EO 改为代理回传或转存 COS。
+- 第三方云端源下，插件包由边缘函数向 `/api/panel/source` 取得源配置（不含凭证）后向对端 POST 代取并透传响应头，客户端不直连第三方云端；仅 type 10 第三方应用文件仍 303 直连官方。
 
 ## 与上游对齐与有意差异
 
@@ -121,7 +133,8 @@ curl https://<你的域名>/install/update6.sh|bash
 | 授权永久判定 | `pro=-1`、`ltd=list[pid]=+10 年` | `pro=0`、`ltd=list[pid]=0` | 面板内核以 `0` 判定永久，避免显示到期时间 |
 | `download_plugin` 版本号校验 | `[0-9.]+` | `[a-zA-Z0-9._-]+`（禁 `..`） | 运行环境存在 `openresty.1.25`、`-Tengine3.1.0` 等版本 |
 | 第三方应用（type 10）文件 | 下载后存 `plugins/other` 再分发 | 303 直连官方，不落 COS | 明文不需要解密，不占 COS 额度 |
-| `download_plugin_main` | 从库存插件包解压主文件返回 | 返回「云端不存在该插件主文件」 | 目前未在无服务器侧解 zip，属已知能力缺口 |
+| `download_plugin_main` | 从库存插件包解压主文件返回 | 从 COS 插件包解出主文件并带 `File-size` / `Content-md5` | 无差异，已对齐上游 |
+| `update_license` 签名密钥 | 每次请求临时生成密钥对 | 环境变量 `LICENSE_PUBLIC_KEY` / `LICENSE_PRIVATE_KEY` | 无服务器无常驻临时目录，固定密钥对便于验证 |
 
 ## 后台功能
 

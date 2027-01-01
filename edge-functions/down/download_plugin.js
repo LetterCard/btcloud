@@ -1,5 +1,5 @@
-// 边缘函数代理 COS 插件包：补 File-size / Content-md5（面板 __download_plugin 强依赖），无云函数 6MB body 上限。
-// shortcut: 仅覆盖默认自建面板源(bt_type=0)；切第三方云端源(bt_type=1)时需在边缘函数侧另读 Blob 配置再转发。
+// 边缘函数代理插件包：补 File-size / Content-md5（面板 __download_plugin 强依赖），无云函数 6MB body 上限。
+// 第三方云端源(bt_type=1)由边缘函数代发 POST 并流式透传（上游第三方云端的 down/download_plugin 只收 POST）。
 const enc = new TextEncoder();
 const hex = (buf) => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 const sha1 = async (s) => hex(await crypto.subtle.digest('SHA-1', enc.encode(s)));
@@ -30,8 +30,26 @@ export async function onRequest(context) {
   const form = new URLSearchParams(await req.text().catch(() => ''));
   const name = form.get('name') || url.searchParams.get('name');
   const version = form.get('version') || url.searchParams.get('version');
-  if (!name || !version || !/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) {
+  // 参数校验与 cloud-functions/[[default]].js 的 /down/download_plugin 保持一致
+  if (!name || !version) return json({ status: false, msg: '参数不能为空' });
+  if (!/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) {
     return json({ status: false, msg: '参数不正确' });
+  }
+  const origin = url.origin;
+  // 边缘函数读不到 EO Blob，向云函数取插件源配置（不含凭证）
+  const src = await fetch(`${origin}/api/panel/source`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (src && Number(src.bt_type) === 1 && /^https?:\/\/.+\/$/.test(src.bt_surl || '')) {
+    const os = form.get('os') || url.searchParams.get('os') || 'Linux';
+    const up = await fetch(src.bt_surl.replace(/\/+$/, '') + '/down/download_plugin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ name, version, os }).toString(),
+    });
+    const h = new Headers({ 'Cache-Control': 'public, max-age=300' });
+    for (const k of ['content-type', 'content-length', 'content-disposition', 'file-size', 'content-md5']) {
+      const v = up.headers.get(k); if (v) h.set(k, v);
+    }
+    return new Response(up.body, { status: up.status, headers: h });
   }
   const key = `plugins/package/${name}-${version}.zip`;
   const env = context.env || {};
@@ -39,11 +57,11 @@ export async function onRequest(context) {
   const getUrl = await cosSignedUrl(key, 'get', env);
   if (!headUrl || !getUrl) return json({ status: false, msg: '未配置 COS 参数' }, 404);
   const head = await fetch(headUrl, { method: 'HEAD' });
-  if (!head.ok) return json({ status: false, msg: '云端插件包暂不可用' }, 404);
+  if (!head.ok) return json({ status: false, msg: '云端不存在该插件包' }, 404);
   const size = head.headers.get('content-length'), md5 = head.headers.get('x-cos-meta-md5');
   if (!size || !md5) return json({ status: false, msg: '云端插件包缺少校验信息，请重新同步' }, 404);
   const up = await fetch(getUrl);
-  if (!up.ok || !up.body) return json({ status: false, msg: '云端插件包暂不可用' }, 404);
+  if (!up.ok || !up.body) return json({ status: false, msg: '云端不存在该插件包' }, 404);
   return new Response(up.body, {
     status: 200,
     headers: {

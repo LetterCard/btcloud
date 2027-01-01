@@ -581,7 +581,7 @@ function doLogin(){
   if(!slideOk){$('lmsg').textContent='请先完成滑动验证';return;}
   if($('doLogin').classList.contains('busy'))return;
   busy($('doLogin'),()=>post('/admin/login',{username:$('u').value,password:$('p').value,slide:slidePos,sig:slideData.sig,exp:slideData.exp})).then(d=>{
-    if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';sessionStorage.removeItem('kx_pwd_warned');enter();}
+    if(d.code===0){$('loginModal').classList.remove('show');$('p').value='';sessionStorage.removeItem('btcloud_pwd_warned');enter();}
     else{$('lmsg').textContent=d.msg||'登录失败';resetSlide();}
   });
 }
@@ -625,8 +625,8 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
   $('curuser').value=d.settings.admin_username;
   $('pwdWarn').style.display=d.must_change_pwd?'flex':'none';
   activate(location.hash.slice(1)||'overview',false);
-  if(d.must_change_pwd && !sessionStorage.getItem('kx_pwd_warned')){
-    sessionStorage.setItem('kx_pwd_warned','1');
+  if(d.must_change_pwd && !sessionStorage.getItem('btcloud_pwd_warned')){
+    sessionStorage.setItem('btcloud_pwd_warned','1');
     show('当前为默认密码，请立即在「安全设置」修改',6000);activate('security',false);
   }
 });}
@@ -730,7 +730,7 @@ function renderPlugins(){
 $('pTypeBtn').onclick=e=>{e.stopPropagation();if(!$('pTypeMenu').children.length)renderCatMenu();$('pTypeWrap').classList.toggle('open');};
 document.addEventListener('click',e=>{if(!e.target.closest('.cat-select'))document.querySelectorAll('.cat-select.open').forEach(x=>x.classList.remove('open'));});
 $('p_kw').oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>{pPage=1;renderPlugins();},120);};
-$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newuser:$('newuser').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){const changedPwd=!!$('newpwd').value;$('oldpwd').value=$('newuser').value=$('newpwd').value=$('newpwd2').value='';if(changedPwd)sessionStorage.removeItem('kx_pwd_warned');show('已保存，请用新账号/密码重新登录');enter();}else show(d.msg||'失败');});
+$('savePwd').onclick=e=>busy(e.currentTarget,()=>post('/admin/set',{oldpwd:$('oldpwd').value,newuser:$('newuser').value,newpwd:$('newpwd').value,newpwd2:$('newpwd2').value})).then(d=>{if(d.code===0){const changedPwd=!!$('newpwd').value;$('oldpwd').value=$('newuser').value=$('newpwd').value=$('newpwd2').value='';if(changedPwd)sessionStorage.removeItem('btcloud_pwd_warned');show('已保存，请用新账号/密码重新登录');enter();}else show(d.msg||'失败');});
 $('saveAcl').onclick=e=>busy(e.currentTarget,()=>saveAcl($('black').value,$('white').value));
 function syncLicTiers(){
   $('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.classList.toggle('on',b.dataset.v===$('licLevel').value));
