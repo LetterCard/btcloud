@@ -496,11 +496,10 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   if (path === '/admin/health') {
     const { url, key } = await getPanelCreds();
     const configured = !!(url && key);
-    const [cos, p] = await Promise.all([
-      cosHealth(),
-      configured ? panelCall('ping', {}).catch(() => ({ status: false, msg: '面板不可达' }))
-        : Promise.resolve({ status: false, msg: '未配置 BT_URL / BT_KEY' }),
-    ]);
+    const cos = await cosHealth();
+    const p = configured
+      ? await panelCall('ping', { cos_ok: cos.ok ? '1' : '0', cos_msg: cos.msg || '' }).catch(() => ({ status: false, msg: '面板不可达' }))
+      : { status: false, msg: '未配置 BT_URL / BT_KEY' };
     const panelOk = !!(p && p.status);
     return json({
       code: 0, configured, site_url: siteUrl(),
@@ -511,7 +510,8 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
   if (path === '/admin/panel_ping' && req.method === 'POST') {
     const { url, key } = await getPanelCreds();
     if (!url || !key) return json({ code: -1, ok: false, msg: '未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY' });
-    const d = await panelCall('ping', {});
+    const ch = await cosHealth();
+    const d = await panelCall('ping', { cos_ok: ch.ok ? '1' : '0', cos_msg: ch.msg || '' });
     const ok = !!(d && d.status);
     if (ok) {
       addOp(state, opIp, '连接面板通讯', siteUrl());
