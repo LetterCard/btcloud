@@ -15,8 +15,8 @@
 COS 私有桶（面板包 / 插件包，仅接受 EO 预签名访问）
    ▲
 EdgeOne Makers（https://<你的域名>）
-   ├─ 静态站：安装/更新脚本、.pl 校验、后台 SPA
-   ├─ 云函数：清单、授权、后台 API
+   ├─ 静态站：安装页、后台 SPA
+   ├─ 云函数：安装/更新脚本（现场替换域名）、清单、授权、后台 API
    ├─ 边缘函数：插件包代理 COS（补 File-size/Content-md5，无 6MB 上限）
    └─ EO Blob：后台账号、黑白名单、授权等级、日志与缓存
    ▲
@@ -25,7 +25,8 @@ EdgeOne Makers（https://<你的域名>）
 
 - **客户端零感知上游**：安装、升级、插件清单、授权校验、插件下载全部指向 `https://<你的域名>`；大包由 EO 303 到 COS，客户端不接触专业版面板或任何第三方云端。
 - **上游插件源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
-- **维护边界**：上游 `flucont/btcloud` 发布新版时 GitHub Actions 自动同步面板包、替换域名并回传 COS；面板通讯插件的插件包处理流程与上游 `BtPlugins.php` 保持一致，平时无需改动。
+- **维护边界**：站点域名只在 EO 环境变量 `SITE_URL` 配置一处（仓库不含任何明文域名）；云函数输出安装脚本、下发 kaixin、工作流审计都以它为准。上游 `flucont/btcloud` 发布新版时手动运行 GitHub Actions 同步安装脚本并审计 COS，面板包由 kaixin 插件（或 EO 后台）拉取、替换域名后回传 COS。
+- **上游更新零手改**：手动运行一次 workflow 会自动把上游最新脚本、版本信息、API 路由与授权产品 ID 回写进 `public/install/` 与 `cloud-functions/upstream.json`；`data.js` 是构建产物不入库，运行时面板版本/hash 来自 kaixin 写入 COS 的 `install/manifest.json`（缺失时才用 `upstream.json` 的版本兜底）。
 
 ## 一键部署（3 步）
 
@@ -35,8 +36,8 @@ EdgeOne Makers（https://<你的域名>）
 
 | 环境变量 | 说明 |
 |---|---|
-| `SITE_URL` | `https://<你的域名>`；源码统一使用上游占位 `http://www.example.com`，构建/同步时替换，且云函数代理安装脚本时会按请求域名在线替换，未配置也能安装 |
-| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与面板通讯插件、Actions 三处保持一致 |
+| `SITE_URL` | 必填，`https://<你的域名>`，站点域名唯一配置点（仓库不存明文域名）。云函数输出安装脚本时现场替换占位 `http://www.example.com`，并通过 `/api/panel/source` 下发给 kaixin |
+| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与主面板通讯插件的 COS 配置保持一致 |
 | `COS_BUCKET` / `COS_REGION` | 必填，COS 私有桶名与地域（桶策略允许 `btcloud/` 前缀的 Put/Head/Get/List） |
 | `GITHUB_TOKEN` | 必填，Contents 只读 PAT，供 EO 读取安装脚本与云函数代码 |
 | `GITHUB_REPO` | 必填，你的仓库 `owner/repo` |
@@ -48,11 +49,17 @@ EdgeOne Makers（https://<你的域名>）
 
 ### 2. 回传面板包到 COS
 
-在 GitHub 仓库 Settings → Secrets and variables → Actions 填入 `COS_SECRET_ID` / `COS_SECRET_KEY`（Secrets）与 `SITE_URL` / `COS_BUCKET` / `COS_REGION` / `COS_DOMAIN`（Variables），手动 Run workflow 一次把面板包回传 COS。之后每天 03:17（UTC）自动检查上游 Release，仅在新版时产生一次提交。
+确保 EO 环境变量已配置 `SITE_URL=https://<你的域名>`。之后在以下方式中任选其一同步面板包：
+
+- 主面板通讯插件「同步管理」页点「同步面板包」；
+- EO 后台「面板同步」页点「同步面板包」；
+- GitHub Actions 手动运行 workflow：只同步上游安装脚本并审计 COS（插件包是否明文 / 去暗桩 / 乱码，面板包是否残留占位域名、hash 与站点域名是否一致），告警写入运行摘要，不阻断。审计目标站点在手动运行输入框 `site_url` 填写，或在仓库 Actions Secret 配置 `SITE_URL`（不落库、不显示明文）。
+
+面板包与插件包均由 kaixin 插件直传 COS（国内 → 上海 COS，不走跨境上传）。
 
 ### 3. 主面板与客户端
 
-主面板安装 `public/file/kaixin.zip` → `bt restart` → 插件设置页填写与上面同一套 COS 参数 → 「测试连接」→「立即同步」，将插件包适配处理后直传 COS。
+主面板安装 `public/file/kaixin.zip` → `bt restart` → 插件设置页填写与上面同一套 COS 参数 →「测试连接」→「立即同步」，将插件包适配处理后直传 COS。面板包同步前需由 EO 后台触发过一次（下发 `site_url`），之后在插件页可直接操作。
 
 客户端服务器一键安装 / 升级：
 
@@ -70,24 +77,22 @@ curl https://<你的域名>/install/update6.sh|bash
 ├── public/
 │   ├── index.html               # 安装页与脚本弹窗
 │   ├── admin/index.html          # 后台管理 SPA
-│   ├── install/                  # 面板安装/更新脚本与包
+│   ├── install/                  # 面板安装/更新脚本（云函数内联输出，构建时不进静态目录）
 │   └── file/kaixin.zip           # 主面板专用插件（不进 EO 构建目录）
 ├── cloud-functions/
 │   ├── [[default]].js            # 面板 API + COS 303 重定向
-│   ├── admin.js                  # 后台 API（Blob 状态层）
+│   ├── admin.js                  # 后台 API（Blob 状态层）+ 审计逻辑
 │   ├── cos.js                    # COS v5 签名
-│   ├── config.json               # 站点与版本配置（CI 自动回写）
-│   ├── upstream_version.json     # 已同步的上游 Release 标记
-│   └── data.js                   # 自动生成的内联路由与授权数据（勿手改）
+│   ├── upstream.json             # 上游派生数据（版本/路由/产品ID，工作流自动回写，勿手改）
+│   └── data.js                   # 构建产物：由 upstream.json + 脚本生成（不入库）
 ├── edge-functions/
 │   └── down/download_plugin.js    # 边缘函数代理 COS 插件包，补 File-size/Content-md5
 ├── scripts/
-│   ├── sync_upstream_panel.py    # 同步上游 Release
-│   ├── replace_domain.py         # 替换域名并生成 .pl
-│   ├── build_function_data.js    # 生成 data.js
-│   ├── upload_cos.py             # 上传面板包到 COS
+│   ├── sync_upstream_panel.py    # 同步上游 Release 的安装/更新脚本
+│   ├── audit_cos.py              # 审计 COS 插件包与面板包（经 EO 接口）
+│   ├── build_function_data.js    # 生成 data.js 构建产物
 │   └── build.sh                  # 生成 .edgeone-dist
-├── .github/workflows/sync.yml    # 每日同步面板包 + 摘要
+├── .github/workflows/sync.yml    # 手动：同步上游脚本 + 审计 COS
 └── edgeone.json                  # EO 一键部署构建配置
 ```
 
@@ -97,11 +102,11 @@ curl https://<你的域名>/install/update6.sh|bash
 |---|---|---|
 | `cloud-functions/[[default]].js` | `route/app.php` + `app/controller/Api.php` | 路由分发、脚本与插件包接口、授权 |
 | `cloud-functions/admin.js` | `app/controller/Admin.php` | 后台 API（状态改存 EO Blob） |
-| `cloud-functions/data.js` | `route/app.php`、`Api.php` 的 `$productids` | `build_function_data.js` 自动生成，勿手改 |
+| `cloud-functions/upstream.json` | `route/app.php`、`Api.php` 的 `$productids`、`install.sql` 版本信息 | 工作流自动回写；`data.js` 构建时由它生成，不入库 |
 | `cloud-functions/cos.js` | 无（无服务器替代 `data/` 本地存储） | COS v5 预签名直链 |
 | `edge-functions/down/download_plugin.js` | `Api::download_plugin` 的 `output_file` | 代理 COS 并补 `File-size`/`Content-md5` |
-| `public/file/kaixin.zip` | 上游 README 的主面板通讯插件 | 面板侧同步、解密、直传 COS |
-| `scripts/sync_upstream_panel.py` 等 | 上游 Release 与「批量替换工具」 | 同步面板包、替换域名、上传 COS |
+| `public/file/kaixin.zip` | 上游 README 的主面板通讯插件 | 面板侧同步插件包/面板包（替换域名）、解密、直传 COS |
+| `scripts/sync_upstream_panel.py` 等 | 上游 Release 与「批量替换工具」 | 同步安装脚本；面板包域名替换改由 kaixin 直传，工作流只做审计 |
 
 ## 插件源（二选一）
 

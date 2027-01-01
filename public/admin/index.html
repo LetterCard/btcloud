@@ -438,7 +438,7 @@ code{color:var(--gold)}
 <div id="main" class="wrap" style="display:none">
   <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
-    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
+    <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#panelSync"><span class="rope"></span><span class="plank"><i class="paw"></i>面板同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
   <div class="card" id="overview"><h2>概览</h2><div class="grid" id="stats"></div>
     <div class="quick"><div class="quick-grp"><a href="#license"><i class="paw"></i>授权页 →</a><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span></div><div class="quick-grp"><span class="paw-trail"><i class="paw"></i><i class="paw"></i><i class="paw"></i></span><a href="#security">← 设置页<i class="paw"></i></a></div></div>
@@ -530,6 +530,13 @@ code{color:var(--gold)}
     <div id="syncTable" style="margin-top:14px"></div>
     <div class="card-actions"><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
   </div>
+  <div class="card" id="panelSync" style="display:none"><h2>面板包同步</h2>
+    <p class="note" id="panelNote">面板插件从上游获取 panel6.zip 与 LinuxPanel 更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传 COS，并写入版本校验清单 manifest.json，面板升级校验以清单 hash 为准。</p>
+    <div class="grid" id="panelStats" style="margin-top:14px"></div>
+    <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
+    <div class="note" id="panelProgress"></div>
+    <div class="card-actions"><button id="doPanelSync"><i class="paw"></i>同步面板包</button></div>
+  </div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -595,6 +602,7 @@ function activate(id,push=true){
   document.querySelectorAll('.card').forEach(c=>c.style.display='none');
   const el=$(id);el.style.display='block';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');
   if(id==='plugins')loadPlugins();
+  if(id==='panelSync')loadPanelSync();
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
 }
 function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
@@ -655,6 +663,30 @@ let syncScope='1';
 $('scopeBtn').onclick=e=>{e.stopPropagation();document.querySelectorAll('.cat-select').forEach(x=>{if(x!==$('scopeWrap'))x.classList.remove('open');});$('scopeWrap').classList.toggle('open');};
 $('scopeMenu').querySelectorAll('button').forEach(b=>b.onclick=()=>{syncScope=b.dataset.v;$('scopeText').textContent=b.textContent.trim();$('scopeMenu').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('scopeWrap').classList.remove('open');});
 $('doSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/sync',{scope:syncScope,force:$('syncForce').checked?'1':'0'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadSync();});
+let panelTimer=null, panelWasRunning=false;
+function loadPanelSync(){
+  fetch('/admin/panel_sync').then(r=>r.json()).then(d=>{
+    if(!d || d.code!==0) return;
+    if(!d.configured) $('panelNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；站点域名取 EO 环境变量 SITE_URL。';
+    const m=d.manifest, p=d.progress;
+    $('panelStats').innerHTML=
+      `<div class="stat"><b>${esc(d.site_url||'-')}</b>站点域名</div>`+
+      `<div class="stat"><b>${esc(m?m.version:'未同步')}</b>面板版本</div>`+
+      `<div class="stat"><b>${esc(m?String(m.hash).slice(0,12):'-')}</b>校验 hash</div>`+
+      `<div class="stat"><b>${esc(m?new Date((m.update_time||0)*1000).toLocaleString():'-')}</b>清单时间</div>`;
+    const running=!!(p && p.running);
+    if(p && p.start_time){
+      const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
+      $('panelBar').style.display='block';$('panelBarIn').style.width=pct+'%';
+      $('panelProgress').textContent=`${p.start_time} · ${p.step||''} ${p.done||0}/${p.total||3} (${pct}%) · ${p.elapsed||0}s`+(p.msg?` · ${p.msg}`:'');
+    }else{$('panelBar').style.display='none';$('panelProgress').textContent='';}
+    $('doPanelSync').classList.toggle('busy',running);
+    if(panelTimer){clearTimeout(panelTimer);panelTimer=null;}
+    if(running){panelWasRunning=true;panelTimer=setTimeout(loadPanelSync,2000);}
+    else if(panelWasRunning && p){panelWasRunning=false;show(p.msg||(p.stat&&p.stat.ok?`面板包已同步 ${p.stat.version}`:'面板同步结束'));}
+  }).catch(()=>{});
+}
+$('doPanelSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_sync',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadPanelSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function onAclSearch(){
   const kw=($('blackKw').value||'').trim().toLowerCase();

@@ -1,7 +1,8 @@
 // btcloud 无服务器云函数：大文件走 COS 303 预签名直链，清单与授权由 EO 云函数提供，小脚本由静态站直出。
 import crypto from 'node:crypto';
-import { CFG, ROUTES, PRODUCTIDS, GITHUB_REPO, SITE_ORIGIN } from './data.js';
-import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLiveDeplist, getLicenseLevel, getThirdCloud, zipRead } from './admin.js';
+import { UPSTREAM } from './data.js';
+import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLiveDeplist, getLicenseLevel, getThirdCloud, zipRead,
+  getPanelManifest, auditPackage, auditPanel, getCosFiles } from './admin.js';
 import { cosRedirect, cosSignedUrl } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -29,11 +30,11 @@ const parseHex = (hex) => {
   return Object.keys(arr).length ? arr : null;
 };
 
-const repo = () => process.env.GITHUB_REPO || GITHUB_REPO;
+const repo = () => process.env.GITHUB_REPO || '';
 const authHeaders = () => process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
 
 // 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，兜底用）
-// 脚本类按请求域名在线替换占位域名，未配 SITE_URL 也能装（等价上游批量替换工具）
+// 文本脚本类按站点域名替换占位域名
 async function proxy(repoPath, origin) {
   if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
   const url = `https://raw.githubusercontent.com/${repo()}/main/${repoPath.replace(/^\/+/, '')}`;
@@ -169,7 +170,8 @@ export async function onRequest(context) {
   const method = req.method.toUpperCase();
   const form = new URLSearchParams(await req.text());
   const ctx = { req, url, form, ip: context.clientIp || 'unknown' };
-  const origin = SITE_ORIGIN || url.origin;
+  // 站点域名由 EO 环境变量 SITE_URL 提供（未配置时用请求域名兜底）
+  const origin = (process.env.SITE_URL || url.origin).replace(/\/+$/, '');
 
   try {
     // 后台管理（状态存 EO Blob，不写 GitHub）
@@ -182,30 +184,69 @@ export async function onRequest(context) {
     // 供边缘函数判断插件包来源（边缘函数读不到 Blob；不返回任何凭证）
     if (path === '/api/panel/source') {
       const tc = await getThirdCloud();
-      return json({ bt_type: tc.bt_type, bt_surl: tc.bt_surl });
+      return json({ bt_type: tc.bt_type, bt_surl: tc.bt_surl, site_url: origin });
     }
 
-    // 面板安装/更新脚本与大包：小脚本由静态站直出，大 zip 走 COS 303 预签名直链
+    // 面板安装/更新脚本与大包：脚本由云函数按站点域名现场替换，大 zip 走 COS 303 预签名直链
     if (/^\/install\//.test(path)) {
       await logAccess(ctx.ip, 'install', path);
-      const local = `public${path}`;
-      return path.toLowerCase().endsWith('.zip')
-        ? (cosRedirect(path.slice(1)) || await proxy(local, origin))
-        : await proxy(local, origin);
+      const p = path.replace(/\/+$/, '');
+      if (/\.zip$/i.test(p)) return cosRedirect(p.slice(1)) || await proxy(`public${p}`, origin);
+      if (/\.pl$/i.test(p)) {
+        const m = await getPanelManifest();
+        const ver = m?.version || UPSTREAM.version;
+        if (p !== `/install/update/LinuxPanel-${ver}.pl`) return text('Not Found', 404);
+        return json({ hash: m?.hash || '', update_time: String(m?.update_time || '') });
+      }
+      if (typeof UPSTREAM.scripts[p] === 'string') {
+        let s = UPSTREAM.scripts[p];
+        if (s.includes('www.example.com')) {
+          s = s.replaceAll('http://www.example.com', origin).replaceAll('http:\\/\\/www.example.com', origin.replaceAll('/', '\\/'));
+        }
+        return new Response(s, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+      }
+      return await proxy(`public${p}`, origin);
     }
 
-    // 版本与更新信息
-    if (path === '/api/panel/get_version' || path === '/api/panel/getLatestOfficialVersion') return text(CFG.new_version);
-    if (path === '/api/getUpdateLogs') return json([{ title: `Linux面板${CFG.new_version}`, body: CFG.update_msg, addtime: CFG.update_date }]);
-    if (path === '/api/panel/get_panel_version') return json({ version: CFG.new_version, hash: CFG.panel_hash || '', update_time: Number(CFG.panel_update_time || 0) });
+    const panelInfo = async () => {
+      const m = await getPanelManifest();
+      return {
+        ver: m?.version || UPSTREAM.version,
+        hash: m?.hash || '',
+        ut: Number(m?.update_time || 0),
+      };
+    };
+
+    // 版本与更新信息（面板包 hash/update_time 以 kaixin 写入 COS 的 manifest 为准）
+    if (path === '/api/panel/get_version' || path === '/api/panel/getLatestOfficialVersion') return text((await panelInfo()).ver);
+    if (path === '/api/getUpdateLogs') return json([{ title: `Linux面板${UPSTREAM.version}`, body: UPSTREAM.update_msg, addtime: UPSTREAM.update_date }]);
+    if (path === '/api/panel/get_panel_version') {
+      const i = await panelInfo();
+      return json({ version: i.ver, hash: i.hash, update_time: i.ut });
+    }
     if (path === '/api/panel/get_panel_version_v2' || path === '/api/panel/get_panel_version_v3') {
-      const downUrl = `${origin}/install/update/LinuxPanel-${CFG.new_version}.zip`;
-      return json({ OfficialVersion: { version: CFG.new_version, downUrl, updateMsg: CFG.update_msg, uptime: CFG.update_date }, OfficialVersionLatest: [], AccountVersion: [] });
+      const i = await panelInfo();
+      const downUrl = `${origin}/install/update/LinuxPanel-${i.ver}.zip`;
+      return json({ OfficialVersion: { version: i.ver, downUrl, updateMsg: UPSTREAM.update_msg, uptime: UPSTREAM.update_date }, OfficialVersionLatest: [], AccountVersion: [] });
     }
     if (path === '/api/panel/updateLinux') {
-      const downUrl = `${origin}/install/update/LinuxPanel-${CFG.new_version}.zip`;
-      return json({ force: false, version: CFG.new_version, downUrl, updateMsg: CFG.update_msg, uptime: CFG.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: CFG.new_version, downUrl, updateMsg: CFG.update_msg, uptime: CFG.update_date } });
+      const i = await panelInfo();
+      const downUrl = `${origin}/install/update/LinuxPanel-${i.ver}.zip`;
+      return json({ force: false, version: i.ver, downUrl, updateMsg: UPSTREAM.update_msg, uptime: UPSTREAM.update_date, is_beta: 0, adviser: -1, btb: '', beta: { version: i.ver, downUrl, updateMsg: UPSTREAM.update_msg, uptime: UPSTREAM.update_date } });
     }
+
+    // 审计接口（GitHub 工作流调用：检查 COS 插件包明文/去暗桩/乱码、面板包域名与 hash）
+    if (path === '/api/panel/audit_package') {
+      const name = url.searchParams.get('name') || '', version = url.searchParams.get('version') || '';
+      if (!name || !version) return json({ status: false, msg: '参数不能为空' });
+      if (!/^[a-zA-Z0-9_]+$/.test(name) || !/^[a-zA-Z0-9._-]+$/.test(version) || version.includes('..')) return json({ status: false, msg: '参数不正确' });
+      return json(await auditPackage(name, version));
+    }
+    if (path === '/api/panel/audit_panel') {
+      const which = url.searchParams.get('which') === 'src' ? 'src' : 'update';
+      return json(await auditPanel(which));
+    }
+    if (path === '/api/panel/cos_files') return json({ status: true, files: await getCosFiles() });
 
     // 一键部署清单（对齐上游 ThirdPlugins/BtPlugins::get_deplist）
     if (path === '/api/Btdeployment/get_deplist' || path === '/api/panel/get_deplist') {
@@ -279,12 +320,12 @@ export async function onRequest(context) {
       // 0=永久授权（面板内核以 0 判定永久，-1 未授权，>0 为到期时间戳）
       const data = { ip: form.get('address') || '', uid: form.get('uid') || '', username: form.get('username') || '', serverid: form.get('serverid') || '', lasttime: now(),
         pro: level === 'free' ? -1 : 0, skey: '', ltd: level === 'ltd' ? 0 : -1,
-        list: level === 'free' ? {} : Object.fromEntries(PRODUCTIDS[0].map(pid => [pid, 0])) };
+        list: level === 'free' ? {} : Object.fromEntries(UPSTREAM.productids[0].map(pid => [pid, 0])) };
       return text(encryptList(data, data.serverid, data.uid));
     }
     if (path === '/api/bt_cert' || path === '/bt_cert') return json({ status: false, msg: 'CA证书不存在' });
 
-    const handler = ROUTES[`${method} ${path}`];
+    const handler = UPSTREAM.routes[`${method} ${path}`];
     if (handler && handler.startsWith('api/')) {
       const fn = STUBS[handler.slice(4)];
       if (fn) return fn(ctx);

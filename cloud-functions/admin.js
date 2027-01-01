@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import https from 'node:https';
 import zlib from 'node:zlib';
 import { getStore } from '@edgeone/pages-blob';
-import { CFG } from './data.js';
+import { UPSTREAM } from './data.js';
 import { cosSignedUrl } from './cos.js';
 
 const store = () => getStore({ name: 'btcloud', consistency: 'strong' });
@@ -18,6 +18,22 @@ export async function getThirdCloud() {
   const st = await store().get(THIRD_KEY, { type: 'json' }).catch(() => null) || {};
   thirdMem = { t: now(), d: { bt_type: Number(st.bt_type) === 1 ? 1 : 0, bt_surl: String(st.bt_surl || '') } };
   return thirdMem.d;
+}
+// 面板包清单（kaixin 上传面板包后写入 COS，版本校验 hash/update_time 以此为准）
+let manifestCache = { t: 0, d: null };
+export async function getPanelManifest() {
+  if (manifestCache.t && now() - manifestCache.t < 60) return manifestCache.d;
+  const url = cosSignedUrl('install/manifest.json');
+  if (!url) return null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const m = r.ok ? await r.json() : null;
+    const ok = m && /^\d+(\.\d+)+$/.test(String(m.version || '')) && /^[0-9a-f]{64}$/.test(String(m.hash || ''));
+    manifestCache = { t: now(), d: ok ? m : null };
+  } catch {
+    manifestCache = { t: now(), d: null };
+  }
+  return manifestCache.d;
 }
 async function getPanelCreds() {
   return { url: (process.env.BT_URL || '').replace(/\/+$/, ''), key: process.env.BT_KEY || '' };
@@ -69,7 +85,7 @@ const BLOCK = ['dns', 'bt_boce', 'ssl_verify', 'firewall', 'KylinOperatingSystem
   'KingdeeApusicDistributedCache', 'BorlandCacheServer', 'GBase8s',
   'KingdeeApusicLoadBalancer', 'BorlandWebServer'];
 const COS_FILES_KEY = 'admin/cos_files.json';
-async function getCosFiles() {
+export async function getCosFiles() {
   const list = await store().get(COS_FILES_KEY, { type: 'json' });
   if (Array.isArray(list) && list.length) return list;
   // Blob 为空时从最近同步详情重建（skip=COS 已有、upload=本轮上传），零 COS 请求
@@ -121,11 +137,12 @@ function setCookie(user, sec, ver = '') {
 const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
 const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
 
+const siteUrl = () => (process.env.SITE_URL || '').replace(/\/+$/, '');
 async function panelCall(method, data = {}) {
   const { url: btUrl, key: btKey } = await getPanelCreds();
   if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
   const t = now();
-  const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), ...data });
+  const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), site: siteUrl(), ...data });
   const u = `${btUrl}/plugin?action=a&name=kaixin&s=${method}`;
   const insecure = process.env.BT_TLS_INSECURE === '1' && btUrl.startsWith('https://');
   try {
@@ -240,7 +257,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       blacklist: state.blacklist || '', whitelist: state.whitelist || '',
       ops: (state.ops || []).slice(-100).reverse(),
       access: access.slice(-100).reverse(),
-      release: { version: CFG.new_version, update_msg: CFG.update_msg, update_date: CFG.update_date },
+      release: { version: UPSTREAM.version, update_msg: UPSTREAM.update_msg, update_date: UPSTREAM.update_date },
       stats: { ops: (state.ops || []).length, access: access.length, black: (state.blacklist || '').split(/\r?\n/).filter(Boolean).length, white: (state.whitelist || '').split(/\r?\n/).filter(Boolean).length },
     });
   }
@@ -374,6 +391,28 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     const { url, key } = await getPanelCreds();
     return json({ code: 0, configured: !!(url && key), source: 'panel', progress, logs: logs.slice(-20).reverse() });
   }
+  if (path === '/admin/panel_sync') {
+    const { url, key } = await getPanelCreds();
+    const configured = !!(url && key);
+    if (req.method === 'POST') {
+      if (!configured) return json({ code: -1, msg: '未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY' });
+      const d = await panelCall('start_panel_sync', {});
+      if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '启动面板同步失败' });
+      addOp(state, opIp, '同步面板包到 COS', siteUrl());
+      await saveState(state);
+      return json({ code: 0, started: true });
+    }
+    const [p, l, manifest] = await Promise.all([
+      panelCall('get_panel_progress', {}).catch(() => null),
+      panelCall('get_panel_log', {}).catch(() => null),
+      getPanelManifest(),
+    ]);
+    return json({
+      code: 0, configured, site_url: siteUrl(), manifest,
+      progress: p && p.status ? p.progress : null,
+      logs: l && l.status ? (l.logs || []).slice(-10).reverse() : [],
+    });
+  }
   return json({ code: -1, msg: '不支持当前操作' }, 404);
 }
 
@@ -478,7 +517,7 @@ const HOOKS = [
   'https://brandnew.aapanel.com/api/panel/getSoftList',
 ];
 
-export function zipRead(buf, target) {
+export function zipEntryBuf(buf, target) {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
@@ -496,11 +535,97 @@ export function zipRead(buf, target) {
     if (name === target) {
       const start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
       const raw = buf.subarray(start, start + size);
-      return method === 0 ? raw.toString('utf8') : zlib.inflateRawSync(raw).toString('utf8');
+      return method === 0 ? raw : zlib.inflateRawSync(raw);
     }
     off += 46 + nlen + elen + clen;
   }
   return null;
+}
+
+export function zipRead(buf, target) {
+  const b = zipEntryBuf(buf, target);
+  return b ? b.toString('utf8') : null;
+}
+
+// 审计用：检查插件包主程序是否明文、UTF-8 无乱码、已去官方接口暗桩
+export function auditPluginZip(zip, name) {
+  if (zip.subarray(0, 4).toString('hex') !== '504b0304') return { ok: false, utf8: false, decoded: false, noauth: false, hooks: [], msg: '不是有效 ZIP' };
+  let bytes;
+  try { bytes = zipEntryBuf(zip, `${name}/${name}_main.py`); } catch { bytes = null; }
+  if (!bytes) return { skip: true, ok: false, msg: '包内无主程序文件' };
+  let text, utf8 = true;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { utf8 = false; text = bytes.toString('utf8'); }
+  const garble = text.includes('\uFFFD');
+  const decoded = bytes.length > 10 && text.includes('import ');
+  const hooks = HOOKS.filter(h => text.includes(h));
+  const noauth = !hooks.length;
+  const ok = utf8 && !garble && decoded && noauth;
+  return {
+    ok, utf8, garble, decoded, noauth, hooks: hooks.slice(0, 5), hookCount: hooks.length,
+    lines: text.split('\n').length, size: bytes.length,
+    msg: ok ? '明文且已去暗桩'
+      : (!utf8 || garble) ? '主程序含非法 UTF-8/乱码'
+      : !decoded ? '主程序未解密'
+      : `残留官方接口引用 ${hooks.length} 条`,
+  };
+}
+
+// 审计用：扫描面板包内脚本是否残留占位域名
+export function scanPanelZip(buf) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return null;
+  const count = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  const hits = [];
+  for (let i = 0; i < count; i++) {
+    if (off + 46 > buf.length || buf.readUInt32LE(off) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(off + 10);
+    const size = buf.readUInt32LE(off + 20);
+    const nlen = buf.readUInt16LE(off + 28), elen = buf.readUInt16LE(off + 30), clen = buf.readUInt16LE(off + 32);
+    const lho = buf.readUInt32LE(off + 42);
+    const name = buf.toString('utf8', off + 46, off + 46 + nlen);
+    off += 46 + nlen + elen + clen;
+    if (!/\.(py|sh|js)$/i.test(name)) continue;
+    let data;
+    try {
+      const start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
+      const raw = buf.subarray(start, start + size);
+      data = method === 0 ? raw : zlib.inflateRawSync(raw);
+    } catch { continue; }
+    if (data.includes('http://www.example.com') || data.includes('http:\\/\\/www.example.com')) hits.push(name);
+  }
+  return hits;
+}
+
+export async function auditPackage(name, version) {
+  const url = cosSignedUrl(`plugins/package/${name}-${version}.zip`);
+  if (!url) return { status: false, msg: '未配置 COS 参数' };
+  const r = await fetch(url, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+  if (!r || !r.ok) return { status: true, name, version, ok: false, msg: `COS 读取失败（HTTP ${r ? r.status : 'timeout'}）` };
+  return { status: true, name, version, ...auditPluginZip(Buffer.from(await r.arrayBuffer()), name) };
+}
+
+export async function auditPanel(which = 'update') {
+  const manifest = await getPanelManifest();
+  const version = manifest?.version || UPSTREAM.version;
+  const key = which === 'src' ? 'install/src/panel6.zip' : `install/update/LinuxPanel-${version}.zip`;
+  const url = cosSignedUrl(key);
+  if (!url) return { status: false, msg: '未配置 COS 参数' };
+  const r = await fetch(url, { signal: AbortSignal.timeout(120000) }).catch(() => null);
+  if (!r || !r.ok) return { status: true, which, key, version, ok: false, msg: `COS 读取失败（HTTP ${r ? r.status : 'timeout'}）` };
+  const buf = Buffer.from(await r.arrayBuffer());
+  const pk = buf.subarray(0, 4).toString('hex') === '504b0304';
+  const hits = pk ? scanPanelZip(buf) : null;
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  return {
+    status: true, which, key, version, ok: pk && !!hits && !hits.length, size: buf.length, pk, sha256,
+    placeholderCount: hits ? hits.length : -1, placeholder: hits ? hits.slice(0, 10) : [],
+    manifest: manifest ? { version: manifest.version, hash: manifest.hash, update_time: manifest.update_time, site_url: manifest.site_url || '' } : null,
+    hashMatch: which === 'update' && manifest ? sha256 === manifest.hash : null,
+  };
 }
 
 function verifyZip(zip, name, ver, type) {

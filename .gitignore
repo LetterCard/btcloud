@@ -10,3 +10,4 @@ data/config/cos_files.json
 data/config/chunk_*_new.txt
 data/plugins/package/*.zip
 btcloud_*.zip
+cloud-functions/data.js

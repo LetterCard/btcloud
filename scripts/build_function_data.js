@@ -1,17 +1,20 @@
-// 生成云函数内联数据：从上游解析面板 API 路由与授权产品 ID，合并配置写入 cloud-functions/data.js。
-// EO 云函数只打包 JS 模块，不附带 JSON 文件，因此必须内联为 JS 模块。
+// 生成云函数内联数据：读取 cloud-functions/upstream.json 并内联 public/install 脚本，
+// 输出 cloud-functions/data.js（构建产物，不入库）。
+// 带 --sync <上游解压目录> 时先重新解析上游 route/app.php 与 Api.php 更新 upstream.json。
 import fs from 'node:fs';
 import path from 'node:path';
 
-const src = process.argv[2] || '';           // 上游 Release 解压目录（可选，不传则沿用现有数据）
-const site = process.argv[3] || process.env.SITE_URL || '';
-const cfg = JSON.parse(fs.readFileSync('cloud-functions/config.json', 'utf8'));
-const dataFile = 'cloud-functions/data.js';
+const UP_FILE = 'cloud-functions/upstream.json';
+const DATA_FILE = 'cloud-functions/data.js';
+const up = JSON.parse(fs.readFileSync(UP_FILE, 'utf8'));
 
-let routes = {}, productids = [];
-if (src) {
+const argv = process.argv.slice(2);
+const si = argv.indexOf('--sync');
+if (si >= 0) {
+  const src = argv[si + 1] || '';
   const s = fs.readFileSync(path.join(src, 'route/app.php'), 'utf8');
   const re = /Route::(get|post|any)\('([^']+)',\s*'([^']+)'\)/g;
+  const routes = {};
   const add = (m, p, h) => {
     if (!h.startsWith('api/')) return;
     if (/wpanel|bt_monitor|En|EN|Windows|Btm|btm|getSoftList|get_version_en|updateLinuxEn/.test(p)) return;
@@ -23,19 +26,20 @@ if (src) {
     if (g) for (const m of g[1].matchAll(re)) add(m[1], `/${prefix}${m[2]}`, m[3]);
   }
   const api = fs.readFileSync(path.join(src, 'app/controller/Api.php'), 'utf8');
-  productids = [...api.matchAll(/\$productids = \[([^\]]+)\];/g)]
+  up.routes = routes;
+  up.productids = [...api.matchAll(/\$productids = \[([^\]]+)\];/g)]
     .map(m => [...m[1].matchAll(/"(\d+)"/g)].map(x => x[1]));
-} else if (fs.existsSync(dataFile)) {
-  const prev = fs.readFileSync(dataFile, 'utf8');
-  routes = JSON.parse(prev.match(/export const ROUTES = (.*);/)[1]);
-  productids = JSON.parse(prev.match(/export const PRODUCTIDS = (.*);/)[1]);
+  fs.writeFileSync(UP_FILE, JSON.stringify(up, null, 2) + '\n');
+  console.log(`已更新 upstream.json：${Object.keys(routes).length} 条路由`);
 }
 
-fs.writeFileSync(dataFile,
-  '// 本文件由 scripts/build_function_data.js 从上游生成，请勿手改。\n' +
-  `export const SITE_ORIGIN = ${JSON.stringify(site)};\n` +
-  `export const GITHUB_REPO = ${JSON.stringify(process.env.GITHUB_REPO || cfg.github_repo || '')};\n` +
-  `export const CFG = ${JSON.stringify(cfg)};\n` +
-  `export const ROUTES = ${JSON.stringify(routes)};\n` +
-  `export const PRODUCTIDS = ${JSON.stringify(productids)};\n`);
-console.log(`已生成 data.js：${Object.keys(routes).length} 条路由`);
+const scripts = {};
+for (const rel of ['install_panel.sh', 'public.sh', 'update6.sh', 'update_panel.sh', 'update/update_prep_script.sh']) {
+  const p = path.join('public/install', rel);
+  if (fs.existsSync(p)) scripts['/install/' + rel] = fs.readFileSync(p, 'utf8');
+}
+
+fs.writeFileSync(DATA_FILE,
+  '// 本文件由 scripts/build_function_data.js 从 upstream.json 生成（构建产物，不入库）。\n' +
+  `export const UPSTREAM = ${JSON.stringify({ ...up, scripts })};\n`);
+console.log(`已生成 data.js：${Object.keys(up.routes).length} 条路由，${Object.keys(scripts).length} 个脚本，版本 ${up.version}`);
