@@ -25,7 +25,8 @@ EdgeOne Makers（https://<你的域名>）
 
 - **客户端零感知上游**：安装、升级、插件清单、授权校验、插件下载全部指向 `https://<你的域名>`；大包由 EO 303 到 COS，客户端不接触专业版面板或任何第三方云端。
 - **上游插件源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
-- **维护边界**：站点域名只在 EO 环境变量 `SITE_URL` 配置一处（仓库不含任何明文域名）；云函数输出安装脚本、下发 kaixin、工作流审计都以它为准。上游 `flucont/btcloud` 发布新版时手动运行 GitHub Actions 同步安装脚本并审计 COS，面板包由 kaixin 插件（或 EO 后台）拉取、替换域名后回传 COS。
+- **维护边界**：站点域名只在 EO 环境变量 `SITE_URL` 配置一处（仓库不含任何明文域名）；云函数输出安装脚本、下发 kaixin、工作流审计都以它为准。上游 `flucont/btcloud` 发布新版时手动运行 GitHub Actions 同步安装脚本并审计 COS，面板包由 EO 后台触发 kaixin 拉取、替换域名后回传 COS。
+- **COS 密钥只在 EO 配置（STS 临时授权）**：`COS_SECRET_ID` / `COS_SECRET_KEY` 只存在 EO 环境变量与云函数运行时。每次触发插件/面板同步时，EO 调用腾讯云 STS `GetFederationToken` 签发最长 2 小时、仅授权 `btcloud/` 前缀（Put/Get/Head/Delete/List）的临时凭证下发给 kaixin；面板插件不保存任何永久密钥，旧版遗留的 COS 字段会自动从插件配置中清除。
 - **上游更新零手改**：手动运行一次 workflow 会自动把上游最新脚本、版本信息、API 路由与授权产品 ID 回写进 `public/install/` 与 `cloud-functions/upstream.json`；`data.js` 是构建产物不入库，运行时面板版本/hash 来自 kaixin 写入 COS 的 `install/manifest.json`（缺失时才用 `upstream.json` 的版本兜底）。
 
 ## 一键部署（3 步）
@@ -37,7 +38,7 @@ EdgeOne Makers（https://<你的域名>）
 | 环境变量 | 说明 |
 |---|---|
 | `SITE_URL` | 必填，`https://<你的域名>`，站点域名唯一配置点（仓库不存明文域名）。云函数输出安装脚本时现场替换占位 `http://www.example.com`，并通过 `/api/panel/source` 下发给 kaixin |
-| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与主面板通讯插件的 COS 配置保持一致 |
+| `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，仅在 EO 配置；EO 按需签发仅限 `btcloud/` 前缀的 STS 临时凭证下发给主面板插件，面板侧不保存密钥。若使用子账号密钥，需为该子账号授予 `sts:GetFederationToken` 权限（临时权限为子账号权限与策略的交集） |
 | `COS_BUCKET` / `COS_REGION` | 必填，COS 私有桶名与地域（桶策略允许 `btcloud/` 前缀的 Put/Head/Get/List） |
 | `GITHUB_TOKEN` | 必填，Contents 只读 PAT，供 EO 读取安装脚本与云函数代码 |
 | `GITHUB_REPO` | 必填，你的仓库 `owner/repo` |
@@ -51,15 +52,14 @@ EdgeOne Makers（https://<你的域名>）
 
 确保 EO 环境变量已配置 `SITE_URL=https://<你的域名>`。之后在以下方式中任选其一同步面板包：
 
-- 主面板通讯插件「同步管理」页点「同步面板包」；
-- EO 后台「面板同步」页点「同步面板包」；
-- GitHub Actions 手动运行 workflow：只同步上游安装脚本并审计 COS（插件包是否明文 / 去暗桩 / 乱码，面板包是否残留占位域名、hash 与站点域名是否一致），告警写入运行摘要，不阻断。审计目标站点在手动运行输入框 `site_url` 填写，或在仓库 Actions Secret 配置 `SITE_URL`（不落库、不显示明文）。
+- EO 后台「面板同步」页点「同步面板包」（EO 下发站点域名与临时凭证，kaixin 在面板侧执行）；
+- GitHub Actions 手动运行 workflow：只同步上游安装脚本并审计 COS（插件包是否明文 / 去暗桩 / 乱码，面板包是否残留占位域名、hash 与站点域名是否一致），告警写入运行摘要，不阻断。运行时只需在手动运行输入框填写站点地址，域名替换结果以 EO `/api/panel/source` 返回的 `SITE_URL` 为准；仓库与 GitHub 无需任何 Secrets/Variables。
 
 面板包与插件包均由 kaixin 插件直传 COS（国内 → 上海 COS，不走跨境上传）。
 
 ### 3. 主面板与客户端
 
-主面板安装 `public/file/kaixin.zip` → `bt restart` → 插件设置页填写与上面同一套 COS 参数 →「测试连接」→「立即同步」，将插件包适配处理后直传 COS。面板包同步前需由 EO 后台触发过一次（下发 `site_url`），之后在插件页可直接操作。
+主面板安装 `public/file/kaixin.zip` → `bt restart`。插件页不再提供任何设置项与操作按钮，仅显示通讯呼吸灯（COS / 云端连通为绿色缓慢呼吸，断开为红色急速呼吸）与同步统计；所有操作改由 EO 后台发起：在「插件同步」页点「立即同步到 COS」、「面板同步」页点「同步面板包」，EO 会调用 STS 签发临时授权并下发给插件执行。EO 后台顶栏同样显示「面板」「COS」两枚呼吸灯（已连接/已连通绿色缓慢呼吸，中断/未连通红色急速呼吸）。
 
 客户端服务器一键安装 / 升级：
 
@@ -86,7 +86,9 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── upstream.json             # 上游派生数据（版本/路由/产品ID，工作流自动回写，勿手改）
 │   └── data.js                   # 构建产物：由 upstream.json + 脚本生成（不入库）
 ├── edge-functions/
-│   └── down/download_plugin.js    # 边缘函数代理 COS 插件包，补 File-size/Content-md5
+│   ├── down/download_plugin.js    # 边缘函数代理 COS 插件包，补 File-size/Content-md5
+│   ├── upstream_panel.js          # 流式代理上游面板包（绕开云函数 6MB 限制）
+│   └── upstream_meta.js           # 读取上游面板包 git blob 校验信息（sha/size）
 ├── scripts/
 │   ├── sync_upstream_panel.py    # 同步上游 Release 的安装/更新脚本
 │   ├── audit_cos.py              # 审计 COS 插件包与面板包（经 EO 接口）
@@ -105,7 +107,7 @@ curl https://<你的域名>/install/update6.sh|bash
 | `cloud-functions/upstream.json` | `route/app.php`、`Api.php` 的 `$productids`、`install.sql` 版本信息 | 工作流自动回写；`data.js` 构建时由它生成，不入库 |
 | `cloud-functions/cos.js` | 无（无服务器替代 `data/` 本地存储） | COS v5 预签名直链 |
 | `edge-functions/down/download_plugin.js` | `Api::download_plugin` 的 `output_file` | 代理 COS 并补 `File-size`/`Content-md5` |
-| `public/file/kaixin.zip` | 上游 README 的主面板通讯插件 | 面板侧同步插件包/面板包（替换域名）、解密、直传 COS |
+| `public/file/kaixin.zip` | 上游 README 的主面板通讯插件 | 面板侧同步插件包/面板包（替换域名）、解密、直传 COS；仅用 STS 临时凭证，页面只显示通讯呼吸灯与统计 |
 | `scripts/sync_upstream_panel.py` 等 | 上游 Release 与「批量替换工具」 | 同步安装脚本；面板包域名替换改由 kaixin 直传，工作流只做审计 |
 
 ## 插件源（二选一）
@@ -143,7 +145,7 @@ curl https://<你的域名>/install/update6.sh|bash
 
 ## 后台功能
 
-概览、插件列表（分类仅显示有数据项、支持搜索）、插件同步、黑白名单（搜索 IP、一键拉黑/解除）、使用记录、操作日志、授权设置、安全设置。访问记录与同步统计写入独立 EO Blob，不写 GitHub；IP 仅取 EO 平台 `clientIp`，不信任 `X-Forwarded-For`。
+概览、插件列表（分类仅显示有数据项、支持搜索）、插件同步、面板同步、黑白名单（搜索 IP、一键拉黑/解除）、使用记录、操作日志、授权设置、安全设置。顶栏常驻「面板」「COS」通讯呼吸灯（`/admin/health` 每 15 秒检查面板连通与 COS 可达），插件页只读展示通讯状态灯与同步统计。访问记录与同步统计写入独立 EO Blob，不写 GitHub；IP 仅取 EO 平台 `clientIp`，不信任 `X-Forwarded-For`。
 
 ## 恢复默认
 

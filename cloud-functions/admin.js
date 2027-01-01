@@ -138,11 +138,100 @@ const slideSig = (x, exp, sec) => hmac(`slide:${x}:${exp}`, sec);
 const SLIDE_TOL = 8; // 允许 ±8px 对齐误差
 
 const siteUrl = () => (process.env.SITE_URL || '').replace(/\/+$/, '');
-async function panelCall(method, data = {}) {
+
+// ===== COS 健康检查（EO 侧用环境变量密钥，面板侧只拿临时凭证） =====
+let cosHealthCache = { t: 0, ok: false, msg: '' };
+export async function cosHealth() {
+  if (cosHealthCache.t && now() - cosHealthCache.t < 30) return cosHealthCache;
+  const url = cosSignedUrl('install/manifest.json');
+  if (!url) return { t: now(), ok: false, msg: '未配置 COS 参数（COS_SECRET_ID / COS_SECRET_KEY / COS_BUCKET）' };
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (r.ok) cosHealthCache = { t: now(), ok: true, msg: 'COS 已连通' };
+    else if (r.status === 404) cosHealthCache = { t: now(), ok: true, msg: 'COS 已连通（尚未同步面板包）' };
+    else cosHealthCache = { t: now(), ok: false, msg: `COS 返回 HTTP ${r.status}` };
+  } catch (e) {
+    cosHealthCache = { t: now(), ok: false, msg: 'COS 连接失败：' + ((e.cause && e.cause.code) || e.message || '网络不可达') };
+  }
+  return cosHealthCache;
+}
+
+// ===== 腾讯云 STS 临时凭证：仅授权 btcloud/ 前缀，面板插件不保存永久密钥 =====
+const tcHmac = (key, msg) => crypto.createHmac('sha256', key).update(msg).digest();
+async function stsTempCreds(duration = 7200) {
+  const sid = process.env.COS_SECRET_ID, skey = process.env.COS_SECRET_KEY, bucket = process.env.COS_BUCKET;
+  if (!sid || !skey || !bucket) return { ok: false, msg: '未配置 COS 参数' };
+  const region = process.env.COS_REGION || 'ap-shanghai';
+  const appid = bucket.split('-').pop();
+  if (!/^\d+$/.test(appid)) return { ok: false, msg: 'COS_BUCKET 需为 name-appid 格式' };
+  const policy = {
+    version: '2.0',
+    statement: [{
+      effect: 'allow',
+      action: ['name/cos:PutObject', 'name/cos:GetObject', 'name/cos:HeadObject', 'name/cos:DeleteObject', 'name/cos:GetBucket'],
+      resource: [
+        `qcs::cos:${region}:uid/${appid}:${bucket}/btcloud/*`,
+        `qcs::cos:${region}:uid/${appid}:${bucket}/`,
+      ],
+    }],
+  };
+  const payload = JSON.stringify({
+    Name: 'btcloud-kaixin',
+    Policy: encodeURIComponent(JSON.stringify(policy)),
+    DurationSeconds: duration,
+  });
+  const ts = now();
+  const date = new Date(ts * 1000).toISOString().slice(0, 10);
+  const host = 'sts.tencentcloudapi.com';
+  const ctype = 'application/json; charset=utf-8';
+  const canonicalRequest = `POST\n/\n\ncontent-type:${ctype}\nhost:${host}\n\ncontent-type;host\n${sha256(payload)}`;
+  const scope = `${date}/sts/tc3_request`;
+  const stringToSign = `TC3-HMAC-SHA256\n${ts}\n${scope}\n${sha256(canonicalRequest)}`;
+  const kDate = tcHmac('TC3' + skey, date);
+  const kService = tcHmac(kDate, 'sts');
+  const kSigning = tcHmac(kService, 'tc3_request');
+  const signature = tcHmac(kSigning, stringToSign).toString('hex');
+  const authorization = `TC3-HMAC-SHA256 Credential=${sid}/${scope}, SignedHeaders=content-type;host, Signature=${signature}`;
+  try {
+    const r = await fetch(`https://${host}/`, {
+      method: 'POST', signal: AbortSignal.timeout(9000),
+      headers: {
+        Authorization: authorization, 'Content-Type': ctype,
+        'X-TC-Action': 'GetFederationToken', 'X-TC-Timestamp': String(ts),
+        'X-TC-Version': '2018-08-13', 'X-TC-Region': region,
+      },
+      body: payload,
+    });
+    const d = await r.json().catch(() => null);
+    const c = d && d.Response && d.Response.Credentials;
+    if (!c || !c.TmpSecretId || !c.TmpSecretKey || !c.Token) {
+      const err = d && d.Response && d.Response.Error;
+      return { ok: false, msg: (err && `${err.Code}：${err.Message}`) || `STS HTTP ${r.status}` };
+    }
+    return {
+      ok: true,
+      creds: {
+        secret_id: c.TmpSecretId, secret_key: c.TmpSecretKey, token: c.Token,
+        bucket, region, domain: process.env.COS_DOMAIN || '',
+        expired: Number(d.Response.ExpiredTime || (ts + duration)),
+      },
+    };
+  } catch (e) {
+    return { ok: false, msg: ((e.cause && e.cause.code) || e.message || 'STS 请求失败') };
+  }
+}
+
+async function panelCall(method, data = {}, opts = {}) {
   const { url: btUrl, key: btKey } = await getPanelCreds();
   if (!btUrl || !btKey) return { status: false, msg: '请在 EO 环境变量配置 BT_URL / BT_KEY' };
+  const extra = { ...data };
+  if (opts.cos) {
+    const c = await stsTempCreds();
+    if (!c.ok) return { status: false, msg: '获取 COS 临时凭证失败：' + c.msg };
+    extra.cos = JSON.stringify(c.creds);
+  }
   const t = now();
-  const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), site: siteUrl(), ...data });
+  const body = new URLSearchParams({ request_token: md5(String(t) + md5(btKey)), request_time: String(t), site: siteUrl(), ...extra });
   const u = `${btUrl}/plugin?action=a&name=kaixin&s=${method}`;
   const insecure = process.env.BT_TLS_INSECURE === '1' && btUrl.startsWith('https://');
   try {
@@ -194,7 +283,7 @@ export async function maybeAutoSync() {
   autoMem = now();
   const st = (await store().get(AUTO_KEY, { type: 'json' })) || {};
   if (now() - Number(st.last_ts || 0) < 6 * 3600) return false;
-  const r = await panelCall('start_sync', { scope: '1', force: '0' });
+  const r = await panelCall('start_sync', { scope: '1', force: '0' }, { cos: true });
   if (r && r.status) {
     await store().setJSON(AUTO_KEY, { last_ts: now() });
     return true;
@@ -361,7 +450,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     }
     const logs = (await store().get(SYNC_KEY, { type: 'json' })) || [];
     if (req.method === 'POST') {
-      const d = await panelCall('start_sync', { scope: form.get('scope') || '1', force: form.get('force') || '0' });
+      const d = await panelCall('start_sync', { scope: form.get('scope') || '1', force: form.get('force') || '0' }, { cos: true });
       if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '启动同步失败' });
       return json({ code: 0, started: true });
     }
@@ -391,12 +480,27 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     const { url, key } = await getPanelCreds();
     return json({ code: 0, configured: !!(url && key), source: 'panel', progress, logs: logs.slice(-20).reverse() });
   }
+  if (path === '/admin/health') {
+    const { url, key } = await getPanelCreds();
+    const configured = !!(url && key);
+    const [cos, p] = await Promise.all([
+      cosHealth(),
+      configured ? panelCall('ping', {}).catch(() => ({ status: false, msg: '面板不可达' }))
+        : Promise.resolve({ status: false, msg: '未配置 BT_URL / BT_KEY' }),
+    ]);
+    const panelOk = !!(p && p.status);
+    return json({
+      code: 0, configured, site_url: siteUrl(),
+      cos: { ok: !!cos.ok, msg: cos.msg || '' },
+      panel: { ok: panelOk, msg: panelOk ? '面板已连通' : ((p && p.msg) || '面板已中断') },
+    });
+  }
   if (path === '/admin/panel_sync') {
     const { url, key } = await getPanelCreds();
     const configured = !!(url && key);
     if (req.method === 'POST') {
       if (!configured) return json({ code: -1, msg: '未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY' });
-      const d = await panelCall('start_panel_sync', {});
+      const d = await panelCall('start_panel_sync', {}, { cos: true });
       if (!d || !d.status) return json({ code: -1, msg: (d && d.msg) || '启动面板同步失败' });
       addOp(state, opIp, '同步面板包到 COS', siteUrl());
       await saveState(state);

@@ -5,6 +5,7 @@
 import concurrent.futures, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 SITE = (os.environ.get('SITE_URL') or '').rstrip('/')
+TARGET = ''
 SCRIPTS = ['/install/install_panel.sh', '/install/public.sh', '/install/update6.sh',
            '/install/update_panel.sh', '/install/update/update_prep_script.sh']
 
@@ -64,8 +65,8 @@ def audit_panel(host):
         else:
             if m.get('version') != ver:
                 warnings.append(f'manifest 版本 {m.get("version")} 与当前版本 {ver} 不一致')
-            if (m.get('site_url') or '').rstrip('/') != SITE:
-                warnings.append(f'manifest.site_url={m.get("site_url")!r} 与 SITE_URL={SITE!r} 不一致')
+            if (m.get('site_url') or '').rstrip('/') != (TARGET or SITE):
+                warnings.append(f'manifest.site_url={m.get("site_url")!r} 与 EO 站点域名={(TARGET or SITE)!r} 不一致')
             if which == 'update' and not d.get('hashMatch'):
                 warnings.append(f'LinuxPanel 包 sha256 与 manifest.hash 不一致（{ver}）')
         infos.append(f'面板包 {d.get("key")}：{d.get("size")} 字节，占位域名 {d.get("placeholderCount")} 处' +
@@ -121,20 +122,22 @@ def audit_plugins():
         warnings.append(f'…另有 {len(bad) - 20} 个插件包异常未逐条列出')
 
 def main():
+    global TARGET
     if not SITE:
-        msg = '## BTCloud COS 审计摘要\n\n⚠️ 未提供站点地址：请在 workflow_dispatch 输入 site_url，或在仓库 Actions Secrets 配置 SITE_URL（与 EO 环境变量一致）\n'
+        msg = '## BTCloud COS 审计摘要\n\n⚠️ 未提供站点地址：请在 workflow_dispatch 输入 site_url（与 EO 环境变量 SITE_URL 一致）\n'
         print(msg)
         sp = os.environ.get('GITHUB_STEP_SUMMARY')
         if sp:
             with open(sp, 'a', encoding='utf-8') as f:
                 f.write(msg)
         return
-    host = urllib.parse.urlparse(SITE).netloc
     t0 = time.time()
     _, src = get_json('/api/panel/source', 20)
     live_site = ((src or {}).get('site_url') or '').rstrip('/')
-    if live_site != SITE:
-        warnings.append(f'线上 /api/panel/source 返回 site_url={live_site!r}，与 SITE_URL={SITE!r} 不一致')
+    TARGET = live_site or SITE
+    if live_site and live_site != SITE:
+        warnings.append(f'输入的站点地址 {SITE!r} 与 EO /api/panel/source 返回 {live_site!r} 不一致，以下以 EO 为准')
+    host = urllib.parse.urlparse(TARGET).netloc
     audit_scripts(host)
     audit_panel(host)
     audit_plugins()

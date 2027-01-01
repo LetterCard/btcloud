@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: '审计站点地址（留空则读取仓库 Actions Secret SITE_URL）'
-        required: false
+        description: '审计站点地址（即 EO 环境变量 SITE_URL 对应的域名）'
+        required: true
 permissions:
   contents: write
 jobs:
@@ -50,7 +50,7 @@ jobs:
         with: { python-version: '3.11' }
       - name: 审计 COS 插件包与面板包
         env:
-          SITE_URL: ${{ inputs.site_url || secrets.SITE_URL }}
+          SITE_URL: ${{ inputs.site_url }}
         run: |
           SITE_URL="${SITE_URL%/}"
           python3 scripts/audit_cos.py

@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { UPSTREAM } from './data.js';
 import { handleAdmin, getAclFromBlob, appendAccess, maybeAutoSync, getLivePluginList, getLiveDeplist, getLicenseLevel, getThirdCloud, zipRead,
-  getPanelManifest, auditPackage, auditPanel, getCosFiles } from './admin.js';
+  getPanelManifest, auditPackage, auditPanel, getCosFiles, cosHealth } from './admin.js';
 import { cosRedirect, cosSignedUrl } from './cos.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -185,6 +185,11 @@ export async function onRequest(context) {
     if (path === '/api/panel/source') {
       const tc = await getThirdCloud();
       return json({ bt_type: tc.bt_type, bt_surl: tc.bt_surl, site_url: origin });
+    }
+    // 供面板插件页状态灯查询 COS 连通性（只返回布尔状态，不返回任何凭证）
+    if (path === '/api/panel/status') {
+      const c = await cosHealth();
+      return json({ status: true, cos: { ok: !!c.ok, msg: c.msg || '' } });
     }
 
     // 面板安装/更新脚本与大包：脚本由云函数按站点域名现场替换，大 zip 走 COS 303 预签名直链

@@ -20,6 +20,18 @@ a{color:var(--gold);text-decoration:none}
 .head-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:2px solid var(--ink);border-radius:999px;background:#1a1b21;color:var(--gold);font-size:12px;font-weight:800;box-shadow:2px 2px 0 #0b0c0f;transition:transform .16s,border-color .16s,background .16s}
 .head-btn:hover{transform:translateY(-2px);border-color:var(--gold);background:#24252c}
 .head-btn .paw{width:12px;height:12px}
+/* 通讯呼吸灯：绿色缓慢呼吸=连通，红色急速呼吸=断开 */
+.lamps{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lamp{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:#101115;box-shadow:2px 2px 0 #0b0c0f;font-size:11px;color:#bbb;white-space:nowrap}
+.lamp i{width:10px;height:10px;border-radius:50%;background:#555;flex:0 0 auto;transition:background .2s}
+.lamp b{color:var(--txt);font-weight:800}
+.lamp em{font-style:normal;opacity:.85}
+.lamp.ok i{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.85);animation:lampBreatheSlow 2.8s ease-in-out infinite}
+.lamp.ok em{color:#7ee89f}
+.lamp.bad i{background:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.9);animation:lampBreatheFast .55s ease-in-out infinite}
+.lamp.bad em{color:#ff8a8a}
+@keyframes lampBreatheSlow{0%,100%{opacity:.4;transform:scale(.82)}50%{opacity:1;transform:scale(1.16)}}
+@keyframes lampBreatheFast{0%,100%{opacity:.25;transform:scale(.75)}50%{opacity:1;transform:scale(1.22)}}
 /* 与窗口融为一体的底部操作栏：贴合卡片左右下边缘，虚线分隔 */
 .card-actions{display:flex;margin:20px -22px -20px;border-top:2px dashed rgba(255,209,0,.3);border-radius:0 0 16px 16px;overflow:hidden;background:rgba(16,17,21,.6)}
 .card-actions button{flex:1;margin:0;padding:12px 16px;border:0;border-radius:0;background:transparent;color:var(--gold);box-shadow:none;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .18s,color .18s}
@@ -436,7 +448,7 @@ code{color:var(--gold)}
 </div>
 <div id="toast" class="toast"></div>
 <div id="main" class="wrap" style="display:none">
-  <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
+  <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><span class="lamps"><span class="lamp" id="lampPanel"><i></i><b>面板</b><em>检测中</em></span><span class="lamp" id="lampCos"><i></i><b>COS</b><em>检测中</em></span></span><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
     <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>插件同步</span></a><a href="#panelSync"><span class="rope"></span><span class="plank"><i class="paw"></i>面板同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
@@ -511,7 +523,7 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
   </div>
   <div class="card" id="sync" style="display:none"><h2>插件同步到 COS</h2>
-    <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板通讯插件设置页配置。</p>
+    <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。</p>
     <div class="btn-row" style="margin-top:12px">
       <label style="margin:0;color:var(--gold)">同步范围</label>
       <div class="cat-select sync-select" id="scopeWrap">
@@ -605,10 +617,25 @@ function activate(id,push=true){
   if(id==='panelSync')loadPanelSync();
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
 }
+let healthTimer=null;
+function setLamp(id,ok,text,tip){
+  const el=$(id);if(!el)return;
+  el.classList.toggle('ok',!!ok);el.classList.toggle('bad',!ok);
+  el.querySelector('em').textContent=text;
+  if(tip!==undefined)el.title=tip;
+}
+function loadHealth(){
+  fetch('/admin/health').then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||d.code!==0)return;
+    setLamp('lampPanel',!!d.panel.ok,d.panel.ok?'已连接':'已中断',d.panel.msg||'');
+    setLamp('lampCos',!!d.cos.ok,d.cos.ok?'已连通':'未连通',d.cos.msg||'');
+  }).catch(()=>{setLamp('lampPanel',false,'检测失败','');setLamp('lampCos',false,'检测失败','');});
+}
 function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
   if(!d || !d.settings){
     document.body.classList.add('login-mode');
     $('loginScene').style.display='flex';$('main').style.display='none';
+    if(healthTimer){clearInterval(healthTimer);healthTimer=null;}
     $('p').value='';return;
   }
   document.body.classList.remove('login-mode');
@@ -630,6 +657,9 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
     toggleThirdFields();
   }).catch(()=>{});
   loadSync();
+  loadHealth();
+  if(healthTimer)clearInterval(healthTimer);
+  healthTimer=setInterval(loadHealth,15000);
   $('curuser').value=d.settings.admin_username;
   $('pwdWarn').style.display=d.must_change_pwd?'flex':'none';
   activate(location.hash.slice(1)||'overview',false);
@@ -642,8 +672,8 @@ let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
     if(d && d.source==='third') $('syncNote').textContent='当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发面板同步；切换源请到「授权设置」。';
-    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；COS 参数在面板通讯插件设置页配置。';
-    else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数请在面板通讯插件设置页配置。';
+    else if(!d || !d.configured) $('syncNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。';
+    else $('syncNote').textContent='面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。';
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="stat"><b>暂无</b>同步记录</div>';
     $('syncTable').innerHTML='<table><tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>'+logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`).join('')+'</table>';
