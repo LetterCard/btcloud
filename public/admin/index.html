@@ -95,8 +95,9 @@ a{color:var(--gold);text-decoration:none}
 .sync-tools .btn-ghost:hover{color:#FE8AA5;border-color:#FE8AA5;box-shadow:2px 2px 0 #0b0c0f;transform:none}
 .sync-sec .note{margin-top:10px}
 .sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06);overflow:hidden;white-space:nowrap}
-.sync-note span{display:inline-block;will-change:transform}
-.sync-note:hover span{animation-play-state:paused}
+.sync-note .note-view{display:block;overflow:hidden;white-space:nowrap}
+.sync-note .note-track{display:inline-block;will-change:transform}
+.sync-note:hover .note-track{animation-play-state:paused}
 @keyframes noteSlide{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--note-shift,0px)))}}
 .sync-note:before{content:"";position:absolute;left:14px;top:14px;width:14px;height:14px;background:var(--gold);opacity:.75;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
 .tick-empty{display:flex;align-items:center;gap:12px;margin:4px 0;padding:14px 16px;border:1px dashed rgba(255,209,0,.28);border-radius:12px;background:repeating-linear-gradient(45deg,rgba(255,209,0,.03) 0 10px,transparent 10px 20px)}
@@ -148,6 +149,11 @@ a{color:var(--gold);text-decoration:none}
 .stat{position:relative;background:#101115;border:2px solid var(--ink);border-radius:12px;padding:14px;box-shadow:3px 3px 0 #0b0c0f;overflow:hidden}
 .stat b{display:block;font-size:22px;color:var(--gold)}
 .stat:after{content:"";position:absolute;right:8px;bottom:8px;width:26px;height:26px;background:rgba(255,209,0,.16);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
+.stat.stat-dim{background:linear-gradient(180deg,#121319,#0e0f13)}
+.stat.stat-dim b{color:#6f6f6f}
+.stat.stat-dim:after{background:rgba(255,209,0,.08)}
+.stat.syncing{overflow:visible}
+.stat.syncing:before{content:"";position:absolute;left:10px;right:10px;bottom:-2px;height:2px;border-radius:999px;background:linear-gradient(90deg,rgba(255,209,0,.55),#FFD100 45%,#FFF3B0);box-shadow:0 0 10px rgba(255,209,0,.75);clip-path:inset(0 calc(100% - var(--pct,0%)) 0 0);transition:clip-path .3s ease;z-index:2}
 label{display:block;margin:10px 0 4px;color:#bbb}
 input,textarea,button,select{font:inherit}
 input,textarea,select{width:100%;background:#101115;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);color:var(--txt);border-radius:10px;padding:9px 12px;outline:none}
@@ -173,7 +179,8 @@ input[type=checkbox]:checked:before{content:"";width:9px;height:5px;border-left:
 .cat-select.open .cat-arrow{transform:rotate(180deg)}
 .cat-menu{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:100%;max-height:300px;overflow:auto;background:#1a1b21;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),5px 5px 0 #0b0c0f;border-radius:12px;padding:6px}
 .cat-select.open .cat-menu{display:block}
-.cat-menu button{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--txt);font-size:13px;font-weight:600;box-shadow:none;justify-content:center;text-align:center}
+.sync-opts .cat-menu{width:auto;min-width:150px;top:calc(100% + 6px);padding:5px}
+.cat-menu button{display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--txt);font-size:13px;font-weight:600;box-shadow:none;justify-content:flex-start;text-align:left}
 .cat-menu button:hover{background:rgba(255,209,0,.14);transform:none;box-shadow:none}
 .cat-menu button.on{background:var(--gold);color:#121317;font-weight:900}
 /* COS 状态猫爪标记 */
@@ -628,7 +635,7 @@ code{color:var(--gold)}
       <h3 class="lic-sec-title">面板同步</h3>
       <div class="sync-tools"><button class="btn-ghost" id="doClearPanel">清空记录</button><button id="doPanelSync"><i class="paw"></i>立即同步</button></div>
     </div>
-    <p class="sync-note" id="panelNote"><span>从上游获取面板安装包与更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传对象储存，并写入校验清单 manifest.json，面板升级以清单 hash 为准。</span></p>
+    <p class="sync-note" id="panelNote"><span class="note-view"><span class="note-track">从上游获取面板安装包与更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传对象储存，并写入校验清单 manifest.json，面板升级以清单 hash 为准。</span></span></p>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
     <div class="prog" id="panelProgress"></div>
     <div id="panelLogTable" style="margin-top:14px"></div>
@@ -649,7 +656,7 @@ code{color:var(--gold)}
         </div>
       </div>
       <label class="sync-opts-check"><input id="syncForce" type="checkbox"><span>强制重下覆盖</span></label>
-      <p class="sync-note sync-opts-note" id="syncNote"><span>从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></p>
+      <p class="sync-note sync-opts-note" id="syncNote"><span class="note-view"><span class="note-track">从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></span></p>
     </div>
     <div class="grid" id="syncStats"></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
@@ -851,14 +858,20 @@ function loadSync(){
     else if(!d || !d.configured) setNote('syncNote','未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。');
     else setNote('syncNote','从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。');
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
-    $('syncStats').innerHTML=last?`<div class="stat"><b>${esc(last.uploaded)}</b>新上传</div><div class="stat"><b>${esc(last.skipped)}</b>已入库</div><div class="stat"><b>${esc(last.failed)}</b>失败</div><div class="stat"><b>${esc(last.unavailable||0)}</b>已下架</div><div class="stat"><b>${esc(last.decoded)}</b>适配处理</div><div class="stat"><b>${esc(last.elapsed)}s</b>耗时</div>`:'<div class="tick-empty" style="grid-column:1/-1"><i class="paw"></i><div><b>暂无插件同步记录</b><em>点击「立即同步」，获取插件包并上传到对象储存</em></div></div>';
-    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击「立即同步」，获取插件包并上传到对象储存</em>');
     const running=!!(p && p.running);
+    const pct=running&&p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
+    const cls='stat'+(running?' syncing':'')+(last?'':' stat-dim');
+    const tip=last?'':' title="暂无同步记录"';
+    const card=(v,l)=>`<div class="${cls}"${tip}${running?` style="--pct:${pct}%"`:''}><b>${v}</b>${l}</div>`;
+    $('syncStats').innerHTML=(last
+      ?[[esc(last.uploaded),'新上传'],[esc(last.skipped),'已入库'],[esc(last.failed),'失败'],[esc(last.unavailable||0),'已下架'],[esc(last.decoded),'适配处理'],[esc(last.elapsed)+'s','耗时']]
+      :[['-','新上传'],['-','已入库'],['-','失败'],['-','已下架'],['-','适配处理'],['-','耗时']]
+    ).map(([v,l])=>card(v,l)).join('');
+    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击「立即同步」，获取插件包并上传到对象储存</em>');
+    $('syncBar').style.display='none';
     if(p && p.start_time){
-      const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
-      $('syncBar').style.display='block';$('syncBarIn').style.width=pct+'%';
       $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 下架${p.unavailable||0} 适配${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
-    }else{$('syncBar').style.display='none';$('syncProgress').textContent='';}
+    }else{$('syncProgress').textContent='';}
     $('doSync').classList.toggle('busy',running);
     if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
     if(running){syncWasRunning=true;syncTimer=setTimeout(loadSync,2000);}
@@ -895,19 +908,20 @@ function loadPanelSync(){
 }
 $('doPanelSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_sync',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadPanelSync();});
 function slideNote(el){
-  if(!el||!el.firstElementChild)return;
-  const s=el.firstElementChild, cs=getComputedStyle(el);
-  s.style.animation='none';s.style.transform='none';
-  const avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  const over=s.scrollWidth-avail;
+  if(!el)return;
+  const view=el.querySelector('.note-view'), track=el.querySelector('.note-track');
+  if(!view||!track)return;
+  track.style.animation='none';track.style.transform='none';
+  const avail=view.clientWidth, over=track.scrollWidth-avail;
   if(over<=2||!avail)return;
-  s.style.setProperty('--note-shift',(over+6)+'px');
-  void s.offsetWidth;
-  s.style.animation='noteSlide '+Math.max(8,Math.round(over/40))+'s ease-in-out infinite alternate';
+  track.style.setProperty('--note-shift',(over+6)+'px');
+  void track.offsetWidth;
+  track.style.animation='noteSlide '+Math.max(8,Math.round(over/40))+'s ease-in-out infinite alternate';
 }
 function setNote(id,text){
   const el=$(id);if(!el)return;
-  el.innerHTML='<span></span>';el.firstChild.textContent=text;
+  el.innerHTML='<span class="note-view"><span class="note-track"></span></span>';
+  el.querySelector('.note-track').textContent=text;
   slideNote(el);
 }
 $('doPing').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_ping',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{const ok=d.code===0;setPing(ok);show(ok?(d.msg||'面板通讯已连接'):(d.msg||'连接失败'),3000);loadHealth();loadPanelSync();});
