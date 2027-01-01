@@ -31,11 +31,20 @@ const repo = () => process.env.GITHUB_REPO || GITHUB_REPO;
 const authHeaders = () => process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
 
 // 从 GitHub 仓库流式代理文件（repoPath 为仓库根相对路径，兜底用）
-async function proxy(repoPath) {
+// 脚本类按请求域名在线替换占位域名，未配 SITE_URL 也能装（等价上游批量替换工具）
+async function proxy(repoPath, origin) {
   if (!repo()) return json({ status: false, msg: '未配置 GITHUB_REPO' });
   const url = `https://raw.githubusercontent.com/${repo()}/main/${repoPath.replace(/^\/+/, '')}`;
   const up = await fetch(url, { headers: authHeaders(), signal: AbortSignal.timeout(60000) });
   if (!up.ok) return json({ status: false, msg: '仓库中不存在该文件' }, 404);
+  if (origin && /\.(sh|py|pl)$/i.test(repoPath)) {
+    let s = await up.text();
+    if (s.includes('www.example.com')) {
+      s = s.replaceAll('http://www.example.com', origin)
+        .replaceAll('http:\\/\\/www.example.com', origin.replaceAll('/', '\\/'));
+    }
+    return new Response(s, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  }
   const h = new Headers({ 'Cache-Control': 'public, max-age=300' });
   for (const k of ['content-type', 'content-length', 'etag', 'last-modified']) {
     const v = up.headers.get(k); if (v) h.set(k, v);
@@ -148,8 +157,8 @@ export async function onRequest(context) {
       await logAccess(ctx.ip, 'install', path);
       const local = `public${path}`;
       return path.toLowerCase().endsWith('.zip')
-        ? (cosRedirect(path.slice(1)) || await proxy(local))
-        : await proxy(local);
+        ? (cosRedirect(path.slice(1)) || await proxy(local, origin))
+        : await proxy(local, origin);
     }
 
     // 版本与更新信息

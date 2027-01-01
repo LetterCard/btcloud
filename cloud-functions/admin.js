@@ -431,7 +431,7 @@ export async function getLivePluginList(force = false) {
   // 与同步 scope 同口径：免费版仅免费、专业版含专业版、企业版全量；运行环境(type 5)与第三方应用(type 10)均保留
   d.list = d.list.filter(p => {
     const t = Number(p.type);
-    if (level === 'free' && (t === 8 || t === 12)) return false;
+    if (BLOCK.includes(p.name)) return false; // 对齐上游 BtPlugins::$block_plugins
     if (level === 'free' && (t === 8 || t === 12)) return false;
     if (level === 'pro' && t === 12) return false;
     return true;

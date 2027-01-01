@@ -18,11 +18,7 @@ FILES = [
 ]
 
 def rep(b):
-    for old in (b'http://www.example.com',):
-        b = b.replace(old, SITE.encode())
-    for old in (rb'http:\/\/www.example.com',):
-        b = b.replace(old, ESC.encode())
-    return b
+    return b.replace(b'http://www.example.com', SITE.encode()).replace(rb'http:\/\/www.example.com', ESC.encode())
 
 for rel in FILES:
     p = os.path.join(ROOT, rel)

@@ -35,7 +35,7 @@ EdgeOne Makers（https://<你的域名>）
 
 | 环境变量 | 说明 |
 |---|---|
-| `SITE_URL` | 必填，`https://<你的域名>`；源码统一使用上游占位 `http://www.example.com`，构建与同步时自动替换，无需改源码 |
+| `SITE_URL` | `https://<你的域名>`；源码统一使用上游占位 `http://www.example.com`，构建/同步时替换，且云函数代理安装脚本时会按请求域名在线替换，未配置也能安装 |
 | `COS_SECRET_ID` / `COS_SECRET_KEY` | 必填，CAM 密钥，与面板通讯插件、Actions 三处保持一致 |
 | `COS_BUCKET` / `COS_REGION` | 必填，COS 私有桶名与地域（桶策略允许 `btcloud/` 前缀的 Put/Head/Get/List） |
 | `GITHUB_TOKEN` | 必填，Contents 只读 PAT，供 EO 读取安装脚本与云函数代码 |
@@ -76,8 +76,9 @@ curl https://<你的域名>/install/update6.sh|bash
 │   ├── [[default]].js            # 面板 API + COS 303 重定向
 │   ├── admin.js                  # 后台 API（Blob 状态层）
 │   ├── cos.js                    # COS v5 签名
-│   ├── config.json               # 站点与版本配置
-│   └── data.js                   # 自动生成的内联路由与授权数据
+│   ├── config.json               # 站点与版本配置（CI 自动回写）
+│   ├── upstream_version.json     # 已同步的上游 Release 标记
+│   └── data.js                   # 自动生成的内联路由与授权数据（勿手改）
 ├── edge-functions/
 │   └── down/download_plugin.js    # 边缘函数代理 COS 插件包，补 File-size/Content-md5
 ├── scripts/
@@ -104,6 +105,23 @@ curl https://<你的域名>/install/update6.sh|bash
 - 授权等级过滤、`get_plugin_auth`、客户端缓存逻辑在两种模式下通用；缓存按源隔离，切换后即时重新拉取。
 - 「插件包核验」按当前源只读体检：自建面板源核验 COS 已入库的付费插件包，第三方云端源核验其在线包，不切换源。
 - 若要求客户端**绝不直连第三方云端**，请勿启用 `bt_type=1`；需要时可将 EO 改为代理回传或转存 COS。
+
+## 与上游对齐与有意差异
+
+对齐上游 `flucont/btcloud`（`Api.php` / `BtPlugins.php` / `Plugins.php` / `ThirdPlugins.php`）的部分：
+
+- 路由表与处理器由 `scripts/build_function_data.js` 从上游 `route/app.php` 提取，`STUBS` 与 `Api.php` 的桩返回逐条对应。
+- 清单屏蔽 `BtPlugins::$block_plugins`（`admin.js` 的 `BLOCK`），插件包响应 `File-size` / `Content-md5`、主程序去暗桩 25 条替换（`kaixin` 与后台核验 `HOOKS`）均按上游口径。
+- 面板安装/更新脚本中的占位域名在代理时按请求域名替换，等价上游「批量替换工具」。
+
+有意保留的差异：
+
+| 项目 | 上游 | 本项目 | 原因 |
+|---|---|---|---|
+| 授权永久判定 | `pro=-1`、`ltd=list[pid]=+10 年` | `pro=0`、`ltd=list[pid]=0` | 面板内核以 `0` 判定永久，避免显示到期时间 |
+| `download_plugin` 版本号校验 | `[0-9.]+` | `[a-zA-Z0-9._-]+`（禁 `..`） | 运行环境存在 `openresty.1.25`、`-Tengine3.1.0` 等版本 |
+| 第三方应用（type 10）文件 | 下载后存 `plugins/other` 再分发 | 303 直连官方，不落 COS | 明文不需要解密，不占 COS 额度 |
+| `download_plugin_main` | 从库存插件包解压主文件返回 | 返回「云端不存在该插件主文件」 | 目前未在无服务器侧解 zip，属已知能力缺口 |
 
 ## 后台功能
 
