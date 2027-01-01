@@ -42,15 +42,12 @@ def same_object(key, local):
 def handle(item):
     local, key = item
     if same_object(key, local): return ('skip', key, '')
-    meta = {'md5': md5_file(local)}
+    meta = {'x-cos-meta-md5': md5_file(local)}
     print(f'开始上传 {key}（{os.path.getsize(local) // 1048576} MB）', flush=True)
     for attempt in range(3):
         try:
-            if attempt < 2:
-                client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=5, MAXThread=5)
-            else:
-                with open(local, 'rb') as f:
-                    client().put_object(Bucket=bucket, Key=key, Body=f, Metadata=meta, ContentLength=os.path.getsize(local))
+            with open(local, 'rb') as f:
+                client().put_object(Bucket=bucket, Key=key, Body=f, Metadata=meta)
             return ('put', key, '')
         except Exception as e:
             print(f'上传 {key} 第 {attempt + 1} 次失败：{e}', flush=True)
