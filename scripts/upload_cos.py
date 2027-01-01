@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 仅将 public/install 下的大 zip 上传到腾讯云 COS，供 EO 云函数 303 跳转；小脚本由 EO 静态站直出。
-import glob, hashlib, os, signal, sys, threading, time
+import glob, hashlib, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from qcloud_cos import CosConfig, CosS3Client
 
@@ -11,12 +11,6 @@ region = os.environ.get('COS_REGION', 'ap-guangzhou')
 if not (sid and skey and bucket):
     missing = [n for n, v in [('COS_SECRET_ID', sid), ('COS_SECRET_KEY', skey), ('COS_BUCKET', bucket)] if not v]
     print('缺少 COS 配置，无法上传：' + ', '.join(missing)); sys.exit(1)
-
-def _timeout(signum, frame):
-    print('警告：COS 上传整体超时（240s），本轮跳过，下轮定时自动补传', flush=True)
-    os._exit(0)
-signal.signal(signal.SIGALRM, _timeout)
-signal.setitimer(signal.ITIMER_REAL, 240)
 
 _tls = threading.local()
 def client():
@@ -75,3 +69,4 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 if errors:
     for e in errors: print('上传失败', e, flush=True)
 print(f'已上传 {count} 个面板包、跳过 {skipped} 个未变化对象到 COS: {bucket}', flush=True)
+if errors: sys.exit(1)
