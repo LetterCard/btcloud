@@ -77,9 +77,10 @@ a{color:var(--gold);text-decoration:none}
 /* 数据同步：连接通讯条 + 双同步面板 */
 .sync-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;background:linear-gradient(135deg,rgba(255,209,0,.08),rgba(16,17,21,.6) 55%);border:1px dashed rgba(255,209,0,.35);border-radius:12px}
 .sync-head-info{display:flex;gap:14px 22px;flex-wrap:wrap;min-width:0}
-.sync-head-info>div{min-width:0}
+.sync-head-info>div{min-width:0;padding:7px 11px;border:1px dashed rgba(255,209,0,.22);border-left:2px solid rgba(255,209,0,.65);border-radius:10px;background:linear-gradient(180deg,rgba(255,209,0,.06),rgba(16,17,21,.45));box-shadow:inset 0 1px 0 rgba(255,209,0,.06),inset 0 -1px 0 rgba(0,0,0,.4);transition:border-color .18s,box-shadow .18s}
 .sync-head-info span{display:block;font-size:11px;color:#9a9a9a;letter-spacing:.5px}
-.sync-head-info b{display:block;margin-top:3px;font-size:13px;color:var(--gold);font-weight:900;word-break:break-all}
+.sync-head-info>div:hover{border-color:rgba(255,209,0,.5);border-left-color:var(--gold);box-shadow:inset 0 1px 0 rgba(255,209,0,.12),0 0 12px rgba(255,209,0,.1)}
+.sync-head-info b{display:block;margin-top:3px;font-size:13px;color:var(--gold);font-weight:900;word-break:break-all;font-family:ui-monospace,'SF Mono',Menlo,monospace;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .sync-head button{margin:0}
 #doPing.ok{background:#101115;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 var(--ink);animation:pingGlow 2.8s ease-in-out infinite}
 #doPing.ok .paw{color:#22c55e}
@@ -97,7 +98,7 @@ a{color:var(--gold);text-decoration:none}
 .sync-note{position:relative;margin:12px 0 0;padding:10px 14px 10px 38px;color:#c2bca8;font-size:12px;line-height:1.75;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.35) 60%);border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,209,0,.06);overflow:hidden;white-space:nowrap}
 .note-view{display:block;overflow:hidden;white-space:nowrap}
 .note-track{display:inline-block;will-change:transform}
-.sync-note:hover .note-track,.slide-note:hover .note-track{animation-play-state:paused}
+.sync-note:hover .note-track,.slide-note:hover .note-track,.tick-empty:hover .note-track{animation-play-state:paused}
 .slide-note{white-space:nowrap;overflow:hidden}
 .slide-note .note-view{min-width:0}
 @keyframes noteSlide{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--note-shift,0px)))}}
@@ -105,7 +106,8 @@ a{color:var(--gold);text-decoration:none}
 .tick-empty{display:flex;align-items:center;gap:12px;margin:4px 0;padding:14px 16px;border:1px dashed rgba(255,209,0,.28);border-radius:12px;background:repeating-linear-gradient(45deg,rgba(255,209,0,.03) 0 10px,transparent 10px 20px)}
 .tick-empty .paw{width:22px;height:22px;color:var(--gold);opacity:.55}
 .tick-empty b{display:block;font-size:13px;font-weight:900;color:var(--gold)}
-.tick-empty em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:#9a9a9a}
+.tick-empty>div{flex:1;min-width:0}
+.tick-empty em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:#9a9a9a;white-space:nowrap;overflow:hidden}
 .sync-sec .btn-row{margin-top:12px}
 /* 同步范围 + 强制覆盖：铺满一行的一体化控件条 */
 .sync-opts{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;margin-top:12px;padding:10px 14px;border:1px dashed rgba(255,209,0,.32);border-left:3px solid var(--gold);border-radius:12px;background:linear-gradient(100deg,rgba(255,209,0,.08),rgba(16,17,21,.55) 62%);box-shadow:inset 0 1px 0 rgba(255,209,0,.06),2px 2px 0 #0b0c0f}
@@ -124,7 +126,7 @@ a{color:var(--gold);text-decoration:none}
 #syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
 #panelLogTable table{width:100%}
 #panelLogTable td:last-child{word-break:break-all}
-@media(max-width:720px){.sync-head{padding:12px}.sync-head-info{gap:10px 16px}.sync-sec{padding:14px}.sync-sec-head button{flex:1 1 100%}.sync-tools{width:100%}}
+@media(max-width:720px){.sync-head{padding:12px;flex-direction:column;align-items:stretch;gap:10px}.sync-head-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.sync-head-info>div{padding:7px 9px}.sync-head-info span{font-size:11px}.sync-head-info b{font-size:12px}.sync-head button{width:100%}.sync-sec{padding:14px}.sync-sec-head button{flex:1 1 100%}.sync-tools{width:100%}}
 /* 方块计数显示屏 */
 .count-screen{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;background:repeating-linear-gradient(0deg,#0b0c0f 0 2px,#15161d 2px 4px);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),inset 0 0 14px rgba(255,209,0,.1),3px 3px 0 #0b0c0f;white-space:nowrap}
 .scr-num{display:inline-block;min-width:3.2ch;padding:2px 8px;text-align:center;border-radius:5px;background:linear-gradient(180deg,#20212a,#14151b);box-shadow:inset 0 0 0 1px rgba(255,209,0,.25),inset 0 0 10px rgba(255,209,0,.12);color:var(--gold);font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;text-shadow:0 0 6px rgba(255,209,0,.65),0 0 14px rgba(255,209,0,.28)}
@@ -493,8 +495,14 @@ code{color:var(--gold)}
   .quick-grp{gap:8px}
   .paw-trail{gap:6px}
   .paw-trail .paw{width:11px;height:11px}
-  .acl-top{padding-top:16px}
-  .acl-search-wrap{flex:0 1 190px}
+  .acl-top{flex-wrap:nowrap;gap:8px;padding-top:14px;align-items:center}
+  .acl-top h2{font-size:15px;gap:5px;height:34px;flex:0 0 auto;white-space:nowrap}
+  .acl-top h2 .tip{width:16px;height:16px;font-size:10px}
+  .acl-tools{flex:1 1 auto;min-width:0;height:34px;gap:6px}
+  .acl-search-wrap{flex:1 1 auto;width:auto;min-width:0;height:34px}
+  .acl-search{height:34px;padding:0 8px}
+  .acl-search input{height:30px;line-height:30px;font-size:12px}
+  #blackKwInfo{font-size:11px}
   .tip-bubble{width:auto;white-space:normal;max-width:calc(100vw - 40px)}
   .toast{max-width:calc(100vw - 32px);text-align:center}
   th,td{padding:8px 6px;font-size:11px}
@@ -639,7 +647,7 @@ code{color:var(--gold)}
       </div>
     </div>
     <div class="lic-sec">
-      <h3 class="lic-sec-title">插件源<span class="lic-badge">二选一</span></h3>
+      <h3 class="lic-sec-title">插件来源<span class="lic-badge">二选一</span></h3>
       <select id="btType"><option value="0">自建面板</option><option value="1">第三方云端</option></select>
       <div class="mode-grid" id="btModes">
         <button type="button" class="mode-btn on" data-v="0">自建面板</button>
@@ -699,7 +707,7 @@ code{color:var(--gold)}
         </div>
       </div>
       <label class="sync-opts-check"><input id="syncForce" type="checkbox"><span>强制重下覆盖</span></label>
-      <p class="sync-note sync-opts-note" id="syncNote"><span class="note-view"><span class="note-track">从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></span></p>
+      <p class="sync-note sync-opts-note" id="syncNote"><span class="note-view"><span class="note-track">从当前插件来源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。</span></span></p>
     </div>
     <div class="stats-wrap" id="statsWrap"><div class="grid" id="syncStats"></div></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
@@ -725,7 +733,7 @@ function setTable(id,title,head,rows,emptyText=''){
   logStore[id]={title,head,rows};
   el.classList.toggle('tick-box',rows.length>0);
   el.title=rows.length?'点击查看全部记录':'';
-  if(!rows.length){el.innerHTML=emptyText?`<div class="tick-empty"><i class="paw"></i><div>${emptyText}</div></div>`:'';return;}
+  if(!rows.length){el.innerHTML=emptyText?`<div class="tick-empty"><i class="paw"></i><div>${emptyText}</div></div>`:'';slideNote(el);return;}
   el.innerHTML='<div class="tick-view"><table><thead>'+head+'</thead><tbody></tbody></table></div>';
   const view=el.querySelector('.tick-view'), thead=el.querySelector('thead'), tbody=el.querySelector('tbody');
   const vis=Math.min(TICK_N,rows.length), buf=[];
@@ -898,9 +906,9 @@ function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>nul
 let syncTimer=null, syncWasRunning=false;
 function loadSync(){
   fetch('/admin/sync').then(r=>r.json()).then(d=>{
-    if(d && d.source==='third') setNote('syncNote','当前插件源为第三方云端：清单与插件包均由该云端提供，本机不再触发插件同步；切换源请前往「授权设置」。');
+    if(d && d.source==='third') setNote('syncNote','当前插件来源为第三方云端：清单与插件包均由该云端提供，本机不再触发插件同步；切换源请前往「授权设置」。');
     else if(!d || !d.configured) setNote('syncNote','未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY。');
-    else setNote('syncNote','从当前插件源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。');
+    else setNote('syncNote','从当前插件来源获取插件包，完成解密去暗桩与环境适配后直传对象储存；对象储存参数统一由 EO 环境变量配置，同步时向面板下发临时授权。');
     const logs=(d && d.logs)||[], last=logs[0], p=d && d.progress;
     const running=!!(p && p.running);
     const pct=running&&p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -913,7 +921,7 @@ function loadSync(){
       ?[[esc(last.uploaded),'新上传'],[esc(last.skipped),'已入库'],[esc(last.failed),'失败'],[esc(last.unavailable||0),'已下架'],[esc(last.decoded),'适配处理'],[esc(last.elapsed)+'s','耗时']]
       :[['-','新上传'],['-','已入库'],['-','失败'],['-','已下架'],['-','适配处理'],['-','耗时']]
     ).map(([v,l])=>card(v,l)).join('');
-    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em>点击「立即同步」，获取插件包并上传到对象储存</em>');
+    setTable('syncTable','插件同步记录','<tr><th>时间</th><th>范围</th><th>新上传</th><th>已入库</th><th>失败</th><th>已下架</th><th>适配</th><th>耗时</th></tr>',logs.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.scope)}</td><td>${esc(r.uploaded)}</td><td>${esc(r.skipped)}</td><td>${esc(r.failed)}</td><td>${esc(r.unavailable||0)}</td><td>${esc(r.decoded)}</td><td>${esc(r.elapsed)}s</td></tr>`),'<b>暂无插件同步记录</b><em><span class="note-view"><span class="note-track">点击「立即同步」，获取插件包并上传到对象储存</span></span></em>');
     $('syncBar').style.display='none';
     if(p && p.start_time){
       $('syncProgress').textContent=`${p.start_time} · ${p.done||0}/${p.total||0} (${pct}%) · 新上传${p.uploaded||0} 已入库${p.skipped||0} 失败${p.failed||0} 下架${p.unavailable||0} 适配${p.decoded||0} · ${p.elapsed||0}s`+(p.current?` · 当前 ${p.current}`:'');
@@ -939,7 +947,7 @@ function loadPanelSync(){
     $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
     $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
     const plogs=(d && d.logs)||[];
-    setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'<b>暂无面板同步记录</b><em>点击「立即同步」，拉取面板包并上传到对象储存</em>');
+    setTable('panelLogTable','面板同步记录','<tr><th>时间</th><th>结果</th><th>版本</th><th>替换域名</th><th>耗时</th><th>说明</th></tr>',plogs.map(r=>`<tr><td>${esc(r.time)}</td><td style="color:${r.ok?'var(--gold)':'#FE8AA5'}">${r.ok?'成功':'失败'}</td><td>${esc(r.version||'-')}</td><td>${esc(r.replaced==null?'-':r.replaced)}</td><td>${esc(r.elapsed)}s</td><td>${esc(r.ok?('hash '+String(r.hash||'').slice(0,12)+'…'):(r.msg||''))}</td></tr>`),'<b>暂无面板同步记录</b><em><span class="note-view"><span class="note-track">点击「立即同步」，拉取面板包并上传到对象储存</span></span></em>');
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -1070,7 +1078,7 @@ $('saveAll').onclick=e=>busy(e.currentTarget,async()=>{
   const l=await post('/admin/license',{level:$('licLevel').value});
   if(l.code!==0)return l;
   return post('/admin/third_cloud',{bt_type:bt,bt_surl:surl});
-}).then(d=>show(d.code===0?'授权等级与插件源已保存':(d.msg||'失败')));
+}).then(d=>show(d.code===0?'授权等级与插件来源已保存':(d.msg||'失败')));
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
   if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · <code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>包体：${d.decoded?'已适配':'待适配'}（${d.lines||0} 行）；接口检查：${d.noauth?'通过':'发现 '+esc((d.hooks||[]).join('、'))}（对照 ${d.hookTotal||24} 条）</p>`;
@@ -1080,7 +1088,7 @@ $('clearBlack').onclick=e=>busy(e.currentTarget,()=>saveAcl('',$('white').value,
 $('clearAccess').onclick=e=>busy(e.currentTarget,()=>clearLogs('access'));
 $('clearOps').onclick=e=>busy(e.currentTarget,()=>clearLogs('ops'));
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();activate(a.getAttribute('href').slice(1));});
-window.addEventListener('resize',()=>document.querySelectorAll('.sync-note,.slide-note').forEach(slideNote));
+window.addEventListener('resize',()=>document.querySelectorAll('.sync-note,.slide-note,.tick-empty').forEach(slideNote));
 window.addEventListener('hashchange',()=>activate(location.hash.slice(1),false));
 window.addEventListener('popstate',()=>activate(location.hash.slice(1),false));
 enter();

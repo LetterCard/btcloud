@@ -1,6 +1,6 @@
 # BTCloud（EdgeOne 无服务器版）
 
-宝塔面板第三方云端：默认以**一台**专业版面板作为上游插件源（也可在后台切换为第三方云端源），借助 EdgeOne Makers + 腾讯云 COS 把授权、插件清单与安装包分发给内部多台服务器。无 MySQL、无 PHP 服务端、无分片，日常零维护。
+宝塔面板第三方云端：默认以**一台**专业版面板作为上游插件来源（也可在后台切换为第三方云端源），借助 EdgeOne Makers + 腾讯云 COS 把授权、插件清单与安装包分发给内部多台服务器。无 MySQL、无 PHP 服务端、无分片，日常零维护。
 
 [![使用 EdgeOne Makers 部署](https://cdnstatic.tencentcs.com/edgeone/pages/deploy.svg)](https://edgeone.ai/makers/new?repository-url=YOUR_REPO_URL&build-command=npm%20run%20build&install-command=npm%20install&output-directory=.edgeone-dist&env=SITE_URL,COS_SECRET_ID,COS_SECRET_KEY,COS_BUCKET,COS_REGION,GITHUB_TOKEN,GITHUB_REPO,BT_URL,BT_KEY,BT_TLS_INSECURE)
 
@@ -24,7 +24,7 @@ EdgeOne Makers（https://<你的域名>）
 ```
 
 - **客户端零感知上游**：安装、升级、插件清单、授权校验、插件下载全部指向 `https://<你的域名>`；大包由 EO 303 到 COS，客户端不接触专业版面板或任何第三方云端。
-- **上游插件源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
+- **上游插件来源二选一**（后台「授权设置」）：默认自建面板源（EO 通过 `BT_URL` / `BT_KEY` 连主面板）；也可切换第三方云端源。核验按钮只读体检，不切换源。
 - **维护边界**：站点域名只在 EO 环境变量 `SITE_URL` 配置一处（仓库不含任何明文域名）；云函数输出安装脚本、下发 kaixin、工作流审计都以它为准。上游 `flucont/btcloud` 发布新版时手动运行 GitHub Actions 同步安装脚本并审计 COS，面板包由 EO 后台触发 kaixin 拉取、替换域名后回传 COS。
 - **COS 密钥只在 EO 配置（STS 临时授权）**：`COS_SECRET_ID` / `COS_SECRET_KEY` 只存在 EO 环境变量与云函数运行时。每次触发插件/面板同步时，EO 调用腾讯云 STS `GetFederationToken` 签发最长 2 小时、仅授权 `btcloud/` 前缀（Put/Get/Head/Delete/List）的临时凭证下发给 kaixin；面板插件不保存任何永久密钥，旧版遗留的 COS 字段会自动从插件配置中清除。
 - **上游更新零手改**：手动运行一次 workflow 会自动把上游最新脚本、版本信息、API 路由与授权产品 ID 回写进 `public/install/` 与 `cloud-functions/upstream.json`；`data.js` 是构建产物不入库，运行时面板版本/hash 来自 kaixin 写入 COS 的 `install/manifest.json`（缺失时才用 `upstream.json` 的版本兜底）。
@@ -69,7 +69,7 @@ curl -sSO https://<你的域名>/install/install_panel.sh && bash install_panel.
 curl https://<你的域名>/install/update6.sh|bash
 ```
 
-首次登录后台访问 `https://<你的域名>/admin/`，默认 `admin / admin`（Cookie 24 小时、单会话、连续 5 次密码错误锁 5 分钟），首次登录强提醒修改账号与密码。授权设置页可切换授权等级、插件源并执行「核验插件」。
+首次登录后台访问 `https://<你的域名>/admin/`，默认 `admin / admin`（Cookie 24 小时、单会话、连续 5 次密码错误锁 5 分钟），首次登录强提醒修改账号与密码。授权设置页可切换授权等级、插件来源并执行「核验插件」。
 
 ## 目录结构
 
@@ -110,9 +110,9 @@ curl https://<你的域名>/install/update6.sh|bash
 | `public/file/kaixin.zip` | 上游 README 的主面板通讯插件 | 面板侧同步插件包/面板包（替换域名）、解密、直传 COS；仅用 STS 临时凭证，页面只显示通讯呼吸灯与统计 |
 | `scripts/sync_upstream_panel.py` 等 | 上游 Release 与「批量替换工具」 | 同步安装脚本；面板包域名替换改由 kaixin 直传，工作流只做审计 |
 
-## 插件源（二选一）
+## 插件来源（二选一）
 
-后台「授权设置」的插件源对齐上游 `bt_type`，决定清单与插件包的来源：
+后台「授权设置」的插件来源对齐上游 `bt_type`，决定清单与插件包的来源：
 
 | 模式 | `bt_type` | 清单来源 | 插件包来源 | 面板同步 |
 |---|---|---|---|---|
@@ -120,7 +120,7 @@ curl https://<你的域名>/install/update6.sh|bash
 | 第三方云端源 | 1 | `${bt_surl}api/panel/get_soft_list` | 边缘函数代发 POST 并流式透传 `${bt_surl}down/download_plugin` | 不触发本机面板同步 |
 
 - 对齐上游 `BtPlugins::download_plugin`：除 `type=10` 且含 `versions[0].download` 的第三方应用文件由 EO 303 直连官方（不解密、不入库 COS、不占额度）外，运行环境/免费/安全/专业/企业/Docker 等插件包均按需解密主程序、替换官方接口暗桩后回传 `plugins/package/`；一键部署清单实时取主面板官方 v2。
-- 面板安装包与 `.pl` 校验始终由本云端分发，不受插件源切换影响。
+- 面板安装包与 `.pl` 校验始终由本云端分发，不受插件来源切换影响。
 - 授权等级过滤、`get_plugin_auth`、客户端缓存逻辑在两种模式下通用；缓存按源隔离，切换后即时重新拉取。
 - 「核验插件」按当前源只读体检：自建面板源核验 COS 已入库的付费插件包，第三方云端源核验其在线包，不切换源。
 - 第三方云端源下，插件包由边缘函数向 `/api/panel/source` 取得源配置（不含凭证）后向对端 POST 代取并透传响应头，客户端不直连第三方云端；仅 type 10 第三方应用文件仍 303 直连官方。
@@ -149,13 +149,13 @@ curl https://<你的域名>/install/update6.sh|bash
 
 ## 恢复默认
 
-删除 EO Blob 命名空间 `btcloud` 即恢复出厂设置：账号密码回到 `admin / admin`、授权等级回到企业版、插件源回到自建面板，历史日志与黑白名单清空，旧 Cookie 失效。COS 上的面板包与插件包不受影响，下次访问自动重建命名空间与清单缓存。
+删除 EO Blob 命名空间 `btcloud` 即恢复出厂设置：账号密码回到 `admin / admin`、授权等级回到企业版、插件来源回到自建面板，历史日志与黑白名单清空，旧 Cookie 失效。COS 上的面板包与插件包不受影响，下次访问自动重建命名空间与清单缓存。
 
 ## 已知限制
 
 - 面板离线期间无法获取最新插件清单，EO 使用 Blob 缓存兜底最长 7 天，已入库 COS 的插件不受影响。
 - 授权等级切换后，客户端面板缓存约 1 小时到期自动重拉，无需定时任务。
-- 插件源核验每次抽样 1 个付费插件，不穷举全部插件包。
+- 插件来源核验每次抽样 1 个付费插件，不穷举全部插件包。
 - 仅支持自用，请遵守上游项目声明。
 
 ## 声明
