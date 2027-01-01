@@ -58,7 +58,7 @@ a{color:var(--gold);text-decoration:none}
 .tip-bubble:before{left:14px;transform:rotate(-14deg)}
 .tip-bubble:after{right:14px;transform:rotate(14deg)}
 .acl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:20px;margin-bottom:14px}
-.acl-top h2{margin:0}
+.acl-top h2{margin:0;line-height:1.2}
 .acl-tools{display:flex;align-items:center;gap:10px}
 .acl-grid{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28),3px 3px 0 #0b0c0f;overflow:hidden}
 .acl-field{padding:0 16px}
@@ -67,10 +67,10 @@ a{color:var(--gold);text-decoration:none}
 .acl-bar label{margin:0;color:var(--gold);font-size:13px;font-weight:800;white-space:nowrap}
 .acl-field textarea{border:0;box-shadow:none;border-radius:0;width:100%;height:260px;min-height:260px;resize:none;padding:12px 0 0;background:transparent}
 .acl-field textarea:focus{border:0;box-shadow:none}
-.acl-search-wrap{position:relative;flex:0 0 190px;width:190px}
+.acl-search-wrap{position:relative;flex:0 0 190px;width:190px;display:flex;align-items:center}
 .acl-search{position:relative;width:100%;display:flex;align-items:center;padding:0 10px;background:#101115;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.28);transition:border-color .18s,box-shadow .18s}
 .acl-search:focus-within{border-color:var(--gold);box-shadow:0 0 14px rgba(255,209,0,.25)}
-.acl-search input{border:0;box-shadow:none;background:transparent;padding:6px 0;font-size:12px;border-radius:0;flex:1;min-width:0}
+.acl-search input{border:0;box-shadow:none;background:transparent;padding:0;height:32px;line-height:32px;font-size:12px;border-radius:0;flex:1;min-width:0}
 .acl-search input:focus{border:0;box-shadow:none}
 #blackKwInfo{font-size:12px;white-space:nowrap}
 @media(max-width:720px){.acl-grid{grid-template-columns:1fr}.acl-field{padding:0 12px}.acl-field+.acl-field{border-left:0;border-top:2px dashed rgba(255,209,0,.3)}}
@@ -119,7 +119,7 @@ a{color:var(--gold);text-decoration:none}
 .sync-opts-check:hover{color:var(--gold)}
 .sync-opts-note{flex:1 1 200px;min-width:0;margin:0;padding:8px 12px 8px 34px;border-radius:10px;border:1px solid rgba(255,209,0,.2);border-left:3px solid rgba(255,209,0,.8);background:linear-gradient(100deg,rgba(255,209,0,.12),rgba(9,10,13,.62) 70%);box-shadow:inset 0 1px 0 rgba(255,209,0,.1),inset 0 -2px 6px rgba(0,0,0,.45);font-size:12px;line-height:1.6}
 .sync-opts-note:before{left:12px;top:50%;width:12px;height:12px;transform:translateY(-50%)}
-@media(max-width:720px){.sync-opts{gap:6px;padding:8px}.sync-opts-label{display:none}.sync-opts .cat-select{min-width:112px}.sync-opts-check{padding-left:6px;gap:5px}.sync-opts-note{flex:1 1 60px;min-width:60px;padding:7px 8px 7px 26px}.sync-opts-note:before{left:8px;width:11px;height:11px}}
+@media(max-width:720px){.sync-opts{flex-wrap:wrap;gap:8px;padding:8px}.sync-opts-label{display:none}.sync-opts .cat-select{min-width:112px}.sync-opts-check{padding-left:6px;gap:5px}.sync-opts-note{flex:1 1 100%;order:9;padding:7px 10px 7px 30px}.sync-opts-note:before{left:10px;width:11px;height:11px}}
 .sync-sec .grid{margin-top:14px}
 #syncTable,#panelLogTable{overflow-x:auto;max-width:100%}
 #panelLogTable table{width:100%}
@@ -168,6 +168,9 @@ button:hover{filter:none;transform:translate(-1px,-1px);box-shadow:4px 4px 0 var
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 button.busy{opacity:.6;pointer-events:none}
 .btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.plugins-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.plugins-head h2{margin:0}
+.plugins-head #pRefresh{margin:0;padding:7px 14px;font-size:12px;flex:0 0 auto}
 .btn-row button{margin-top:0}
 #p_kw{flex:1 1 200px;min-width:160px}
 input[type=checkbox]{appearance:none;width:18px;height:18px;flex:0 0 18px;padding:0;border:2px solid var(--ink);border-radius:5px;background:#101115;box-shadow:inset 0 0 0 1px rgba(255,209,0,.35);display:inline-grid;place-content:center;cursor:pointer}
@@ -467,6 +470,8 @@ code{color:var(--gold)}
   .card-actions{margin:16px -14px -16px}
   .card h2{font-size:16px}
   .grid{gap:8px}
+  #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #stats .stat:first-child{grid-column:1/-1}
   .stat{padding:10px}
   .stat b{font-size:18px}
   .tabs{gap:8px;margin-bottom:16px}
@@ -479,6 +484,8 @@ code{color:var(--gold)}
   .cat-trigger{padding:8px 10px;font-size:12px}
   #p_kw{padding:8px 10px;min-width:100px}
   .count-screen{height:40px;padding:0 8px}
+  #plugins .btn-row>#p_count,#plugins .btn-row>#pDetail{flex:1 1 0;min-width:0;justify-content:center}
+  .plugins-head #pRefresh{padding:6px 12px}
   .scr-num{font-size:14px;padding:1px 6px}
   .pager{justify-content:center}
   .quick-grp{gap:8px}
@@ -590,7 +597,8 @@ code{color:var(--gold)}
     </div>
     <div class="card-actions"><button id="saveAcl"><i class="paw"></i>保存名单</button><button id="clearBlack" class="danger"><i class="paw"></i>清空黑名单</button></div>
   </div>
-  <div class="card" id="plugins" style="display:none"><h2>插件清单与 COS 状态</h2>
+  <div class="card" id="plugins" style="display:none">
+    <div class="plugins-head"><h2>插件清单与 COS 状态</h2><button type="button" id="pRefresh"><i class="paw"></i>刷新</button></div>
     <div class="btn-row" style="margin-bottom:12px">
       <div class="cat-select" id="pTypeWrap">
         <button type="button" class="cat-trigger" id="pTypeBtn"><i class="paw"></i><span id="pTypeText">全部分类</span><i class="cat-arrow"></i></button>
@@ -599,7 +607,6 @@ code{color:var(--gold)}
       <input id="p_kw" placeholder="搜索名称或标识">
       <span id="p_count" class="count-screen" title="当前显示 / 清单总数"></span>
       <span id="pDetail" class="count-screen" title="已入库 / 清单版本包"></span>
-      <button type="button" id="pRefresh"><i class="paw"></i>刷新</button>
     </div>
     <div id="pTable"></div>
     <div class="pager" id="pPager"></div>
