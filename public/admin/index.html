@@ -41,7 +41,7 @@ a{color:var(--gold);text-decoration:none}
 .card-actions button.danger:hover{background:rgba(254,138,165,.14)}
 .pbar{height:14px;margin:12px 0 6px;border:2px solid var(--ink);border-radius:999px;background:#101115;overflow:hidden;box-shadow:2px 2px 0 #0b0c0f}
 .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFE45C,#FFD100);transition:width .3s}
-.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f}
+.row-btn{margin:0;padding:2px 8px;font-size:11px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);color:#121317;box-shadow:1px 1px 0 #0b0c0f;white-space:nowrap}
 .row-btn:hover{filter:brightness(.9)}
 .row-btn.block{background:#FE8AA5;color:#121317}
 .row-btn.unblock{background:transparent;color:var(--gold)}
@@ -76,6 +76,9 @@ a{color:var(--gold);text-decoration:none}
 .sync-head-info span{display:block;font-size:11px;color:#9a9a9a;letter-spacing:.5px}
 .sync-head-info b{display:block;margin-top:3px;font-size:13px;color:var(--gold);font-weight:900;word-break:break-all}
 .sync-head button{margin:0}
+#doPing.ok{background:#101115;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 var(--ink);animation:pingGlow 2.8s ease-in-out infinite}
+#doPing.ok .paw{color:#22c55e}
+@keyframes pingGlow{0%,100%{box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 var(--ink)}50%{box-shadow:inset 0 0 0 1px var(--gold),3px 3px 0 var(--ink),0 0 16px rgba(34,197,94,.4)}}
 .sync-sec{margin:0 0 18px;padding:16px 18px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-radius:12px;transition:border-color .18s}
 .sync-sec:last-child{margin-bottom:0}
 .sync-sec:hover{border-color:rgba(255,209,0,.55)}
@@ -189,15 +192,16 @@ th{color:var(--gold);font-weight:900}
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:12px;color:#bbb}
 .pager button{margin:0;padding:4px 12px;font-size:12px}
 .pager button:disabled{opacity:.35;cursor:default}
-/* 记录逐条上翻 + 全部记录弹窗 */
+/* 记录滚动窗口（每 3 秒上滑一条）+ 全部记录弹窗 */
 .tick-box{cursor:pointer}
-.tick-box tbody td{animation:tickIn .34s ease-out}
-.tick-box tbody tr:only-child td{transition:background .18s}
+.tick-view{overflow-x:auto;overflow-y:hidden}
+.tick-view table{margin:0}
+.tick-view th,.tick-view td{white-space:nowrap}
+.tick-view thead th{position:sticky;top:0;z-index:1;background:var(--card)}
 .tick-box:hover tbody td{background:rgba(255,209,0,.06)}
-@keyframes tickIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .log-mask{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:20px}
 .log-mask.show{display:flex}
-.log-box{width:100%;max-width:880px;max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(160deg,#202127 0%,#15161b 100%);border:1px solid rgba(255,209,0,.75);border-radius:16px;padding:16px 18px 14px;box-shadow:0 0 50px rgba(255,209,0,.2),inset 0 1px 0 rgba(255,209,0,.15);animation:modalIn .22s ease-out}
+.log-box{width:100%;max-width:1080px;max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(160deg,#202127 0%,#15161b 100%);border:1px solid rgba(255,209,0,.75);border-radius:16px;padding:16px 18px 14px;box-shadow:0 0 50px rgba(255,209,0,.2),inset 0 1px 0 rgba(255,209,0,.15);animation:modalIn .22s ease-out}
 .log-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .log-head b{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;color:var(--gold);letter-spacing:1px}
 .log-head b:before{content:"";width:14px;height:14px;background:var(--gold);-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
@@ -205,6 +209,8 @@ th{color:var(--gold);font-weight:900}
 .log-head button:hover{color:#FE8AA5;border-color:#FE8AA5;box-shadow:none;transform:none}
 .log-body{flex:1;min-height:0;overflow:auto;border:1px dashed rgba(255,209,0,.3);border-radius:10px;padding:0 8px}
 .log-body table{margin:0}
+.log-body th,.log-body td{white-space:nowrap}
+.log-body .row-btn{white-space:nowrap}
 .log-box .pager{margin-top:10px}
 .toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-12px);background:#202127;border:1px solid var(--gold);color:var(--gold);padding:12px 20px;border-radius:999px;box-shadow:0 0 24px rgba(255,209,0,.25);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -494,7 +500,7 @@ code{color:var(--gold)}
 </div>
 <div id="toast" class="toast"></div>
 <div id="main" class="wrap" style="display:none">
-  <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><span class="lamps"><span class="lamp" id="lampPanel"><i></i><b>面板</b><em>检测中</em></span><span class="lamp" id="lampCos"><i></i><b>COS</b><em>检测中</em></span></span><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
+  <div class="head"><div class="logo"><span>B</span><span>T</span><span>C</span><span>L</span><span>O</span><span>U</span><span>D</span></div><div class="head-actions"><span class="lamps"><span class="lamp" id="lampPanel"><i></i><b>面板</b><em>检测中</em></span><span class="lamp" id="lampCos"><i></i><b>存储</b><em>检测中</em></span></span><a href="/" class="head-btn"><i class="paw"></i>安装页</a><a href="#" id="logout" class="head-btn"><i class="paw"></i>退出</a></div></div>
   <div class="tabs">
     <a href="#overview" class="on"><span class="rope"></span><span class="plank"><i class="paw"></i>概览</span></a><a href="#plugins"><span class="rope"></span><span class="plank"><i class="paw"></i>插件列表</span></a><a href="#sync"><span class="rope"></span><span class="plank"><i class="paw"></i>数据同步</span></a><a href="#acl"><span class="rope"></span><span class="plank"><i class="paw"></i>黑白名单</span></a><a href="#access"><span class="rope"></span><span class="plank"><i class="paw"></i>使用记录</span></a><a href="#ops"><span class="rope"></span><span class="plank"><i class="paw"></i>操作日志</span></a><a href="#license"><span class="rope"></span><span class="plank"><i class="paw"></i>授权设置</span></a><a href="#security"><span class="rope"></span><span class="plank"><i class="paw"></i>安全设置</span></a>
   </div>
@@ -576,12 +582,12 @@ code{color:var(--gold)}
       <div><span>校验 HASH</span><b id="syncHash">-</b></div>
       <div><span>清单时间</span><b id="syncMtime">-</b></div>
     </div>
-    <button id="doPing"><i class="paw"></i>连接通讯</button>
+    <button id="doPing"><i class="paw"></i><span id="pingTxt">连接面板</span></button>
   </div>
   <div class="sync-sec">
     <div class="sync-sec-head">
       <h3 class="lic-sec-title">面板同步</h3>
-      <div class="sync-tools"><button class="btn-ghost" id="doClearPanel">清空记录</button><button id="doPanelSync"><i class="paw"></i>同步面板包</button></div>
+      <div class="sync-tools"><button class="btn-ghost" id="doClearPanel">清空记录</button><button id="doPanelSync"><i class="paw"></i>立即同步</button></div>
     </div>
     <p class="note" id="panelNote">面板插件从上游获取 panel6.zip 与 LinuxPanel 更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传 COS，并写入版本校验清单 manifest.json，面板升级校验以清单 hash 为准。</p>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
@@ -591,7 +597,7 @@ code{color:var(--gold)}
   <div class="sync-sec">
     <div class="sync-sec-head">
       <h3 class="lic-sec-title">插件同步</h3>
-      <div class="sync-tools"><button class="btn-ghost" id="doClearSync">清空记录</button><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
+      <div class="sync-tools"><button class="btn-ghost" id="doClearSync">清空记录</button><button id="doSync"><i class="paw"></i>立即同步</button></div>
     </div>
     <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。</p>
     <div class="btn-row">
@@ -622,7 +628,7 @@ let slideData={x:0,exp:0,sig:''}, slidePos=0, slideOk=false;
 function post(path,data){return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)}).then(r=>r.json());}
 function show(m,ms=2200){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),ms);}
 function busy(btn,fn){btn.classList.add('busy');const t=btn.innerHTML;btn.textContent='处理中…';return Promise.resolve().then(fn).finally(()=>{btn.classList.remove('busy');btn.innerHTML=t;});}
-const TICK_MS=3000, PAGE_N=10, tickTimers={}, logStore={};
+const TICK_MS=3000, TICK_N=10, PAGE_N=10, tickTimers={}, logStore={};
 let logKey='', logPage=1;
 function setTable(id,title,head,rows,emptyText=''){
   if(tickTimers[id]){clearInterval(tickTimers[id]);delete tickTimers[id];}
@@ -631,11 +637,29 @@ function setTable(id,title,head,rows,emptyText=''){
   el.classList.toggle('tick-box',rows.length>0);
   el.title=rows.length?'点击查看全部记录':'';
   if(!rows.length){el.innerHTML=emptyText?`<div class="note">${esc(emptyText)}</div>`:'';return;}
-  el.innerHTML='<table>'+head+'<tbody></tbody></table>';
-  const tbody=el.querySelector('tbody');let i=0;
-  const draw=()=>{tbody.innerHTML=rows[i];i=(i+1)%rows.length;};
-  draw();
-  if(rows.length>1)tickTimers[id]=setInterval(draw,TICK_MS);
+  el.innerHTML='<div class="tick-view"><table><thead>'+head+'</thead><tbody></tbody></table></div>';
+  const view=el.querySelector('.tick-view'), thead=el.querySelector('thead'), tbody=el.querySelector('tbody');
+  const vis=Math.min(TICK_N,rows.length), buf=[];
+  for(let n=0;n<rows.length+vis;n++)buf.push(rows[n%rows.length]);
+  tbody.innerHTML=buf.join('');
+  let step=0, pos=0, busyRot=false;
+  const fit=()=>{
+    const tr=tbody.querySelector('tr');
+    step=tr?tr.getBoundingClientRect().height:0;
+    if(step)view.style.height=Math.round(thead.getBoundingClientRect().height+step*vis)+'px';
+  };
+  fit();
+  logStore[id].fit=fit;
+  if(rows.length>1)tickTimers[id]=setInterval(()=>{
+    if(busyRot)return;
+    if(!step){fit();if(!step)return;}
+    busyRot=true;pos++;
+    view.scrollTo({top:pos*step,behavior:'smooth'});
+    setTimeout(()=>{
+      if(pos>=rows.length){pos=0;view.scrollTop=0;}
+      busyRot=false;
+    },480);
+  },TICK_MS);
   if($('logModal').classList.contains('show')&&logKey===id)renderLogs();
 }
 function openLogs(id){
@@ -649,7 +673,7 @@ function renderLogs(){
   const rec=logStore[logKey];if(!rec)return;
   const rows=rec.rows, pages=Math.max(1,Math.ceil(rows.length/PAGE_N));
   logPage=Math.min(logPage,pages);
-  $('logBody').innerHTML='<table>'+rec.head+'<tbody>'+rows.slice((logPage-1)*PAGE_N,logPage*PAGE_N).join('')+'</tbody></table>';
+  $('logBody').innerHTML='<table><thead>'+rec.head+'</thead><tbody>'+rows.slice((logPage-1)*PAGE_N,logPage*PAGE_N).join('')+'</tbody></table>';
   $('logPager').innerHTML=pages>1?`<button id="logPrev" ${logPage===1?'disabled':''}>上一页</button><span>${logPage} / ${pages}</span><button id="logNext" ${logPage===pages?'disabled':''}>下一页</button>`:`<span>共 ${rows.length} 条</span>`;
   if(pages>1){$('logPrev').onclick=()=>{logPage--;renderLogs();};$('logNext').onclick=()=>{logPage++;renderLogs();};}
 }
@@ -718,6 +742,7 @@ function activate(id,push=true){
   document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
   document.querySelectorAll('.card').forEach(c=>c.style.display='none');
   const el=$(id);el.style.display='block';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');
+  Object.keys(logStore).forEach(k=>{const f=logStore[k].fit;if(f)f();});
   if(id==='plugins')loadPlugins();
   if(id==='sync'){loadSync();loadPanelSync();}
   if(push&&location.hash!=='#'+id)history.pushState(null,'','#'+id);
@@ -729,12 +754,19 @@ function setLamp(id,ok,text,tip){
   el.querySelector('em').textContent=text;
   if(tip!==undefined)el.title=tip;
 }
+function setPing(ok){
+  const b=$('doPing'),t=$('pingTxt');if(!b||!t)return;
+  b.classList.toggle('ok',!!ok);
+  t.textContent=ok?'面板已连接':'连接面板';
+  b.title=ok?'已连接，点击可重新检测':'';
+}
 function loadHealth(){
   fetch('/admin/health').then(r=>r.ok?r.json():null).then(d=>{
     if(!d||d.code!==0)return;
     setLamp('lampPanel',!!d.panel.ok,d.panel.ok?'已连接':'已中断',d.panel.msg||'');
-    setLamp('lampCos',!!d.cos.ok,d.cos.ok?'已连通':'未连通',d.cos.msg||'');
-  }).catch(()=>{setLamp('lampPanel',false,'检测失败','');setLamp('lampCos',false,'检测失败','');});
+    setLamp('lampCos',!!d.cos.ok,d.cos.ok?'已连接':'未连接',d.cos.msg||'');
+    setPing(d.panel.ok);
+  }).catch(()=>{setLamp('lampPanel',false,'检测失败','');setLamp('lampCos',false,'检测失败','');setPing(false);});
 }
 function enter(){fetch('/admin/state').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{
   if(!d || !d.settings){
@@ -821,7 +853,7 @@ function loadPanelSync(){
   }).catch(()=>{});
 }
 $('doPanelSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_sync',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadPanelSync();});
-$('doPing').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_ping',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'面板通讯已连接':'连接失败'),3000);loadHealth();loadPanelSync();});
+$('doPing').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_ping',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{const ok=d.code===0;setPing(ok);show(ok?(d.msg||'面板通讯已连接'):(d.msg||'连接失败'),3000);loadHealth();loadPanelSync();});
 $('doClearSync').onclick=e=>{if(!confirm('确定清空插件同步记录？已上传到 COS 的插件包不受影响。'))return;busy(e.currentTarget,()=>post('/admin/clear_sync',{type:'sync'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'插件同步记录已清空':'清理失败'),2600);if(d.code===0)loadSync();});};
 $('doClearPanel').onclick=e=>{if(!confirm('确定清空面板同步记录？已上传到 COS 的面板包与清单不受影响。'))return;busy(e.currentTarget,()=>post('/admin/clear_sync',{type:'panel'}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'面板同步记录已清空':'清理失败'),2600);if(d.code===0)loadPanelSync();});};
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}

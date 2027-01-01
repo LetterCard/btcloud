@@ -147,8 +147,8 @@ export async function cosHealth() {
   if (!url) return { t: now(), ok: false, msg: '未配置 COS 参数（COS_SECRET_ID / COS_SECRET_KEY / COS_BUCKET）' };
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (r.ok) cosHealthCache = { t: now(), ok: true, msg: 'COS 已连通' };
-    else if (r.status === 404) cosHealthCache = { t: now(), ok: true, msg: 'COS 已连通（尚未同步面板包）' };
+    if (r.ok) cosHealthCache = { t: now(), ok: true, msg: '对象储存已连通' };
+    else if (r.status === 404) cosHealthCache = { t: now(), ok: true, msg: '对象储存已连通（尚未同步面板包）' };
     else cosHealthCache = { t: now(), ok: false, msg: `COS 返回 HTTP ${r.status}` };
   } catch (e) {
     cosHealthCache = { t: now(), ok: false, msg: 'COS 连接失败：' + ((e.cause && e.cause.code) || e.message || '网络不可达') };
@@ -505,7 +505,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
     return json({
       code: 0, configured, site_url: siteUrl(),
       cos: { ok: !!cos.ok, msg: cos.msg || '' },
-      panel: { ok: panelOk, msg: panelOk ? '面板已连通' : ((p && p.msg) || '面板已中断') },
+      panel: { ok: panelOk, msg: panelOk ? '面板已连接' : ((p && p.msg) || '面板已中断') },
     });
   }
   if (path === '/admin/panel_ping' && req.method === 'POST') {
@@ -517,7 +517,7 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       addOp(state, opIp, '连接面板通讯', siteUrl());
       await saveState(state);
     }
-    return json({ code: ok ? 0 : -1, ok, site_url: siteUrl(), msg: ok ? '面板通讯已连接（站点域名已同步）' : ((d && d.msg) || '面板连接失败') });
+    return json({ code: ok ? 0 : -1, ok, site_url: siteUrl(), msg: ok ? '面板已连接（站点域名已同步）' : ((d && d.msg) || '面板连接失败') });
   }
   if (path === '/admin/panel_sync') {
     const { url, key } = await getPanelCreds();
