@@ -495,6 +495,17 @@ export async function handleAdmin(req, path, form, clientIp = 'unknown') {
       panel: { ok: panelOk, msg: panelOk ? '面板已连通' : ((p && p.msg) || '面板已中断') },
     });
   }
+  if (path === '/admin/panel_ping' && req.method === 'POST') {
+    const { url, key } = await getPanelCreds();
+    if (!url || !key) return json({ code: -1, ok: false, msg: '未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY' });
+    const d = await panelCall('ping', {});
+    const ok = !!(d && d.status);
+    if (ok) {
+      addOp(state, opIp, '连接面板通讯', siteUrl());
+      await saveState(state);
+    }
+    return json({ code: ok ? 0 : -1, ok, site_url: siteUrl(), msg: ok ? '面板通讯已连接（站点域名已同步）' : ((d && d.msg) || '面板连接失败') });
+  }
   if (path === '/admin/panel_sync') {
     const { url, key } = await getPanelCreds();
     const configured = !!(url && key);

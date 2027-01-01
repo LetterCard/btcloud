@@ -69,6 +69,23 @@ a{color:var(--gold);text-decoration:none}
 .acl-search input:focus{border:0;box-shadow:none}
 #blackKwInfo{font-size:12px;white-space:nowrap}
 @media(max-width:720px){.acl-grid{grid-template-columns:1fr}.acl-field{padding:0 12px}.acl-field+.acl-field{border-left:0;border-top:2px dashed rgba(255,209,0,.3)}}
+/* 数据同步：连接通讯条 + 双同步面板 */
+.sync-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;background:linear-gradient(135deg,rgba(255,209,0,.08),rgba(16,17,21,.6) 55%);border:1px dashed rgba(255,209,0,.35);border-radius:12px}
+.sync-head-info{display:flex;gap:14px 22px;flex-wrap:wrap;min-width:0}
+.sync-head-info>div{min-width:0}
+.sync-head-info span{display:block;font-size:11px;color:#9a9a9a;letter-spacing:.5px}
+.sync-head-info b{display:block;margin-top:3px;font-size:13px;color:var(--gold);font-weight:900;word-break:break-all}
+.sync-head button{margin:0}
+.sync-sec{margin:0 0 18px;padding:16px 18px;background:#101115;border:1px dashed rgba(255,209,0,.3);border-radius:12px;transition:border-color .18s}
+.sync-sec:last-child{margin-bottom:0}
+.sync-sec:hover{border-color:rgba(255,209,0,.55)}
+.sync-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.sync-sec-head .lic-sec-title{margin:0}
+.sync-sec-head button{margin:0}
+.sync-sec .note{margin-top:10px}
+.sync-sec .btn-row{margin-top:12px}
+.sync-sec .grid{margin-top:14px}
+@media(max-width:720px){.sync-head{padding:12px}.sync-head-info{gap:10px 16px}.sync-sec{padding:14px}.sync-sec-head button{flex:1 1 100%}}
 /* 方块计数显示屏 */
 .count-screen{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;background:repeating-linear-gradient(0deg,#0b0c0f 0 2px,#15161d 2px 4px);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,209,0,.45),inset 0 0 14px rgba(255,209,0,.1),3px 3px 0 #0b0c0f;white-space:nowrap}
 .scr-num{display:inline-block;min-width:3.2ch;padding:2px 8px;text-align:center;border-radius:5px;background:linear-gradient(180deg,#20212a,#14151b);box-shadow:inset 0 0 0 1px rgba(255,209,0,.25),inset 0 0 10px rgba(255,209,0,.12);color:var(--gold);font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;text-shadow:0 0 6px rgba(255,209,0,.65),0 0 14px rgba(255,209,0,.28)}
@@ -523,10 +540,22 @@ code{color:var(--gold)}
     <div class="card-actions"><button id="savePwd"><i class="paw"></i>保存修改</button></div>
   </div>
   <div class="card" id="sync" style="display:none"><h2>数据同步</h2>
-  <div class="lic-sec">
-    <h3 class="lic-sec-title">插件同步</h3>
+  <div class="sync-head">
+    <div class="sync-head-info">
+      <div><span>站点域名</span><b id="syncSite">-</b></div>
+      <div><span>面板版本</span><b id="syncVer">-</b></div>
+      <div><span>校验 HASH</span><b id="syncHash">-</b></div>
+      <div><span>清单时间</span><b id="syncMtime">-</b></div>
+    </div>
+    <button id="doPing"><i class="paw"></i>连接通讯</button>
+  </div>
+  <div class="sync-sec">
+    <div class="sync-sec-head">
+      <h3 class="lic-sec-title">插件同步</h3>
+      <button id="doSync"><i class="paw"></i>立即同步到 COS</button>
+    </div>
     <p class="note" id="syncNote">面板从官方获取插件包后适配处理，直连 COS 上传，不经 GitHub Actions 跨境传输。COS 参数由 EO 环境变量统一配置，面板同步时下发临时授权。</p>
-    <div class="btn-row" style="margin-top:12px">
+    <div class="btn-row">
       <label style="margin:0;color:var(--gold)">同步范围</label>
       <div class="cat-select sync-select" id="scopeWrap">
         <button type="button" class="cat-trigger" id="scopeBtn"><i class="paw"></i><span id="scopeText">专业版</span><i class="cat-arrow"></i></button>
@@ -538,19 +567,19 @@ code{color:var(--gold)}
       </div>
       <label style="margin:0;color:#bbb;display:flex;align-items:center;gap:6px"><input id="syncForce" type="checkbox"> 强制重下覆盖</label>
     </div>
-    <div class="grid" id="syncStats" style="margin-top:14px"></div>
+    <div class="grid" id="syncStats"></div>
     <div class="pbar" id="syncBar" style="display:none"><i id="syncBarIn"></i></div>
     <div class="note" id="syncProgress"></div>
     <div id="syncTable" style="margin-top:14px"></div>
-    <div class="card-actions"><button id="doSync"><i class="paw"></i>立即同步到 COS</button></div>
   </div>
-  <div class="lic-sec">
-    <h3 class="lic-sec-title">面板同步</h3>
+  <div class="sync-sec">
+    <div class="sync-sec-head">
+      <h3 class="lic-sec-title">面板同步</h3>
+      <button id="doPanelSync"><i class="paw"></i>同步面板包</button>
+    </div>
     <p class="note" id="panelNote">面板插件从上游获取 panel6.zip 与 LinuxPanel 更新包，按站点域名（EO 环境变量 SITE_URL）替换占位域名后直传 COS，并写入版本校验清单 manifest.json，面板升级校验以清单 hash 为准。</p>
-    <div class="grid" id="panelStats" style="margin-top:14px"></div>
     <div class="pbar" id="panelBar" style="display:none"><i id="panelBarIn"></i></div>
     <div class="note" id="panelProgress"></div>
-    <div class="card-actions"><button id="doPanelSync"><i class="paw"></i>同步面板包</button></div>
   </div>
 </div>
 </div>
@@ -703,11 +732,10 @@ function loadPanelSync(){
     if(!d || d.code!==0) return;
     if(!d.configured) $('panelNote').textContent='未配置面板连接：请在 EO 环境变量添加 BT_URL 与 BT_KEY；站点域名取 EO 环境变量 SITE_URL。';
     const m=d.manifest, p=d.progress;
-    $('panelStats').innerHTML=
-      `<div class="stat"><b>${esc(d.site_url||'-')}</b>站点域名</div>`+
-      `<div class="stat"><b>${esc(m?m.version:'未同步')}</b>面板版本</div>`+
-      `<div class="stat"><b>${esc(m?String(m.hash).slice(0,12):'-')}</b>校验 hash</div>`+
-      `<div class="stat"><b>${esc(m?new Date((m.update_time||0)*1000).toLocaleString():'-')}</b>清单时间</div>`;
+    $('syncSite').textContent=d.site_url||'-';
+    $('syncVer').textContent=m?m.version:'未同步';
+    $('syncHash').textContent=m?String(m.hash).slice(0,12):'-';
+    $('syncMtime').textContent=m?new Date((m.update_time||0)*1000).toLocaleString():'-';
     const running=!!(p && p.running);
     if(p && p.start_time){
       const pct=p.total?Math.min(100,Math.round((p.done||0)*100/p.total)):0;
@@ -721,6 +749,7 @@ function loadPanelSync(){
   }).catch(()=>{});
 }
 $('doPanelSync').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_sync',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{if(d.code!==0)show(d.msg||'启动失败');else loadPanelSync();});
+$('doPing').onclick=e=>busy(e.currentTarget,()=>post('/admin/panel_ping',{}).catch(()=>({code:-1,msg:'后台请求失败，请稍后重试'}))).then(d=>{show(d.msg||(d.code===0?'面板通讯已连接':'连接失败'),3000);loadHealth();loadPanelSync();});
 function blackList(){return $('black').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function onAclSearch(){
   const kw=($('blackKw').value||'').trim().toLowerCase();
