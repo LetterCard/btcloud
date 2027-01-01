@@ -499,7 +499,7 @@ code{color:var(--gold)}
       <div id="btThirdTip" class="lic-tip" style="display:none">清单与插件包均从该云端获取，首页 URL 必须以 <code>/</code> 结尾；本机不再触发面板同步。</div>
     </div>
     <div class="lic-tip" id="thirdCheckResult" style="display:none"></div>
-    <div class="card-actions"><button id="saveLicense"><i class="paw"></i>保存授权等级</button><button id="checkThird"><i class="paw"></i>插件包核验</button><button id="saveThird"><i class="paw"></i>保存插件源</button></div>
+    <div class="card-actions"><button id="saveAll"><i class="paw"></i>保存设置</button><button id="checkThird"><i class="paw"></i>核验插件</button></div>
   </div>
   <div class="card" id="security" style="display:none"><h2>安全设置</h2>
     <p class="pwd-warn" id="pwdWarn" style="display:none"><i class="paw"></i>当前为默认密码，请立即修改</p>
@@ -744,10 +744,13 @@ function toggleThirdFields(){
 }
 $('licTiers').querySelectorAll('.lic-tier').forEach(b=>b.onclick=()=>{$('licLevel').value=b.dataset.v;syncLicTiers();});
 $('btModes').querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{$('btType').value=b.dataset.v;toggleThirdFields();});
-$('saveLicense').onclick=e=>busy(e.currentTarget,()=>post('/admin/license',{level:$('licLevel').value})).then(d=>show(d.code===0?'授权等级已保存':(d.msg||'失败')));
-$('saveThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud',{
-  bt_type:$('btType').value,bt_surl:$('btSurl').value.trim()
-})).then(d=>show(d.code===0?($('btType').value==='1'?'插件源已保存：第三方云端':'插件源已保存：自建面板'):(d.msg||'失败')));
+$('saveAll').onclick=e=>busy(e.currentTarget,async()=>{
+  const bt=$('btType').value,surl=$('btSurl').value.trim();
+  if(bt==='1'&&!/^https?:\/\/.+\/$/.test(surl))return {code:-1,msg:'第三方云端首页 URL 需以 http(s):// 开头且以 / 结尾'};
+  const l=await post('/admin/license',{level:$('licLevel').value});
+  if(l.code!==0)return l;
+  return post('/admin/third_cloud',{bt_type:bt,bt_surl:surl});
+}).then(d=>show(d.code===0?'授权等级与插件源已保存':(d.msg||'失败')));
 $('checkThird').onclick=e=>busy(e.currentTarget,()=>post('/admin/third_cloud_check',{bt_surl:$('btSurl').value.trim()})).then(d=>{
   const el=$('thirdCheckResult');el.style.display='block';
   if(d.code===0)el.innerHTML=`<p>${d.source==='panel'?'自建面板 COS':'第三方云端'} · <code>${esc(d.plugin||'-')}</code> · ${d.ok?'<b style="color:var(--gold)">通过</b>':'<b style="color:#e74c3c">异常</b>'} · ${esc(d.msg||'')}</p><p>包体：${d.decoded?'已适配':'待适配'}（${d.lines||0} 行）；接口检查：${d.noauth?'通过':'发现 '+esc((d.hooks||[]).join('、'))}（对照 ${d.hookTotal||24} 条）</p>`;
