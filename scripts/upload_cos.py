@@ -15,7 +15,7 @@ if not (sid and skey and bucket):
 _tls = threading.local()
 def client():
     if not hasattr(_tls, 'c'):
-        _tls.c = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https', Timeout=20))
+        _tls.c = CosS3Client(CosConfig(Region=region, SecretId=sid, SecretKey=skey, Scheme='https', Timeout=300))
     return _tls.c
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,15 +43,17 @@ def handle(item):
     local, key = item
     if same_object(key, local): return ('skip', key, '')
     meta = {'md5': md5_file(local)}
+    print(f'开始上传 {key}（{os.path.getsize(local) // 1048576} MB）', flush=True)
     for attempt in range(3):
         try:
             if attempt < 2:
-                client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=10, MAXThread=1)
+                client().upload_file(Bucket=bucket, LocalFilePath=local, Key=key, Metadata=meta, PartSize=5, MAXThread=5)
             else:
                 with open(local, 'rb') as f:
                     client().put_object(Bucket=bucket, Key=key, Body=f, Metadata=meta, ContentLength=os.path.getsize(local))
             return ('put', key, '')
         except Exception as e:
+            print(f'上传 {key} 第 {attempt + 1} 次失败：{e}', flush=True)
             if hasattr(_tls, 'c'): del _tls.c
             if attempt < 2: time.sleep(2 ** attempt)
             else: return ('err', key, str(e))
@@ -64,8 +66,7 @@ with ThreadPoolExecutor(max_workers=2) as pool:
         if op == 'put': count += 1
         elif op == 'err': errors.append(f'{key}: {err}')
         else: skipped += 1
-        if i % 10 == 0 or i == len(files):
-            print(f'进度 {i}/{len(files)}：已上传 {count}，跳过 {skipped}，失败 {len(errors)}', flush=True)
+        print(f'进度 {i}/{len(files)}：已上传 {count}，跳过 {skipped}，失败 {len(errors)}', flush=True)
 if errors:
     for e in errors: print('上传失败', e, flush=True)
 print(f'已上传 {count} 个面板包、跳过 {skipped} 个未变化对象到 COS: {bucket}', flush=True)
